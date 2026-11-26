@@ -262,10 +262,12 @@ class MockStore {
       id: me.id,
       name: name.isEmpty ? me.name : name,
       role: me.role,
-      phone: me.phone,
+      phone: '${body['phone'] ?? me.phone}'.trim(),
       team: me.team,
       color: me.color,
       activeCount: me.activeCount,
+      avatarUrl: '${body['avatarUrl'] ?? me.avatarUrl}',
+      isVerified: me.isVerified,
     );
     _users[i] = updated;
     return updated.toJson();
@@ -378,6 +380,9 @@ class MockStore {
       clientIsOrg: body['clientIsOrg'] == true,
       address: '${body['address'] ?? ''}',
       currency: '${body['currency'] ?? 'usd'}',
+      hasTime: body['hasTime'] == true,
+      latitude: (body['latitude'] as num?)?.toDouble(),
+      longitude: (body['longitude'] as num?)?.toDouble(),
       createdAt: DateTime.now(),
       log: [_log(LogKind.created, me)],
     );
@@ -403,9 +408,15 @@ class MockStore {
     );
   }).toJson();
 
-  /// Cancels a task.
-  Map<String, dynamic> cancelTask(AppUser me, String id) =>
-      _update(id, (t) => t.copyWith(status: TaskStatus.canc, log: [_log(LogKind.canceled, me), ...t.log])).toJson();
+  /// Cancels a task; a client's [body] carries the `reason` the dispatcher reads.
+  Map<String, dynamic> cancelTask(AppUser me, String id, Map<String, dynamic> body) {
+    final reason = '${body['reason'] ?? ''}'.trim();
+    if (me.role == UserRole.client && reason.isEmpty) throw const MockFailure(400, 'Bekor qilish sababini yozing.');
+    return _update(
+      id,
+      (t) => t.copyWith(status: TaskStatus.canc, cancelReason: reason, log: [_log(LogKind.canceled, me), ...t.log]),
+    ).toJson();
+  }
 
   /// Records `{done, cant, note}` progress of [me] on a task.
   Map<String, dynamic> progress(AppUser me, String id, Map<String, dynamic> body) => _update(id, (t) {

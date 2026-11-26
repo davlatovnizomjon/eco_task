@@ -7,7 +7,7 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 ### `TasksRepository.getTasks` — GET `tasks`
 
 - [ ] Muvaffaqiyat: `page=1&pageSize=20&sort=due` → 200, a paged list `{items, page, lastPage, total}` bilan; tahlil qilingan model javobga mos keladi.
-- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; sessiya tozalanadi va router kirish ekraniga qaytaradi.
+- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; ekranda “Sessiya tugadi” holati (yoki oyna) ko‘rinadi, sessiya foydalanuvchi “Qayta kirish” (OK) ni bosmaguncha qoladi; bosilganda tozalanadi va kirish ochiladi.
 - [ ] Parametr xatosi: an unknown `status` value is ignored by the backend, never crashes the app → backend `detail` matni umumiy dialogda o‘zgarishsiz ko‘rsatiladi.
 - [ ] Qiymatlar: har bir filtr natijani haqiqatan o‘zgartiradi: `status=prog` → faqat `prog`; `late=1` → faqat kechikkanlar; `who=boris,malika` → ulardan biri ishtirok etgan; `due=today|week|month` → shu oyna; `due=range&from=…&to=…` → oraliq ichidagi muddatlar (chegaralar bilan); `q=ECO-142` → shu vazifa; mumkin bo‘lmagan filtr bo‘sh sahifa qaytaradi.
 - [ ] Qiymatlar: `sort=due` muddat bo‘yicha o‘sish tartibida, `sort=priority` yuqori → past, `sort=created` yangi id birinchi.

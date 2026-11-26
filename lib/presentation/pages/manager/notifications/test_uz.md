@@ -7,7 +7,7 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 ### `NotificationsRepository.getInbox` — GET `notifications?group=…`
 
 - [ ] Muvaffaqiyat: `all`, `unread`, `review`, `deadlines`, `expenses` → 200, a paged list with `unread` bilan; tahlil qilingan model javobga mos keladi.
-- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; sessiya tozalanadi va router kirish ekraniga qaytaradi.
+- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; ekranda “Sessiya tugadi” holati (yoki oyna) ko‘rinadi, sessiya foydalanuvchi “Qayta kirish” (OK) ni bosmaguncha qoladi; bosilganda tozalanadi va kirish ochiladi.
 - [ ] Qiymatlar: `unread` `isRead = false` yozuvlar soniga teng; har bir tur o‘z ikonkasi, rangi va lokalizatsiyalangan sarlavha/matn bilan ko‘rinadi.
 - [ ] Sahifalash: ro‘yxatni ochish aynan BITTA so‘rov (1-sahifa, `pageSize` = repository doimiysi) yuboradi; keyingi sahifa faqat oxiriga yaqinlashganda so‘raladi; pull-to-refresh 1-sahifani qayta yuklaydi va ro‘yxatni tiklaydi.
 - [ ] Keshdan oldin: ekranni qayta ochganda kesh darhol ko‘rinadi (yuklanish miltillashisiz), keyin yangi ma’lumot almashtiradi; muvaffaqiyatsiz yangilash keshni saqlaydi va xato dialogini ko‘rsatadi.
@@ -15,7 +15,7 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 ### `NotificationsRepository.markRead` — POST `notifications/read`
 
 - [ ] Muvaffaqiyat: one id and no id (all) → 200, the entries become read and the badge decreases bilan; tahlil qilingan model javobga mos keladi.
-- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; sessiya tozalanadi va router kirish ekraniga qaytaradi.
+- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; ekranda “Sessiya tugadi” holati (yoki oyna) ko‘rinadi, sessiya foydalanuvchi “Qayta kirish” (OK) ni bosmaguncha qoladi; bosilganda tozalanadi va kirish ochiladi.
 
 ## 2. Mobil/Web integratsiya testi
 

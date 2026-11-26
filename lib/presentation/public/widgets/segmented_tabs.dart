@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:eco_task/constants/constants.dart';
 
-/// Two- or three-way segmented control used for in-screen tabs (period,
-/// active/history, staff/clients). Labels never overflow: each is bounded and
-/// ellipsized.
+/// Two- or three-way segmented control used for in-screen tabs (read/unread, period, staff/clients): a soft track with
+/// one raised thumb that slides to the selected segment. Labels never overflow: each is bounded and ellipsized.
 class SegmentedTabs extends StatelessWidget {
   /// Labels of the segments, in order.
   final List<String> labels;
@@ -18,41 +17,72 @@ class SegmentedTabs extends StatelessWidget {
   /// Builds the control.
   const SegmentedTabs({super.key, required this.labels, required this.selected, required this.onChanged});
 
+  /// Duration of the thumb's slide and of the label colour fade.
+  static const _slide = Duration(milliseconds: 260);
+
   @override
   Widget build(BuildContext context) {
+    final count = labels.length;
     return Container(
+      height: 44.h,
       padding: 4.w.all,
-      decoration: BoxDecoration(color: theme.cardColorLight, borderRadius: 12.circular),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => onChanged(i),
-                behavior: HitTestBehavior.opaque,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  height: 36.h,
-                  alignment: Alignment.center,
-                  padding: EdgeInsets.symmetric(horizontal: 4.w),
+      decoration: BoxDecoration(color: theme.cardColorLight, borderRadius: 14.circular),
+      child: LayoutBuilder(
+        builder: (context, box) => Stack(
+          children: [
+            // The thumb: one tile that glides under the labels instead of each segment painting its own highlight.
+            IgnorePointer(
+              child: AnimatedAlign(
+                duration: _slide,
+                curve: Curves.easeOutCubic,
+                alignment: Alignment(count < 2 ? 0 : -1 + 2 * selected / (count - 1), 0),
+                child: Container(
+                  width: box.maxWidth / count,
+                  height: double.infinity,
                   decoration: BoxDecoration(
-                    color: i == selected ? theme.cardColor : Colors.transparent,
-                    borderRadius: 9.circular,
-                  ),
-                  child: Text(
-                    labels[i],
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textStyle.copyWith(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w600,
-                      color: i == selected ? theme.text : theme.textSecondary,
-                    ),
+                    color: theme.cardColor,
+                    borderRadius: 11.circular,
+                    border: Border.all(color: theme.line, width: 0.5),
+                    boxShadow: [
+                      BoxShadow(
+                        offset: const Offset(0, 2),
+                        blurRadius: 6,
+                        color: const Color(0xFF14281E).withValues(alpha: theme.dark ? 0.35 : 0.08),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
-        ],
+            Row(
+              children: [
+                for (var i = 0; i < count; i++)
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => onChanged(i),
+                      behavior: HitTestBehavior.opaque,
+                      child: Container(
+                        height: double.infinity,
+                        alignment: Alignment.center,
+                        padding: EdgeInsets.symmetric(horizontal: 4.w),
+                        child: AnimatedDefaultTextStyle(
+                          duration: _slide,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textStyle.copyWith(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w600,
+                            color: i == selected ? theme.primary : theme.textSecondary,
+                          ),
+                          child: Text(labels[i]),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

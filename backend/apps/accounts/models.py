@@ -22,6 +22,9 @@ class User(AbstractUser):
     contact_person = models.CharField(max_length=150, blank=True, help_text="Responsible person of an organization.")
     note = models.CharField(max_length=300, blank=True)
     is_org = models.BooleanField(default=False, help_text="A client that is an organization, not a private person.")
+    is_verified = models.BooleanField(
+        default=True, help_text="A client the company has checked; an unverified client cannot place orders yet."
+    )
     full_name = models.CharField(max_length=150, blank=True)
     avatar_url = models.URLField(max_length=500, blank=True, validators=[AVATAR_URL_VALIDATOR])
     created_at = models.DateTimeField(auto_now_add=True)

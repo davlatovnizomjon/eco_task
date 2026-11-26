@@ -18,8 +18,18 @@ class UserRef {
   /// Picture URL; empty when the person has none (initials are drawn instead).
   final String avatarUrl;
 
+  /// Phone number when the source carries it (a task's responsible people for its client); empty otherwise.
+  final String phone;
+
   /// Builds a reference from its parts.
-  const UserRef({required this.id, required this.name, this.color = 0, this.role, this.avatarUrl = ''});
+  const UserRef({
+    required this.id,
+    required this.name,
+    this.color = 0,
+    this.role,
+    this.avatarUrl = '',
+    this.phone = '',
+  });
 
   /// Parses the API object.
   factory UserRef.fromJson(Map<String, dynamic> json) => UserRef(
@@ -28,6 +38,7 @@ class UserRef {
     color: (json['color'] as num?)?.toInt() ?? 0,
     role: json['role'] == null ? null : UserRole.fromJson(json['role']),
     avatarUrl: '${json['avatarUrl'] ?? ''}',
+    phone: '${json['phone'] ?? ''}',
   );
 
   /// Parses a backend `UserBrief` (`full_name`, `username`, numeric id); the avatar color is derived from the id.
@@ -39,6 +50,7 @@ class UserRef {
       color: (json['color'] as num?)?.toInt() ?? (int.tryParse('${json['id']}') ?? 0) % 8,
       role: json['role'] == null ? null : UserRole.fromJson(json['role']),
       avatarUrl: '${json['avatar_url'] ?? ''}',
+      phone: '${json['phone'] ?? ''}',
     );
   }
 
@@ -49,6 +61,7 @@ class UserRef {
     'color': color,
     if (role != null) 'role': role!.name,
     'avatarUrl': avatarUrl,
+    'phone': phone,
   };
 
   /// First letters of the first two words of [name], upper-cased.

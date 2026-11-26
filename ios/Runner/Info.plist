@@ -76,5 +76,10 @@
 	<string>Eco Tasks uses the microphone for voice messages and calls.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Eco Tasks lets you attach photos to tasks and chats.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tel</string>
+		<string>https</string>
+	</array>
 </dict>
 </plist>

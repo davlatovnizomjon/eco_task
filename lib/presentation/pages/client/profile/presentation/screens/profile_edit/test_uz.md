@@ -4,25 +4,15 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 
 ## 1. API Test
 
-### `SessionRepository.updateAccount` — PATCH `account` (jonli: `PATCH users/{me}/`)
-
-- [ ] Muvaffaqiyat: `{name}` → 200, yangilangan hisob bilan; saqlangan sessiya va `user` notifier darhol yangi ismni olib yuradi.
-- [ ] Auth xatosi: muddati o‘tgan token → 401 → sessiya tozalanadi va router kirish ekraniga qaytaradi.
-- [ ] Mock/jonli tenglik: mock loginni o‘zgarmas qoldirib faqat ismni almashtiradi; jonli API foydalanuvchilar endpointi orqali almashtiradi.
+- [ ] `PATCH auth/me/` `{full_name, phone}`; so‘rovdagi rol yoki tasdiq maydoni e’tiborsiz qoladi (javobda `is_verified` o‘zgarmaydi).
+- [ ] Noto‘g‘ri telefon so‘rovdan oldin rad etiladi.
 
 ## 2. Mobil/Web integratsiya testi
 
-- [ ] Profil sarlavhasidagi amaldan oching; ism va familiyani tahrirlang va saqlang; profil sarlavhasi va dashboard salomlashuvi yangi ismni ko‘rsatadi.
-- [ ] «Login va parolni o‘zgartirish» qatori login va parol ekranini ochadi.
-- [ ] Haqiqiy yoki emulyatsiya qilingan Android/iOS qurilmada `AppConfig.useMockData = true` bilan va yana jonli API bilan ishga tushiring.
+- [ ] Menyu → Profil: avatar, Ism va Telefon raqam hisobdan to‘ldirilgan; bo‘sh ism yoki to‘liq bo‘lmagan telefon bilan “Saqlash” maydon xatosini ko‘rsatadi va hech narsa yubormaydi.
+- [ ] To‘g‘ri saqlash tugmani aylantiradi, sahifani yopadi va menyu hamda sarlavhada yangi ism va telefon ko‘rinadi.
 
-## 3. UI test
+## 3. UI testi
 
-- [ ] Kichik telefon (320 px) va planshet (768 px) kengligida toshib ketish yoki kesilish yo‘q; uzun nomlar va tarjima qilingan matnlar ko‘p nuqta bilan qisqartiriladi.
-- [ ] Yorug‘ va qorong‘i mavzular to‘g‘ri o‘qiladi; profilda mavzuni almashtirish bu ekranni holatini yo‘qotmasdan qayta chizadi.
-- [ ] O‘zbek lotin, o‘zbek kirill va rus tillari yetishmayotgan kalitlarsiz va maket buzilishisiz ko‘rinadi.
-- [ ] Dizayn bu ekranning `Eco Tasks — mobile app` taxtasiga yorug‘ va qorong‘i mavzuda 1:1 mos keladi (o‘lchamlar, ranglar, radiuslar, ikonkalar).
-
-## 4. Mantiqiy/biznes test
-
-- [ ] Bo‘sh ism saqlashni to‘xtatadi va xato dialogini ko‘rsatadi; familiya ixtiyoriy.
+- [ ] Joylashuv: 96 px avatar va uning pastki o‘ng burchagida 34 px yashil kamera belgisi (faqat chizilgan — rasmni o‘zgartirish hali yo‘q), “Ism” va “Telefon raqam” maydonlari 14 px oraliqda, 52 px “Saqlash” tugmasi pastda mahkamlangan (chetdan 34 px, klaviatura ochiqda uning ustida).
+- [ ] Klaviatura ochiq bo‘lganda 320 px da toshmaydi; ikkala mavzu to‘g‘ri.

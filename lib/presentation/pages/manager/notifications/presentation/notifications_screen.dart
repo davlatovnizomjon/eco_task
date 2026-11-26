@@ -107,25 +107,25 @@ class _NotificationsView extends StatelessWidget {
                         },
                         onLoadMore: () => bloc.add(const NotificationsMoreRequested()),
                         isLoadingMore: state.isLoadingMore,
-                        placeholder: state.status.isError
+                        isError: state.status.isError,
+                        errorPlaceholder: EmptyView.tile(
+                          icon: AppIcons.wifioff,
+                          tone: StatusTone.error,
+                          title: TrWords.ntfErrT.tr(),
+                          message: TrWords.ntfErrD.tr(),
+                          onRetry: () => bloc.add(const NotificationsStarted()),
+                        ),
+                        emptyPlaceholder: (state.group == NotificationGroup.unread
                             ? EmptyView.tile(
-                                icon: AppIcons.wifioff,
-                                tone: StatusTone.error,
-                                title: TrWords.ntfErrT.tr(),
-                                message: TrWords.ntfErrD.tr(),
-                                onRetry: () => bloc.add(const NotificationsStarted()),
+                                icon: AppIcons.checkc,
+                                title: TrWords.ntfEmptyUnreadT.tr(),
+                                message: TrWords.ntfEmptyUnreadD.tr(),
                               )
-                            : (state.group == NotificationGroup.unread
-                                  ? EmptyView.tile(
-                                      icon: AppIcons.checkc,
-                                      title: TrWords.ntfEmptyUnreadT.tr(),
-                                      message: TrWords.ntfEmptyUnreadD.tr(),
-                                    )
-                                  : EmptyView.tile(
-                                      icon: AppIcons.bell,
-                                      title: TrWords.ntfEmpty.tr(),
-                                      message: TrWords.ntfEmptyDesc.tr(),
-                                    )),
+                            : EmptyView.tile(
+                                icon: AppIcons.bell,
+                                title: TrWords.ntfEmpty.tr(),
+                                message: TrWords.ntfEmptyDesc.tr(),
+                              )),
                         children: [
                           for (final n in state.items)
                             NotificationCard(

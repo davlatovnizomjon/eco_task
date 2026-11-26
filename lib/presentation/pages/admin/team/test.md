@@ -7,7 +7,7 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 ### `TeamRepository.getUsers` — GET `users?role=staff|client`
 
 - [ ] Success: both directories → 200 with paged `AppUser` rows with `activeCount`; the parsed model matches the payload.
-- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the session is cleared and the router returns to sign-in.
+- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the screen shows the “Sessiya tugadi” state (or the dialog) and the session stays until the user presses “Qayta kirish” (OK), which clears it and opens sign-in.
 - [ ] Values: a manager's staff list contains only their team; clients are the same for everyone; `activeCount` equals open tasks (staff) or open requests (clients).
 - [ ] Parameter error: `q` filters by name, phone and team; an unmatched `q` returns an empty page → the backend `detail` text is shown verbatim in the shared dialog.
 - [ ] Paging: opening the list issues exactly ONE request for page 1 (`pageSize` = the repository constant); the next page is requested only when scrolling near the end; pull-to-refresh reloads page 1 and resets the list.

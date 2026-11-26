@@ -58,8 +58,9 @@ class TasksRepository {
   Future<TaskModel> editTask(String id, TaskDraft draft) async =>
       _changed((await dioClient.put(ApiLinks.task(id), data: draft.toJson())).data);
 
-  /// Cancels task [id].
-  Future<TaskModel> cancelTask(String id) async => _changed((await dioClient.post(ApiLinks.taskCancel(id))).data);
+  /// Cancels task [id]; a client gives the [reason] the dispatcher reads.
+  Future<TaskModel> cancelTask(String id, {String reason = ''}) async =>
+      _changed((await dioClient.post(ApiLinks.taskCancel(id), data: {'reason': reason})).data);
 
   /// Removes the comment at position [index] of task [id].
   Future<TaskModel> deleteComment(String id, int index) async =>

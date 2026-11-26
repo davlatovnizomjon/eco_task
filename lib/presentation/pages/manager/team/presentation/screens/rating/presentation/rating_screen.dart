@@ -75,7 +75,7 @@ class _RatingView extends StatelessWidget {
                           bloc.add(const ReportsRefreshed());
                           await bloc.stream.firstWhere((s) => !s.refreshing);
                         },
-                        placeholder: EmptyView(title: TrWords.cEmptyTitle.tr(), icon: AppIcons.users),
+                        emptyPlaceholder: EmptyView(title: TrWords.cEmptyTitle.tr(), icon: AppIcons.users),
                         children: [for (final (i, p) in people.indexed) _RankRow(rank: i + 1, stat: p, first: i == 0)],
                       ),
               ),

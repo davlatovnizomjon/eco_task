@@ -33,6 +33,7 @@ class AppIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final edge = tone == null ? (size ?? 20.sp) : (size ?? 40).w;
+
     final glyph = SvgPicture.asset(
       asset,
       width: tone == null ? edge : edge * 0.5,

@@ -12,7 +12,8 @@ import '../bloc/bloc.dart';
 import 'maintenance_screen.dart';
 
 /// Wraps the whole app: checks the version at launch and whenever the app returns to the foreground. While the version
-/// endpoint fails with a server error it covers the app with [MaintenanceScreen]; otherwise it shows the update dialog:
+/// endpoint's release is flagged `is_maintenance` it covers the app with [MaintenanceScreen] — a failing request (5xx, offline,
+/// timeout) never does; otherwise it shows the update dialog:
 /// with a "Keyinroq" button the user can postpone, or — when the backend marks the release as mandatory — without it,
 /// so the dialog stays until the app is updated.
 class UpdateGate extends StatefulWidget {

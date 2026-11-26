@@ -7,7 +7,7 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 ### `NotificationsRepository.getInbox` — GET `notifications?group=…`
 
 - [ ] Success: `all`, `unread`, `review`, `deadlines`, `expenses` → 200 with a paged list with `unread`; the parsed model matches the payload.
-- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the session is cleared and the router returns to sign-in.
+- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the screen shows the “Sessiya tugadi” state (or the dialog) and the session stays until the user presses “Qayta kirish” (OK), which clears it and opens sign-in.
 - [ ] Values: `unread` equals the number of entries with `isRead = false`; every kind renders with its own icon, color and localized title/body.
 - [ ] Paging: opening the list issues exactly ONE request for page 1 (`pageSize` = the repository constant); the next page is requested only when scrolling near the end; pull-to-refresh reloads page 1 and resets the list.
 - [ ] Cached-first: reopening the screen shows the cached data immediately (no loading flicker), then the fresh data replaces it; a failed refresh keeps the cache and shows the error dialog.
@@ -15,7 +15,7 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 ### `NotificationsRepository.markRead` — POST `notifications/read`
 
 - [ ] Success: one id and no id (all) → 200 with the entries become read and the badge decreases; the parsed model matches the payload.
-- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the session is cleared and the router returns to sign-in.
+- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the screen shows the “Sessiya tugadi” state (or the dialog) and the session stays until the user presses “Qayta kirish” (OK), which clears it and opens sign-in.
 
 ## 2. Mobile/Web Integration Test
 

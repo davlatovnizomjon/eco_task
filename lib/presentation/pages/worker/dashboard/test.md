@@ -8,7 +8,7 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 
 - [ ] Success: the request as worker → 200 with counts, `dueToday` and `team`; the parsed model matches the payload.
 - [ ] Values: `pendingNew` + `pendingClient` equal the number of not yet started tasks, split by whether a client created them.
-- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the session is cleared and the router returns to sign-in.
+- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the screen shows the “Sessiya tugadi” state (or the dialog) and the session stays until the user presses “Qayta kirish” (OK), which clears it and opens sign-in.
 - [ ] Values: `dueToday` is sorted by deadline and contains only open tasks due today or earlier.
 - [ ] Companion calls of the same load: `GET reports?period=week` (weekly card), `GET tasks?who=<me>&status=new,prog` (my tasks stack), `GET users` for staff and for clients (head counts, `total`); one failing call keeps the cached summary and shows the error dialog.
 - [ ] Cached-first: reopening the screen shows the cached summary immediately (no loading flicker), then the fresh data replaces it.

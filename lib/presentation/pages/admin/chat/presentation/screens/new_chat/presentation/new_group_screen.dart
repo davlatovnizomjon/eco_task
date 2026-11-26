@@ -8,7 +8,7 @@ import 'package:eco_task/domain/common/enums/status_tone.dart';
 import 'package:eco_task/helpers/response_helper.dart';
 import 'package:eco_task/infrastructure/repository/chat_repository.dart';
 import 'package:eco_task/presentation/public/widgets/bottom_action_bar.dart';
-import 'package:eco_task/presentation/public/widgets/btn.dart';
+import 'package:eco_task/presentation/public/button/primary_button.dart';
 import 'package:eco_task/presentation/public/widgets/empty_view.dart';
 import 'package:eco_task/presentation/public/widgets/inner_bar.dart';
 import 'package:eco_task/presentation/public/widgets/search_field.dart';
@@ -81,7 +81,7 @@ class _NewGroupViewState extends State<_NewGroupView> {
         return Scaffold(
           backgroundColor: theme.background,
           bottomNavigationBar: BottomActionBar(
-            child: Btn(
+            child: PrimaryButton(
               text: TrWords.chatCreateGroup.tr(),
               height: 52.h,
               isLoading: state.busy,

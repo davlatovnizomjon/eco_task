@@ -16,8 +16,18 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             "id", "username", "full_name", "phone", "address", "is_org", "contact_person", "note", "avatar_url",
-            "role", "is_active", "created_at",
+            "role", "is_active", "is_verified", "created_at",
         ]  # fmt: skip
+        read_only_fields = fields
+
+
+class MeSerializer(serializers.ModelSerializer):
+    """The signed-in person's own account as the app needs it: who they are and how to reach them, nothing else (no
+    activation flags, verification, organization or admin notes)."""
+
+    class Meta:
+        model = User
+        fields = ["id", "username", "full_name", "phone", "avatar_url", "role"]
         read_only_fields = fields
 
 
@@ -26,7 +36,7 @@ class LoginUserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ["id", "full_name", "role"]
+        fields = ["id", "full_name", "role", "is_verified"]
         read_only_fields = fields
 
 
@@ -50,6 +60,7 @@ class UserCreateSerializer(serializers.Serializer):
     contact_person = serializers.CharField(max_length=150, required=False, allow_blank=True)
     note = serializers.CharField(max_length=300, required=False, allow_blank=True)
     avatar_url = _avatar_field()
+    is_verified = serializers.BooleanField(required=False)
 
     def validate_username(self, value):
         if User.objects.filter(username__iexact=value).exists():
@@ -69,6 +80,15 @@ class UserUpdateSerializer(serializers.Serializer):
     avatar_url = _avatar_field()
     role = serializers.ChoiceField(choices=[r.value for r in Role], required=False)
     is_active = serializers.BooleanField(required=False)
+    is_verified = serializers.BooleanField(required=False)
+
+
+class MeUpdateSerializer(serializers.Serializer):
+    """What a person may change about their own account: name, phone and photo. Never role or verification."""
+
+    full_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
+    phone = serializers.CharField(max_length=32, required=False, allow_blank=True)
+    avatar_url = _avatar_field()
 
 
 class LoginSerializer(serializers.Serializer):

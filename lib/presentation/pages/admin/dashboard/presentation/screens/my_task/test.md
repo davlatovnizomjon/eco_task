@@ -7,7 +7,7 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 ### `TasksRepository.getTask` — GET `tasks/{id}`
 
 - [ ] Success: 200 with `address`, `remindAt`, `createdAt`, `docName`, `files` and `comments`; the parsed model matches the payload.
-- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the session is cleared and the router returns to sign-in.
+- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the screen shows the “Sessiya tugadi” state (or the dialog) and the session stays until the user presses “Qayta kirish” (OK), which clears it and opens sign-in.
 - [ ] Unknown id → 404 → `MessageErrorResponse` with the backend's wording.
 
 ### `TasksRepository.approve` — POST `tasks/{id}/approve`

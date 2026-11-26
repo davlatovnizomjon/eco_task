@@ -33,7 +33,7 @@ def test_inactive_user_has_no_capability(owner):
 def test_login_success_and_secrets_not_returned(owner):
     r = APIClient().post("/api/v1/auth/login/", {"username": "owner", "password": PASSWORD}, format="json")
     assert r.status_code == 200 and r.data["token"]
-    assert set(r.data["user"]) == {"id", "full_name", "role"}  # nothing else about the account is sent at sign-in
+    assert set(r.data["user"]) == {"id", "full_name", "role", "is_verified"}  # nothing else about the account is sent at sign-in
     assert AuthToken.objects.get().key_hash != r.data["token"]  # only the digest is stored
 
 
@@ -454,6 +454,16 @@ class TestBootstrapOwner:
         owner.refresh_from_db()
         assert User.objects.filter(role=Role.OWNER).count() == 1 and owner.password == hashed
         assert "Bootstrap-Passphrase" not in capsys.readouterr().out
+
+    def test_sync_creates_and_resets_env_owner_alongside_others(self, monkeypatch, db):
+        User.objects.create_user(username="other", password="Other-Passphrase-42!", role=Role.OWNER)
+        self.env(monkeypatch)
+        call_command("bootstrap_owner", sync=True)
+        assert User.objects.get(username="boss").check_password("Bootstrap-Passphrase-42!")
+        self.env(monkeypatch, "Rotated-Passphrase-77!")
+        call_command("bootstrap_owner", sync=True)
+        assert User.objects.get(username="boss").check_password("Rotated-Passphrase-77!")
+        assert User.objects.filter(role=Role.OWNER).count() == 2
 
     def test_missing_variables(self, monkeypatch, db):
         monkeypatch.delenv("INITIAL_OWNER_USERNAME", raising=False)

@@ -9,7 +9,7 @@ import 'package:eco_task/helpers/response_helper.dart';
 import 'package:eco_task/domain/common/enums/status_tone.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/presentation/public/widgets/notification_card.dart';
-import 'package:eco_task/presentation/public/widgets/underline_tabs.dart';
+import 'package:eco_task/presentation/public/widgets/segmented_tabs.dart';
 import 'package:eco_task/infrastructure/repository/notifications_repository.dart';
 import 'package:eco_task/presentation/public/widgets/empty_view.dart';
 import 'package:eco_task/presentation/public/widgets/inner_bar.dart';
@@ -89,11 +89,14 @@ class _NotificationsView extends StatelessWidget {
                   ),
                 ],
               ),
-              UnderlineTabs(
-                labels: [TrWords.cAll.tr(), TrWords.ntfUnreadLabel.tr()],
-                selected: state.group == NotificationGroup.unread ? 1 : 0,
-                onChanged: (i) =>
-                    bloc.add(NotificationsGroupChanged(i == 1 ? NotificationGroup.unread : NotificationGroup.all)),
+              Padding(
+                padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 4.h),
+                child: SegmentedTabs(
+                  labels: [TrWords.cAll.tr(), TrWords.ntfUnreadLabel.tr()],
+                  selected: state.group == NotificationGroup.unread ? 1 : 0,
+                  onChanged: (i) =>
+                      bloc.add(NotificationsGroupChanged(i == 1 ? NotificationGroup.unread : NotificationGroup.all)),
+                ),
               ),
               Expanded(
                 child: state.items.isEmpty && state.status.isLoading
@@ -107,25 +110,25 @@ class _NotificationsView extends StatelessWidget {
                         },
                         onLoadMore: () => bloc.add(const NotificationsMoreRequested()),
                         isLoadingMore: state.isLoadingMore,
-                        placeholder: state.status.isError
+                        isError: state.status.isError,
+                        errorPlaceholder: EmptyView.tile(
+                          icon: AppIcons.wifioff,
+                          tone: StatusTone.error,
+                          title: TrWords.ntfErrT.tr(),
+                          message: TrWords.ntfErrD.tr(),
+                          onRetry: () => bloc.add(const NotificationsStarted()),
+                        ),
+                        emptyPlaceholder: (state.group == NotificationGroup.unread
                             ? EmptyView.tile(
-                                icon: AppIcons.wifioff,
-                                tone: StatusTone.error,
-                                title: TrWords.ntfErrT.tr(),
-                                message: TrWords.ntfErrD.tr(),
-                                onRetry: () => bloc.add(const NotificationsStarted()),
+                                icon: AppIcons.checkc,
+                                title: TrWords.ntfEmptyUnreadT.tr(),
+                                message: TrWords.ntfEmptyUnreadD.tr(),
                               )
-                            : (state.group == NotificationGroup.unread
-                                  ? EmptyView.tile(
-                                      icon: AppIcons.checkc,
-                                      title: TrWords.ntfEmptyUnreadT.tr(),
-                                      message: TrWords.ntfEmptyUnreadD.tr(),
-                                    )
-                                  : EmptyView.tile(
-                                      icon: AppIcons.bell,
-                                      title: TrWords.ntfEmpty.tr(),
-                                      message: TrWords.ntfEmptyDesc.tr(),
-                                    )),
+                            : EmptyView.tile(
+                                icon: AppIcons.bell,
+                                title: TrWords.ntfEmpty.tr(),
+                                message: TrWords.ntfEmptyDesc.tr(),
+                              )),
                         children: [
                           for (final n in state.items)
                             NotificationCard(

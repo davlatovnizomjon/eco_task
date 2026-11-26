@@ -15,6 +15,7 @@ from django.utils import timezone
 from apps.audit.services import record
 from apps.core.errors import DomainError
 from apps.core.policies import Role, can_manage_account_of
+from apps.notifications.services import notify
 
 from .models import AuthToken, User, hash_token
 
@@ -119,13 +120,14 @@ def create_user(
     contact_person: str = "",
     note: str = "",
     avatar_url: str = "",
+    is_verified: bool = True,
 ) -> User:
     if not can_manage_account_of(actor, role):
         raise DomainError("You may not create this kind of account.", "forbidden", 403)
     validate_password(password)
     user = User(
         username=username, role=role, full_name=full_name, phone=phone, address=address, is_org=is_org,
-        contact_person=contact_person, note=note, avatar_url=avatar_url,
+        contact_person=contact_person, note=note, avatar_url=avatar_url, is_verified=is_verified,
     )  # fmt: skip
     user.set_password(password)
     user.save()
@@ -179,9 +181,13 @@ def update_user(actor: User, target: User, changes: dict) -> User:
         raise DomainError("The last active owner cannot be demoted or deactivated.", "last_owner", 409)
 
     role_changed, active_changed = new_role != target.role, new_active != target.is_active
+    newly_verified = changes.get("is_verified") is True and not target.is_verified
     for field, value in changes.items():
         setattr(target, field, value)
     target.save()
+    if newly_verified:
+        record(actor, "user.verified", target)
+        notify([target], "profile.verified", "Your profile was verified")
     if role_changed:
         record(actor, "user.role_changed", target, new_role=new_role)
     if active_changed:
@@ -191,3 +197,14 @@ def update_user(actor: User, target: User, changes: dict) -> User:
     if role_changed:
         revoke_all_tokens(target)  # a role change must not outlive old sessions' assumptions
     return target
+
+
+@transaction.atomic
+def update_me(user: User, changes: dict) -> User:
+    """Change the caller's own name, phone and photo (nothing that grants authority)."""
+    user = User.objects.select_for_update().get(pk=user.pk)
+    for field, value in changes.items():
+        setattr(user, field, value)
+    user.save(update_fields=list(changes) or None)
+    record(user, "user.profile_updated", user, fields=sorted(changes))
+    return user

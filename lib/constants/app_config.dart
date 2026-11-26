@@ -15,13 +15,18 @@ class AppConfig {
   static const useMockData = bool.fromEnvironment('USE_MOCK_DATA');
 
   /// Telegram bot clients are sent to (the mobile app no longer serves the client role).
-  static const telegramBot = String.fromEnvironment('TELEGRAM_BOT', defaultValue: '@eco_tasks_bot');
+  static const telegramBot = String.fromEnvironment('TELEGRAM_BOT', defaultValue: '@ecodoctor_support');
 
   /// Origin of the backend, without a path (`http://localhost:8000` for a local `runserver`).
   static const apiHost = String.fromEnvironment('API_HOST', defaultValue: 'http://localhost:8000');
 
   /// Dispatcher phone the mock backend answers `support/` with; the live app reads it from the API.
-  static const supportPhone = String.fromEnvironment('SUPPORT_PHONE', defaultValue: '+998 71 200 00 00');
+  static const supportPhone = String.fromEnvironment('SUPPORT_PHONE', defaultValue: '+998 70 038 32 33');
+
+  /// Debug aid for trying the error screens: every request except sign-in fails with the named error —
+  /// `net`, `timeout`, `500`, `403`, `401`, `404`, `429` or `unknown` (e.g. `--dart-define=FORCE_ERROR=net`).
+  /// Empty (the default) and in release builds nothing is forced.
+  static const forceError = String.fromEnvironment('FORCE_ERROR');
 
   /// Brand name shown next to the app mark.
   static const brandName = 'Eco Task';

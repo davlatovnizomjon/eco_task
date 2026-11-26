@@ -11,15 +11,6 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 - [ ] Xato: ulanish yo‘q / 5xx → turlangan `ScreenResponse` ko‘tariladi va oyna qayta urinish panelini ko‘rsatadi.
 - [ ] Mock/live mosligi: `MockDioClient` `support/` ga `AppConfig.supportPhone` / `AppConfig.telegramBot` bilan javob beradi; `BackendDioClient` uni to‘g‘ridan-to‘g‘ri o‘tkazadi.
 
-### `LegalRepository.get` — GET `legal/terms/` va `legal/privacy/`
-
-- [ ] Muvaffaqiyat: `{title, message, updated_at}` → `LegalDocument` (`updated_at` matn oxiridagi sana qatoriga aylanadi); `message` bo‘sh qator bo‘yicha bo‘limlarga bo‘linadi (`1. Sarlavha` + matn, sarlavhadan raqam olib tashlanadi), bir qatorli qism sarlavhasiz matn bo‘ladi.
-- [ ] Til: so‘rov `Accept-Language` (doim `uz`) yuboradi; matni e’lon qilinmagan til uchun o‘zbekcha javob keladi.
-- [ ] E’lon qilinmagan: 404 `legal_document_not_found` → `null` (xato emas, bo‘sh holat).
-- [ ] Xato: ulanish yo‘q / 5xx → turlangan `ScreenResponse` ko‘tariladi va oyna qayta urinish panelini ko‘rsatadi.
-- [ ] Kesh: olingan matn shu til uchun xotiradan beriladi (ikkinchi so‘rov yo‘q); 404 yoki xato eslab qolinmaydi; til o‘zgarsa matn qayta olinadi.
-- [ ] Mock/live mosligi: `MockDioClient` ikkala yo‘lga bir xil shaklda javob beradi (o‘zbekcha matn, har birida oltita bo‘lim); `BackendDioClient` `legal/…` ni to‘g‘ridan-to‘g‘ri o‘tkazadi.
-
 ### `SessionRepository.login` — POST `auth/login`
 
 - [ ] Muvaffaqiyat: har bir demo hisobning (`jamshid`, `malika`, `boris`, `gulnora`, parol `1234`) `{login, password}` → 200, `{token, user}` va mos `role` bilan; tahlil qilingan model javobga mos keladi.
@@ -31,10 +22,10 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 
 ## 2. Mobil/Web integratsiya testi
 
-- [ ] To‘rtala rol sifatida kiring, to‘g‘ri bosh ekranga tushing va ilova qayta ochilganda sessiya saqlanib qolsin (xavfsiz xotira).
+- [ ] To‘rtala rol sifatida kiring, to‘g‘ri bosh ekranga tushing va ilova to‘liq qayta ochilganda sessiya saqlanib qolsin (xavfsiz xotira): access va refresh tokenlar hamda rol tiklanadi, ilova to‘g‘ridan-to‘g‘ri rolning o‘z bosh ekranini (admin, menejer, xodim, mijoz) ochadi, muddati o‘tgan access token esa refresh token bilan jimgina yangilanadi. Keychain/Keystore xatosi debug build’da konsolga chiqadi (`SecureStore: … failed`) va debug build preferences’dagi nusxani saqlaydi; release build hech qachon bunday qilmaydi. Chiqishda ikkala nusxa ham tozalanadi.
 - [ ] Profildan chiqing, so‘ng boshqa rol bilan eskirgan ma’lumotsiz kiring (keshlar tozalangan).
 - [ ] Sarlavhada faqat brend bor (yordam tugmasi yo‘q). Dispetcher oynasiga kirish ekranidan endi o‘tib bo‘lmaydi: u texnik ishlar ekranidagi «Dispetcher bilan bog‘lanish» tugmasidan ochiladi (`public/update_gate`); kontaktlar `GET support/` dan yuklanadi (avval spinner, javob tez kelsa ham kamida 0,6 soniya ko‘rinadi), qo‘ng‘iroq qatori raqamni terishni (`tel:`), Telegram qatori `https://t.me/<nom>` ni ochadi; qurilma ocholmasa qiymat nusxalanadi va qator ikki soniya «Nusxalandi» ni ko‘rsatadi. Oyna `2.4 Dispetcher` maketiga mos: yuqori o‘ngda yopish tugmasi, yumaloq quloqchin belgisi, sarlavha va ish vaqti gapi, chevronli 56 px qatorlar. Kontakt kiritilmagan bo‘lsa (404 yoki ikkala qiymat bo‘sh) — bo‘sh holat paneli; tarmoq/server xatosida — «Yuklab bo‘lmadi» va ishlaydigan «Qayta urinish»; kontaktlar ilova ishlagan davrda bir marta yuklanadi: oyna qayta ochilganda ular darhol, spinner va so‘rovsiz ko‘rinadi; bo‘sh javob yoki xato eslab qolinmaydi, keyingi ochilishda yana so‘raladi. Til tugmasi popupni ochadi; tilni tanlash ilovani darhol almashtiradi: kirish ekranidagi barcha matnlar (sarlavha, izoh, maydon yorliqlari va maslahatlari, tugma, shartlar satri) ekrandan chiqmasdan yangi tilda qayta o‘qiladi va tugma uning bayrog‘i hamda kodini ko‘rsatadi.
-- [ ] Pastdagi foydalanish shartlari va maxfiylik havolalari balandroq huquqiy oynalarni ochadi; oyna ekran tepasidan 96 px pastgacha ko‘tariladi, pastda tugma yo‘q, yopish tugmasi (yoki pastga tortish) uni yopadi. Sarlavha va bo‘limlar backenddan keladi, matn tagidagi oxirgi qator esa «Oxirgi yangilanish: <sana>» (backendning `updated_at` qiymati, ilova tilida va telefon vaqt mintaqasida) (Django admin → Legal documents orqali tahrirlanadi), ilova tilida; birinchi ochilishda spinner, e’lon qilinmagan matn uchun «Hujjat hali e’lon qilinmagan», so‘rov xatosida «Yuklab bo‘lmadi» va ishlaydigan «Qayta urinish», qayta ochilganda esa eslab qolingan matn darhol ko‘rinadi. Raqamlangan sarlavhalar va matn `3.2` / `3.3` maketlariga mos.
+- [ ] Pastdagi foydalanish shartlari va maxfiylik havolalari backendning veb-sahifalarini (`<API_HOST>/legal/terms/` va `<API_HOST>/legal/privacy/`) tizim brauzerida (Safari / Chrome; veb’da yangi tab), ilovadan tashqarida ochadi. Har bir sahifa o‘zbekcha, brend qatori, ikki bo‘limli almashtirgich (Foydalanish shartlari / Maxfiylik siyosati) va raqamlangan bo‘limlarga ega, qurilmaning yorug‘/qorong‘i rejimiga mos keladi va 360 px kenglikda gorizontal aylantirishsiz sig‘adi. Sahifani ochib bo‘lmasa (brauzer yo‘q, noto‘g‘ri URL) tepada «Yuklab bo‘lmadi» toast chiqadi; backend o‘chiq bo‘lsa brauzer o‘zining xato sahifasini ko‘rsatadi. Mock rejimida ham sahifalar `API_HOST` dagi backendni talab qiladi.
 - [ ] Haqiqiy yoki emulyatsiya qilingan Android/iOS qurilmada `AppConfig.useMockData = true` bilan va yana jonli API bilan ishga tushiring.
 
 ## 3. UI test

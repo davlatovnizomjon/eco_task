@@ -1,5 +1,5 @@
-/// Public surface of the task form sub-feature: create a task or edit an
-/// existing one (boss).
+/// Public surface of the order form sub-feature of the client: one page that creates an order or, with an id, edits a
+/// new one.
 library;
 
 export 'bloc/bloc.dart';

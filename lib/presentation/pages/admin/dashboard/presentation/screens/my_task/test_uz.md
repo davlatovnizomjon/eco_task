@@ -7,7 +7,7 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 ### `TasksRepository.getTask` — GET `tasks/{id}`
 
 - [ ] Muvaffaqiyat: 200, `address`, `remindAt`, `createdAt`, `docName`, `files` va `comments` bilan; tahlil qilingan model javobga mos keladi.
-- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; sessiya tozalanadi va router kirish ekraniga qaytaradi.
+- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; ekranda “Sessiya tugadi” holati (yoki oyna) ko‘rinadi, sessiya foydalanuvchi “Qayta kirish” (OK) ni bosmaguncha qoladi; bosilganda tozalanadi va kirish ochiladi.
 - [ ] Noma’lum id → 404 → backend matni bilan `MessageErrorResponse`.
 
 ### `TasksRepository.approve` — POST `tasks/{id}/approve`

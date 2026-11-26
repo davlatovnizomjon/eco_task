@@ -9,6 +9,7 @@ urlpatterns = [
     path("health/", HealthView.as_view()),
     path("ready/", ReadinessView.as_view()),
     path("api/v1/", include("apps.core.api_urls")),
+    path("legal/", include("apps.legal.web_urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema")),
     path(settings.ADMIN_URL, admin.site.urls),

@@ -11,7 +11,7 @@ Future<T?> showCenterDialog<T>(Widget dialog, BuildContext context, {bool isCanc
   useRootNavigator: true,
   builder: (_) => Center(
     child: Padding(
-      padding: 28.w.horizontal,
+      padding: 24.w.horizontal,
       child: Material(
         color: theme.dialogBackground,
         borderRadius: 20.circular,

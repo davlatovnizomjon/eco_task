@@ -4,28 +4,26 @@ import 'package:go_router/go_router.dart';
 
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/domain/common/enums/screen_status.dart';
-import 'package:eco_task/helpers/dialog_helpers.dart';
+import 'package:eco_task/domain/common/enums/status_tone.dart';
 import 'package:eco_task/helpers/response_helper.dart';
 import 'package:eco_task/infrastructure/repository/files_repository.dart';
 import 'package:eco_task/infrastructure/repository/tasks_repository.dart';
-import 'package:eco_task/presentation/public/dialogs/public_dialog.dart';
-import 'package:eco_task/presentation/public/widgets/app_icon.dart';
-import 'package:eco_task/presentation/public/widgets/bottom_action_bar.dart';
-import 'package:eco_task/presentation/public/widgets/btn.dart';
-import 'package:eco_task/presentation/public/widgets/dialog_icon.dart';
+import 'package:eco_task/presentation/public/toast/toast.dart';
+import 'package:eco_task/presentation/public/button/primary_button.dart';
+import 'package:eco_task/presentation/public/errors/error_state.dart';
 import 'package:eco_task/presentation/public/widgets/inner_bar.dart';
+import 'package:eco_task/presentation/public/widgets/input_box.dart';
 import 'package:eco_task/presentation/public/widgets/smart_loading.dart';
 
 import '../bloc/bloc.dart';
-import 'task_wizard_view.dart';
-import 'widgets/wizard_about_step.dart';
-import 'widgets/wizard_when_step.dart';
+import 'widgets/price_field.dart';
+import 'widgets/task_files_field.dart';
+import 'widgets/when_field.dart';
 
-/// Create (or, with [editId], edit) an order. Creating opens the three-step wizard; editing is one page that stacks the
-/// same fields (name, description, price, deadline, address, photos). Provides [TaskFormBloc] over the app-wide task
-/// and files repositories.
+/// Create (or, with [editId], edit) an order on one page: title, description, photos, address, date and time, price
+/// and the "Yuborish" / "Saqlash" button. Provides [TaskFormBloc] over the app-wide task and files repositories.
 class TaskFormScreen extends StatelessWidget {
-  /// Id of the task to edit; null opens the creation wizard.
+  /// Id of the order to edit; null creates a new one.
   final String? editId;
 
   /// Builds the form screen.
@@ -44,64 +42,154 @@ class TaskFormScreen extends StatelessWidget {
   }
 }
 
-/// Renders the wizard (create) or the edit page and reacts to a saved task.
+/// Shows the skeleton or the error while an edited order loads, then the form; reacts to a saved order.
 class _TaskFormView extends StatelessWidget {
   /// Builds the view.
   const _TaskFormView();
 
   @override
   Widget build(BuildContext context) {
-    /// Bloc of the form.
     final bloc = context.read<TaskFormBloc>();
+    final editing = bloc.editId != null;
     return BlocConsumer<TaskFormBloc, TaskFormState>(
       listenWhen: (prev, cur) => cur.response != null || cur.saved,
       listener: (context, state) {
         if (state.response != null) showScreenResponse(context, state.response!);
         if (state.saved) {
-          if (bloc.editId != null) {
-            context.pop();
-          } else {
-            showCenterDialog(
-              PublicDialog(
-                icon: DialogIcon.green(),
-                title: TrWords.clOkT.tr(),
-                subTitle: TrWords.clOkD.tr(),
-                activeBtnText: TrWords.cOk.tr(),
-                onActiveBtnPressed: () => context.pop(),
-              ),
+          if (!editing) {
+            showTopToast(
               context,
-              isCancelable: false,
+              icon: AppIcons.checkc,
+              tone: StatusTone.primary,
+              title: TrWords.coSentT.tr(),
+              message: TrWords.coSentD.tr(),
             );
           }
+          context.pop();
         }
       },
+      buildWhen: (a, b) => a.status != b.status,
       builder: (context, state) {
-        if (bloc.editId == null) return const TaskWizardView();
         return Scaffold(
           backgroundColor: theme.background,
-          bottomNavigationBar: BottomActionBar(
-            child: Btn(
-              text: TrWords.formSave.tr(),
-              height: 52.h,
-              isLoading: state.status.isLoading && state.title.isNotEmpty,
-              onPressed: () => bloc.add(const TaskFormSubmitted()),
-            ),
-          ),
           body: Column(
             children: [
-              InnerBar(title: TrWords.clEdit.tr()),
+              InnerBar(title: (editing ? TrWords.coEditTitle : TrWords.coNewTitle).tr()),
               Expanded(
-                child: state.status.isLoading && state.title.isEmpty
-                    ? const Padding(padding: EdgeInsets.all(16), child: SmartLoading(count: 3))
-                    : ListView(
-                        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
-                        children: [const WizardAboutStep(), 18.h.height, const WizardWhenStep()],
-                      ),
+                child: state.status.isError
+                    ? ErrorState.of(state.failure, onRetry: () => bloc.add(const TaskFormStarted()))
+                    : state.status.isLoading || state.status == ScreenStatus.initial
+                    ? Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16.w),
+                        child: const SmartLoading(count: 3),
+                      )
+                    : _FormBody(editing: editing),
               ),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+/// The fields. Its text controllers take their first text from the bloc (the loaded order when editing).
+class _FormBody extends StatefulWidget {
+  /// True when an existing order is edited (the button says "Saqlash").
+  final bool editing;
+
+  /// Builds the body.
+  const _FormBody({required this.editing});
+
+  @override
+  State<_FormBody> createState() => _FormBodyState();
+}
+
+/// Owns the text controllers of the form.
+class _FormBodyState extends State<_FormBody> {
+  /// Title text.
+  late final TextEditingController _title;
+
+  /// Description text.
+  late final TextEditingController _description;
+
+  /// Address text.
+  late final TextEditingController _address;
+
+  /// Price text.
+  late final TextEditingController _price;
+
+  @override
+  void initState() {
+    super.initState();
+    final s = context.read<TaskFormBloc>().state;
+    _title = TextEditingController(text: s.title);
+    _description = TextEditingController(text: s.description);
+    _address = TextEditingController(text: s.address);
+    _price = TextEditingController(text: s.reward);
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _description.dispose();
+    _address.dispose();
+    _price.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bloc = context.read<TaskFormBloc>();
+    return ListView(
+      padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 16.h + MediaQuery.of(context).padding.bottom),
+      children: [
+        BlocBuilder<TaskFormBloc, TaskFormState>(
+          buildWhen: (a, b) => a.visibleTitleError != b.visibleTitleError,
+          builder: (context, state) => InputBox(
+            controller: _title,
+            title: TrWords.coFTitle.tr(),
+            hint: TrWords.coFTitleHint.tr(),
+            errorText: state.visibleTitleError,
+            onChanged: (v) => bloc.add(TaskFormTitleChanged(v)),
+          ),
+        ),
+        16.h.height,
+        InputBox(
+          controller: _description,
+          title: TrWords.coFDesc.tr(),
+          hint: TrWords.coFDescHint.tr(),
+          lines: 3,
+          onChanged: (v) => bloc.add(TaskFormDescriptionChanged(v)),
+        ),
+        16.h.height,
+        const TaskFilesField(),
+        16.h.height,
+        BlocBuilder<TaskFormBloc, TaskFormState>(
+          buildWhen: (a, b) => a.visibleAddressError != b.visibleAddressError,
+          builder: (context, state) => InputBox(
+            controller: _address,
+            title: TrWords.coFAddr.tr(),
+            hint: TrWords.coFAddrHint.tr(),
+            errorText: state.visibleAddressError,
+            onChanged: (v) => bloc.add(TaskFormAddressChanged(v)),
+          ),
+        ),
+        16.h.height,
+        const WhenField(),
+        16.h.height,
+        PriceField(controller: _price),
+        24.h.height,
+        BlocBuilder<TaskFormBloc, TaskFormState>(
+          buildWhen: (a, b) => a.sending != b.sending,
+          builder: (context, state) => PrimaryButton(
+            text: (widget.editing ? TrWords.coFSave : TrWords.coFSend).tr(),
+            height: 52.h,
+            isLoading: state.sending,
+            onPressed: state.sending ? null : () => bloc.add(const TaskFormSubmitted()),
+          ),
+        ),
+      ],
     );
   }
 }

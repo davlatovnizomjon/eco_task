@@ -7,7 +7,7 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 ### `ChatRepository.getConversations` — GET `conversations/`
 
 - [ ] Muvaffaqiyat: kirgan sessiya → 200 va JSON massiv; har bir qatorda `id`, `kind` (`DIRECT|GROUP|TASK`), `title`, `task`, `unread_count`, `last_message` (null bo‘lishi mumkin) va `members` bor; tahlil qilingan `ConversationModel` javobga mos keladi.
-- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; sessiya tozalanadi va router kirish ekraniga qaytaradi.
+- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; ekranda “Sessiya tugadi” holati (yoki oyna) ko‘rinadi, sessiya foydalanuvchi “Qayta kirish” (OK) ni bosmaguncha qoladi; bosilganda tozalanadi va kirish ochiladi.
 - [ ] Qiymatlar: faqat foydalanuvchi a’zo bo‘lgan (direct/group) yoki vazifasini ko‘ra oladigan suhbatlar; oxirgi xabar bo‘yicha saralangan; `unread_count` faqat boshqalarning o‘qish belgisidan yangi xabarlarini sanaydi; yig‘indisi tab belgisiga teng.
 - [ ] Foydalanuvchi huquqini yo‘qotgan vazifa suhbatlari (ijrochilikdan olingan xodim) ro‘yxatdan yo‘qoladi.
 - [ ] Keshdan oldin: tabni qayta ochganda kesh darhol ko‘rinadi, keyin yangi ro‘yxat almashtiradi; muvaffaqiyatsiz yangilash keshni saqlaydi va xato dialogini ko‘rsatadi.

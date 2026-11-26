@@ -15,7 +15,7 @@ import 'package:eco_task/presentation/public/dialogs/document_viewer.dart';
 import 'package:eco_task/presentation/public/dialogs/photo_viewer.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/presentation/public/widgets/bottom_action_bar.dart';
-import 'package:eco_task/presentation/public/widgets/btn.dart';
+import 'package:eco_task/presentation/public/button/primary_button.dart';
 import 'package:eco_task/presentation/public/widgets/card_widget.dart';
 import 'package:eco_task/presentation/public/widgets/detail_row.dart';
 import 'package:eco_task/presentation/public/widgets/empty_view.dart';
@@ -138,7 +138,7 @@ class _MyTaskViewState extends State<_MyTaskView> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Btn(
+                        child: PrimaryButton(
                           text: TrWords.mtFailed.tr(),
                           height: 52.h,
                           onPressed: state.busy
@@ -158,7 +158,7 @@ class _MyTaskViewState extends State<_MyTaskView> {
                       ),
                       10.w.width,
                       Expanded(
-                        child: Btn(
+                        child: PrimaryButton(
                           text: TrWords.mtDone.tr(),
                           height: 52.h,
                           isLoading: state.busy,

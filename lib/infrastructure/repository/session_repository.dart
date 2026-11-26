@@ -5,7 +5,6 @@ import 'package:eco_task/domain/common/enums/user_role.dart';
 import '../common/api_links.dart';
 import '../common/api_cache.dart';
 import '../dto/models/app_user.dart';
-import '../dto/models/app_user.dart';
 import '../dto/models/auth_user.dart';
 import '../services/secure_store.dart';
 
@@ -50,14 +49,31 @@ class SessionRepository {
     user.value = parsed;
   }
 
-  /// Saves the signed-in person's [name] and, when given, [login]; the stored session and the `user` notifier follow.
-  Future<void> updateAccount({required String name, String? login}) async {
+  /// Saves the signed-in person's [name] and, when given, [login], [phone] and [avatarUrl]; the stored session and the
+  /// `user` notifier follow.
+  Future<void> updateAccount({required String name, String? login, String? phone, String? avatarUrl}) async {
     final response = await dioClient.request(
       ApiLinks.account,
       method: 'PATCH',
-      data: {'name': name, if (login != null) 'login': login},
+      data: {
+        'name': name,
+        if (login != null) 'login': login,
+        if (phone != null) 'phone': phone,
+        if (avatarUrl != null) 'avatarUrl': avatarUrl,
+      },
     );
-    final updated = AppUser.fromJson(response.data as Map<String, dynamic>);
+    await _publish(AppUser.fromJson(response.data as Map<String, dynamic>));
+  }
+
+  /// Reloads the signed-in account from the server (a client learns here that the company verified their profile).
+  Future<void> refreshAccount() async {
+    if (user.value == null) return;
+    final response = await dioClient.request(ApiLinks.account);
+    await _publish(AppUser.fromJson(response.data as Map<String, dynamic>));
+  }
+
+  /// Stores [updated] as the signed-in account and tells listeners.
+  Future<void> _publish(AppUser updated) async {
     final next = user.value!.withUser(updated);
     await _store.saveUser(next);
     user.value = next;

@@ -25,8 +25,8 @@ abstract final class BackendMapper {
   static String backendStatus(String appStatus) =>
       _taskStatus.entries.firstWhere((e) => e.value == appStatus, orElse: () => const MapEntry('OPEN', '')).key;
 
-  /// Casts a decoded JSON object.
-  static Map<String, dynamic> _map(Object? json) => (json as Map).cast<String, dynamic>();
+  /// Casts a decoded JSON object; a missing one (a slim list row has no creator) reads as empty.
+  static Map<String, dynamic> _map(Object? json) => json is Map ? json.cast<String, dynamic>() : <String, dynamic>{};
 
   /// Avatar palette slot derived from the numeric account id (the backend has no colors).
   static int _color(Object? id) => (int.tryParse('$id') ?? 0) % 8;
@@ -51,6 +51,7 @@ abstract final class BackendMapper {
       'contactPerson': u['contact_person'] ?? '',
       'note': u['note'] ?? '',
       'avatarUrl': u['avatar_url'] ?? '',
+      'isVerified': u['is_verified'] ?? true,
     };
   }
 
@@ -63,6 +64,7 @@ abstract final class BackendMapper {
       'color': _color(u['id']),
       if (u['role'] != null) 'role': u['role'],
       'avatarUrl': u['avatar_url'] ?? '',
+      'phone': u['phone'] ?? '',
     };
   }
 
@@ -100,14 +102,17 @@ abstract final class BackendMapper {
       ..sort((a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'));
     final submitted = rows.where((h) => h['to_status'] == 'REVIEW').firstOrNull;
     final value = double.tryParse('${t['agreed_value'] ?? ''}');
+    final canceled = rows.where((h) => h['to_status'] == 'CANCELED').firstOrNull;
+    final dueTime = '${t['due_time'] ?? ''}';
     return {
       'id': '${t['id']}',
       'title': t['title'],
       'description': t['description'] ?? '',
       'createdBy': ref(t['creator']),
       'status': _taskStatus['${t['status']}'] ?? 'fresh',
-      'priority': '${t['priority']}'.toLowerCase(),
-      'due': '${t['due_date'] ?? t['created_at']}',
+      'priority': '${t['priority'] ?? 'MEDIUM'}'.toLowerCase(),
+      'due': t['due_date'] == null ? '${t['created_at']}' : '${t['due_date']}${dueTime.isEmpty ? '' : 'T$dueTime'}',
+      'hasTime': dueTime.isNotEmpty,
       'reward': value?.round() ?? 0,
       'result': submitted == null ? '' : submitted['reason'] ?? '',
       'submittedAt': submitted?['created_at'],
@@ -128,6 +133,10 @@ abstract final class BackendMapper {
       'createdAt': t['created_at'],
       'currency': '${t['currency'] ?? 'USD'}'.toLowerCase(),
       'attachments': t['attachments'] ?? const [],
+      'number': t['number'] ?? 0,
+      'latitude': double.tryParse('${t['latitude'] ?? ''}'),
+      'longitude': double.tryParse('${t['longitude'] ?? ''}'),
+      'cancelReason': canceled == null ? '' : '${canceled['reason'] ?? ''}',
     };
   }
 
@@ -200,6 +209,10 @@ abstract final class BackendMapper {
       'task.assigned' => ('taskAssigned', [title.replaceFirst(RegExp(r'^You were assigned:\s*'), '')]),
       'task.status' => ('taskStatus', _statusArgs(title)),
       'chat.message' => ('chatMessage', [title.replaceFirst(RegExp(r'^New message from\s*'), '')]),
+      'task.created' => ('orderCreated', [title.replaceFirst(RegExp(r'^Order created:\s*'), '')]),
+      'task.confirmed' => ('orderConfirmed', [title.replaceFirst(RegExp(r'^Order confirmed:\s*'), '')]),
+      'profile.verified' => ('profileVerified', const <String>[]),
+      'task.client_order' => ('request', [title.replaceFirst(RegExp(r'^New client order:\s*'), ''), '']),
       _ => ('taskStatus', [title, '']),
     };
     return {
@@ -210,6 +223,7 @@ abstract final class BackendMapper {
       'titleArgs': args,
       'bodyArgs': args,
       'isRead': n['read_at'] != null,
+      'taskId': n['task'] == null ? '' : '${n['task']}',
     };
   }
 
@@ -219,6 +233,9 @@ abstract final class BackendMapper {
     if (match == null) return [title, ''];
     return [match.group(1)!, _taskStatus[match.group(3)] ?? ''];
   }
+
+  /// `HH:MM` of [day], the form the backend time fields expect.
+  static String time(DateTime day) => '${day.hour.toString().padLeft(2, '0')}:${day.minute.toString().padLeft(2, '0')}';
 
   /// `YYYY-MM-DD` of [day], the form the backend date filters expect.
   static String date(DateTime day) =>

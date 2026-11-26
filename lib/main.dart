@@ -13,6 +13,7 @@ import 'infrastructure/common/dio_client.dart';
 import 'infrastructure/common/mock_dio_client.dart';
 import 'infrastructure/common/mock_json_data/mock_chat_connection.dart';
 import 'infrastructure/common/mock_json_data/mock_store.dart';
+import 'infrastructure/repository/about_repository.dart';
 import 'infrastructure/repository/app_update_repository.dart';
 import 'infrastructure/repository/call_repository.dart';
 import 'infrastructure/repository/chat_repository.dart';
@@ -20,7 +21,6 @@ import 'infrastructure/repository/expenses_repository.dart';
 import 'infrastructure/repository/files_repository.dart';
 import 'infrastructure/repository/notifications_repository.dart';
 import 'infrastructure/repository/reports_repository.dart';
-import 'infrastructure/repository/legal_repository.dart';
 import 'infrastructure/repository/login_lock_repository.dart';
 import 'infrastructure/repository/session_repository.dart';
 import 'infrastructure/repository/settings_repository.dart';
@@ -114,8 +114,8 @@ class _EcoTasksAppState extends State<EcoTasksApp> with WidgetsBindingObserver {
   /// Uploads and downloads of photos, documents and recordings.
   late final FilesRepository _files;
 
-  /// Source of the terms of use and privacy policy shown on the sign-in screen.
-  late final LegalRepository _legal;
+  /// Source of the client's "About us" page.
+  late final AboutRepository _about;
 
   /// Push notifications (Firebase Cloud Messaging); null in mock mode.
   PushService? _push;
@@ -136,8 +136,8 @@ class _EcoTasksAppState extends State<EcoTasksApp> with WidgetsBindingObserver {
     _reports = ReportsRepository();
     _updates = AppUpdateRepository();
     _support = SupportRepository();
-    _legal = LegalRepository();
     _files = FilesRepository();
+    _about = AboutRepository();
     _chat = ChatRepository(
       connector: AppConfig.useMockData
           ? (id) =>
@@ -225,8 +225,8 @@ class _EcoTasksAppState extends State<EcoTasksApp> with WidgetsBindingObserver {
         RepositoryProvider.value(value: _calls),
         RepositoryProvider.value(value: _updates),
         RepositoryProvider.value(value: _support),
-        RepositoryProvider.value(value: _legal),
         RepositoryProvider.value(value: _files),
+        RepositoryProvider.value(value: _about),
       ],
       child: ValueListenableBuilder<AppSettings>(
         valueListenable: widget.settings.settings,
@@ -251,11 +251,13 @@ class _EcoTasksAppState extends State<EcoTasksApp> with WidgetsBindingObserver {
                 localizationsDelegates: context.localizationDelegates,
                 supportedLocales: context.supportedLocales,
                 locale: context.locale,
-                builder: (context, child) => MediaQuery.withClampedTextScaling(
-                  minScaleFactor: 1,
-                  maxScaleFactor: settings.bigText ? 1.3 : 1,
-                  child: UpdateGate(child: child!),
-                ),
+                builder: (context, child) {
+                  return MediaQuery.withClampedTextScaling(
+                    minScaleFactor: 1,
+                    maxScaleFactor: settings.bigText ? 1.3 : 1,
+                    child: UpdateGate(child: child!),
+                  );
+                },
               );
             },
           );

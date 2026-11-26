@@ -135,14 +135,14 @@ class _ClientsViewState extends State<_ClientsView> {
                         },
                         onLoadMore: () => bloc.add(const TeamMoreRequested()),
                         isLoadingMore: state.isLoadingMore,
-                        placeholder: state.status.isError
-                            ? EmptyView(
-                                title: TrWords.cLoadFailed.tr(),
-                                message: TrWords.cLoadFailedDesc.tr(),
-                                icon: AppIcons.alert,
-                                onRetry: () => bloc.add(const TeamTabChanged(clients: true)),
-                              )
-                            : _empty(),
+                        isError: state.status.isError,
+                        errorPlaceholder: EmptyView(
+                          title: TrWords.cLoadFailed.tr(),
+                          message: TrWords.cLoadFailedDesc.tr(),
+                          icon: AppIcons.alert,
+                          onRetry: () => bloc.add(const TeamTabChanged(clients: true)),
+                        ),
+                        emptyPlaceholder: _empty(),
                         children: [
                           for (final (i, u) in people.indexed)
                             ListRow(

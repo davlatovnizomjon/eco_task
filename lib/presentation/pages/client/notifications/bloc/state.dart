@@ -12,6 +12,9 @@ class NotificationsState extends Equatable {
   /// One-shot feedback for the listener to present; reset by the next emit.
   final ScreenResponse? response;
 
+  /// Why the last load failed (kept until the next failure); the error state describes it. Null before any failure.
+  final ScreenResponse? failure;
+
   /// Selected filter tab.
   final NotificationGroup group;
 
@@ -34,6 +37,7 @@ class NotificationsState extends Equatable {
   const NotificationsState({
     this.status = ScreenStatus.initial,
     this.response,
+    this.failure,
     this.group = NotificationGroup.all,
     this.items = const [],
     this.page = 1,
@@ -47,6 +51,7 @@ class NotificationsState extends Equatable {
   NotificationsState copyWith({
     ScreenStatus? status,
     Object? response = _absent,
+    ScreenResponse? failure,
     NotificationGroup? group,
     List<NotificationModel>? items,
     int? page,
@@ -56,6 +61,7 @@ class NotificationsState extends Equatable {
   }) => NotificationsState(
     status: status ?? this.status,
     response: identical(response, _absent) ? null : response as ScreenResponse?,
+    failure: failure ?? this.failure,
     group: group ?? this.group,
     items: items ?? this.items,
     page: page ?? this.page,
@@ -65,5 +71,5 @@ class NotificationsState extends Equatable {
   );
 
   @override
-  List<Object?> get props => [status, response, group, items, page, lastPage, isLoadingMore, refreshing];
+  List<Object?> get props => [status, response, failure, group, items, page, lastPage, isLoadingMore, refreshing];
 }

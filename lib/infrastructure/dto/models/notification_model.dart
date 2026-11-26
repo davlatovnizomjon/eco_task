@@ -23,6 +23,9 @@ class NotificationModel {
   /// True once the user opened or dismissed it.
   final bool isRead;
 
+  /// Id of the task the entry is about; empty when it is not about one.
+  final String taskId;
+
   /// Builds an entry from its parts.
   const NotificationModel({
     required this.id,
@@ -32,6 +35,7 @@ class NotificationModel {
     this.titleArgs = const [],
     this.bodyArgs = const [],
     this.isRead = false,
+    this.taskId = '',
   });
 
   /// Parses the API object.
@@ -43,6 +47,7 @@ class NotificationModel {
     titleArgs: [for (final a in (json['titleArgs'] as List? ?? const [])) '$a'],
     bodyArgs: [for (final a in (json['bodyArgs'] as List? ?? const [])) '$a'],
     isRead: json['isRead'] as bool? ?? false,
+    taskId: '${json['taskId'] ?? ''}',
   );
 
   /// Serializes the entry.
@@ -54,6 +59,7 @@ class NotificationModel {
     'titleArgs': titleArgs,
     'bodyArgs': bodyArgs,
     'isRead': isRead,
+    'taskId': taskId,
   };
 
   /// Copy marked as read.
@@ -65,5 +71,6 @@ class NotificationModel {
     titleArgs: titleArgs,
     bodyArgs: bodyArgs,
     isRead: true,
+    taskId: taskId,
   );
 }

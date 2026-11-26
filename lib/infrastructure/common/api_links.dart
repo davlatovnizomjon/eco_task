@@ -60,15 +60,11 @@ class ApiLinks {
   /// `GET` — newest published app build of `?platform=android|ios`; public, needs no bearer token.
   static const appVersion = 'app-version/';
 
-  /// `GET` — terms of use `{title, message, updated_at}` in the `Accept-Language` language (Uzbek when
-  /// it is not translated yet); public, needs no bearer token.
-  static const legalTerms = 'legal/terms/';
-
-  /// `GET` — privacy policy, same shape and rules as [legalTerms].
-  static const legalPrivacy = 'legal/privacy/';
-
   /// `GET` — dispatcher phone and Telegram `{phone, telegram}` shown on the sign-in screen; public, needs no bearer token.
   static const supportContact = 'support/';
+
+  /// `GET` — the published "About us" text `{title, message}`; public.
+  static const legalAbout = 'legal/about/';
 
   /// `GET` — paged, filtered task list of the signed-in scope; `POST` creates.
   static const tasks = 'tasks';
@@ -151,6 +147,9 @@ class ApiLinks {
 
   /// `GET` — paged inbox of the signed-in user.
   static const notifications = 'notifications';
+
+  /// `GET` — only the unread counter, `{unread: n}` (the menu badge); no inbox rows.
+  static const notificationsUnread = 'notifications/unread-count';
 
   /// `POST` — marks one entry (or all) as read.
   static const notificationsRead = 'notifications/read';

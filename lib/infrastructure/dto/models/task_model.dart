@@ -79,6 +79,21 @@ class TaskModel {
   /// Moment the task was created; null for records that predate the field.
   final DateTime? createdAt;
 
+  /// Sequential order number (`ECO-<number>`); 0 for records that predate it.
+  final int number;
+
+  /// True when [due] carries a time of day the client picked, false when only the date is meant.
+  final bool hasTime;
+
+  /// Map pin of the address; null when none was set.
+  final double? latitude;
+
+  /// Map pin of the address; null when none was set.
+  final double? longitude;
+
+  /// Reason the client gave when canceling the order; empty otherwise.
+  final String cancelReason;
+
   /// Number of attached photos.
   int get files => images.length;
 
@@ -123,11 +138,16 @@ class TaskModel {
     this.remindAt,
     this.createdAt,
     this.currency = 'usd',
+    this.number = 0,
+    this.hasTime = false,
+    this.latitude,
+    this.longitude,
+    this.cancelReason = '',
   });
 
   /// Id as shown to people: human ids such as `ECO-142` as they are, a long
   /// backend UUID shortened to `#1A2B3C4D`.
-  String get code => id.length > 12 ? '#${id.substring(0, 8).toUpperCase()}' : id;
+  String get code => number > 0 ? 'ECO-$number' : (id.length > 12 ? '#${id.substring(0, 8).toUpperCase()}' : id);
 
   /// Parses the API object.
   factory TaskModel.fromJson(Map<String, dynamic> json) => TaskModel(
@@ -164,6 +184,11 @@ class TaskModel {
     remindAt: json['remindAt'] == null ? null : DateTime.parse('${json['remindAt']}'),
     createdAt: json['createdAt'] == null ? null : DateTime.parse('${json['createdAt']}'),
     currency: '${json['currency'] ?? 'usd'}',
+    number: (json['number'] as num?)?.toInt() ?? 0,
+    hasTime: json['hasTime'] as bool? ?? false,
+    latitude: (json['latitude'] as num?)?.toDouble(),
+    longitude: (json['longitude'] as num?)?.toDouble(),
+    cancelReason: '${json['cancelReason'] ?? ''}',
   );
 
   /// Serializes the task.
@@ -192,6 +217,11 @@ class TaskModel {
     'remindAt': remindAt?.toIso8601String(),
     'createdAt': createdAt?.toIso8601String(),
     'currency': currency,
+    'number': number,
+    'hasTime': hasTime,
+    'latitude': latitude,
+    'longitude': longitude,
+    'cancelReason': cancelReason,
   };
 
   /// Copy with the given fields replaced.
@@ -211,6 +241,7 @@ class TaskModel {
     List<CommentModel>? comments,
     List<LogEntry>? log,
     List<FileAttachment>? attachments,
+    String? cancelReason,
   }) => TaskModel(
     id: id,
     createdBy: createdBy,
@@ -222,6 +253,11 @@ class TaskModel {
     remindAt: remindAt,
     createdAt: createdAt,
     currency: currency,
+    number: number,
+    hasTime: hasTime,
+    latitude: latitude,
+    longitude: longitude,
+    cancelReason: cancelReason ?? this.cancelReason,
     title: title ?? this.title,
     description: description ?? this.description,
     expected: expected ?? this.expected,

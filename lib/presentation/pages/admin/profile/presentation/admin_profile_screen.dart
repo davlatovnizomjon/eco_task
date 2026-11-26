@@ -4,14 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/domain/common/enums/status_tone.dart';
-import 'package:eco_task/helpers/dialog_helpers.dart';
 import 'package:eco_task/helpers/response_helper.dart';
-import 'package:eco_task/infrastructure/dto/models/support_contact.dart';
 import 'package:eco_task/infrastructure/repository/session_repository.dart';
 import 'package:eco_task/infrastructure/repository/settings_repository.dart';
-import 'package:eco_task/infrastructure/repository/support_repository.dart';
 import 'package:eco_task/presentation/pages/admin/settings/settings.dart';
 import 'package:eco_task/presentation/public/dialogs/confirm_dialog.dart';
+import 'package:eco_task/presentation/public/dialogs/dispatcher_sheet/dispatcher_sheet.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/presentation/public/widgets/card_widget.dart';
 import 'package:eco_task/presentation/public/widgets/eco_switch.dart';
@@ -26,7 +24,6 @@ import 'package:eco_task/presentation/routes/home_tab.dart';
 import 'package:eco_task/utils/formatters/phone_formatter.dart';
 
 import '../bloc/bloc.dart';
-import 'dialogs/support_sheet.dart';
 
 /// Admin profile tab: the account card (avatar, name, phone, role, edit), the settings card (language, appearance,
 /// notifications, help) and sign-out. Provides [ProfileBloc].
@@ -37,10 +34,7 @@ class AdminProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (ctx) => ProfileBloc(
-        support: RepositoryProvider.of<SupportRepository>(ctx),
-        session: RepositoryProvider.of<SessionRepository>(ctx),
-      )..add(const ProfileStarted()),
+      create: (ctx) => ProfileBloc(session: RepositoryProvider.of<SessionRepository>(ctx)),
       child: const _ProfileView(),
     );
   }
@@ -188,7 +182,7 @@ class _ProfileView extends StatelessWidget {
                             icon: AppIcons.headset,
                             title: TrWords.pfHelp.tr(),
                             subtitle: TrWords.pfHelpD.tr(),
-                            onTap: () => SupportSheet.show(context, state.contact ?? SupportContact.none),
+                            onTap: () => DispatcherSheet.show(context),
                           ),
                         ],
                       ),

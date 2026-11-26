@@ -7,7 +7,7 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 ### `TeamRepository.addUser` — POST `users`
 
 - [ ] Muvaffaqiyat: a staff and a client payload with a generated temporary password → 200, the created `AppUser` bilan; tahlil qilingan model javobga mos keladi.
-- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; sessiya tozalanadi va router kirish ekraniga qaytaradi.
+- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; ekranda “Sessiya tugadi” holati (yoki oyna) ko‘rinadi, sessiya foydalanuvchi “Qayta kirish” (OK) ni bosmaguncha qoladi; bosilganda tozalanadi va kirish ochiladi.
 - [ ] Band login → 409 `detail` «login band» dialogda ko‘rsatiladi.
 - [ ] Parametr xatosi: empty name or login, or a phone that is not `+998` with 9 digits, is rejected locally → backend `detail` matni umumiy dialogda o‘zgarishsiz ko‘rsatiladi.
 - [ ] Qiymatlar: yangi hisob `login` va ko‘rsatilgan vaqtinchalik parol bilan kira oladi va mos bosh sahifaga tushadi.

@@ -4,6 +4,7 @@ from django.db import models
 class DocumentKind(models.TextChoices):
     TERMS = "terms"
     PRIVACY = "privacy"
+    ABOUT = "about"  # "About us": title plus paragraphs separated by blank lines
 
 
 class Language(models.TextChoices):

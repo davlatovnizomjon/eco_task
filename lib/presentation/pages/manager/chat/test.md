@@ -7,7 +7,7 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 ### `ChatRepository.getConversations` — GET `conversations/`
 
 - [ ] Success: a signed-in session → 200 with a JSON array; each row has `id`, `kind` (`DIRECT|GROUP|TASK`), `title`, `task`, `unread_count`, `last_message` (nullable) and `members`; the parsed `ConversationModel` matches the payload.
-- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the session is cleared and the router returns to sign-in.
+- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the screen shows the “Sessiya tugadi” state (or the dialog) and the session stays until the user presses “Qayta kirish” (OK), which clears it and opens sign-in.
 - [ ] Values: only conversations the user belongs to (direct/group) or whose task the user can see; sorted by newest message; `unread_count` counts only messages from others newer than the user's read marker; the sum equals the tab badge.
 - [ ] Task chats of tasks the user lost access to (unassigned worker) disappear from the list.
 - [ ] Cached-first: reopening the tab shows the cached list immediately, then the fresh list replaces it; a failed refresh keeps the cache and shows the error dialog.

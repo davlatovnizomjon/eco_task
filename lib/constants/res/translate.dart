@@ -1993,7 +1993,7 @@ abstract final class TrWords {
   /// UI text slot `maint.title`, shown as "Texnik ishlar olib borilmoqda" in Uzbek.
   static const maintTitle = 'maint.title';
 
-  /// UI text slot `maint.body`, shown as "Ilovani yanada yaxshi qilish ustida ishlayapmiz. Tez orada hammasi odatdagidek ishlaydi." in Uzbek.
+  /// UI text slot `maint.body`, shown as "Ilovani yaxshilash ustida ishlayapmiz. Tez orada hammasi joyiga tushadi." in Uzbek.
   static const maintBody = 'maint.body';
 
   /// UI text slot `dash.welcome`, shown as "Xush kelibsiz," in Uzbek.
@@ -3150,4 +3150,358 @@ abstract final class TrWords {
 
   /// UI text slot `cl.chat_empty_d`, shown as "Dispetcher siz bilan bog‘langanda suhbat shu yerda ochiladi" in Uzbek.
   static const clChatEmptyD = 'cl.chat_empty_d';
+
+  /// UI text slot `ntf.order_created_t`, shown as "Buyurtma yaratildi" in Uzbek.
+  static const ntfOrderCreatedT = 'ntf.order_created_t';
+
+  /// UI text slot `ntf.order_created_b`, shown as "{}. Tasdiqlanishini kuting." in Uzbek.
+  static const ntfOrderCreatedB = 'ntf.order_created_b';
+
+  /// UI text slot `ntf.order_confirmed_t`, shown as "Buyurtma tasdiqlandi" in Uzbek.
+  static const ntfOrderConfirmedT = 'ntf.order_confirmed_t';
+
+  /// UI text slot `ntf.order_confirmed_b`, shown as "{}" in Uzbek.
+  static const ntfOrderConfirmedB = 'ntf.order_confirmed_b';
+
+  /// UI text slot `ntf.profile_verified_t`, shown as "Profil tasdiqlandi" in Uzbek.
+  static const ntfProfileVerifiedT = 'ntf.profile_verified_t';
+
+  /// UI text slot `ntf.profile_verified_b`, shown as "Endi buyurtma berishingiz mumkin." in Uzbek.
+  static const ntfProfileVerifiedB = 'ntf.profile_verified_b';
+
+  /// UI text slot `co.greet`, shown as "Xayrli kun," in Uzbek.
+  static const coGreet = 'co.greet';
+
+  /// UI text slot `co.order_btn`, shown as "Buyurtma berish" in Uzbek.
+  static const coOrderBtn = 'co.order_btn';
+
+  /// UI text slot `co.empty_t`, shown as "Hozircha faol buyurtma yo‘q" in Uzbek.
+  static const coEmptyT = 'co.empty_t';
+
+  /// UI text slot `co.empty_d`, shown as "Yangi buyurtma berish uchun pastdagi tugmani bosing" in Uzbek.
+  static const coEmptyD = 'co.empty_d';
+
+  /// UI text slot `co.disp_title`, shown as "Dispetcher" in Uzbek.
+  static const coDispTitle = 'co.disp_title';
+
+  /// UI text slot `co.disp_call`, shown as "Qo‘ng‘iroq qilish" in Uzbek.
+  static const coDispCall = 'co.disp_call';
+
+  /// UI text slot `co.disp_tg`, shown as "Telegramda yozish" in Uzbek.
+  static const coDispTg = 'co.disp_tg';
+
+  /// UI text slot `co.disp_empty`, shown as "Dispetcher kontaktlari hali e’lon qilinmagan" in Uzbek.
+  static const coDispEmpty = 'co.disp_empty';
+
+  /// UI text slot `co.disp_a11y`, shown as "Dispetcher bilan bog‘lanish" in Uzbek.
+  static const coDispA11y = 'co.disp_a11y';
+
+  /// UI text slot `co.menu_a11y`, shown as "Menyuni ochish" in Uzbek.
+  static const coMenuA11y = 'co.menu_a11y';
+
+  /// UI text slot `co.menu_profile`, shown as "Profil" in Uzbek.
+  static const coMenuProfile = 'co.menu_profile';
+
+  /// UI text slot `co.menu_archive`, shown as "Arxiv" in Uzbek.
+  static const coMenuArchive = 'co.menu_archive';
+
+  /// UI text slot `co.menu_notifs`, shown as "Bildirishnomalar" in Uzbek.
+  static const coMenuNotifs = 'co.menu_notifs';
+
+  /// UI text slot `co.menu_privacy`, shown as "Maxfiylik siyosati" in Uzbek.
+  static const coMenuPrivacy = 'co.menu_privacy';
+
+  /// UI text slot `co.menu_about`, shown as "Biz haqimizda" in Uzbek.
+  static const coMenuAbout = 'co.menu_about';
+
+  /// UI text slot `co.menu_logout`, shown as "Chiqish" in Uzbek.
+  static const coMenuLogout = 'co.menu_logout';
+
+  /// UI text slot `co.logout_t`, shown as "Hisobdan chiqasizmi?" in Uzbek.
+  static const coLogoutT = 'co.logout_t';
+
+  /// UI text slot `co.logout_d`, shown as "Qayta kirish uchun login va parolingizni kiritishingiz kerak bo‘ladi." in Uzbek.
+  static const coLogoutD = 'co.logout_d';
+
+  /// UI text slot `co.arch_empty_t`, shown as "Arxiv bo‘sh" in Uzbek.
+  static const coArchEmptyT = 'co.arch_empty_t';
+
+  /// UI text slot `co.arch_empty_d`, shown as "Bajarilgan yoki bekor qilingan buyurtmalar shu yerda ko‘rinadi" in Uzbek.
+  static const coArchEmptyD = 'co.arch_empty_d';
+
+  /// UI text slot `co.about_empty`, shown as "Ma’lumot hali e’lon qilinmagan" in Uzbek.
+  static const coAboutEmpty = 'co.about_empty';
+
+  /// UI text slot `co.about_photo`, shown as "Kompaniya rasmi" in Uzbek.
+  static const coAboutPhoto = 'co.about_photo';
+
+  /// UI text slot `co.status`, shown as "Holati" in Uzbek.
+  static const coStatus = 'co.status';
+
+  /// UI text slot `co.address`, shown as "Manzil" in Uzbek.
+  static const coAddress = 'co.address';
+
+  /// UI text slot `co.price`, shown as "Narxi" in Uzbek.
+  static const coPrice = 'co.price';
+
+  /// UI text slot `co.date`, shown as "Sana" in Uzbek.
+  static const coDate = 'co.date';
+
+  /// UI text slot `co.resp_one`, shown as "Mas’ul shaxs" in Uzbek.
+  static const coRespOne = 'co.resp_one';
+
+  /// UI text slot `co.resp_many`, shown as "Mas’ul shaxslar" in Uzbek.
+  static const coRespMany = 'co.resp_many';
+
+  /// UI text slot `co.chat`, shown as "Chat" in Uzbek.
+  static const coChat = 'co.chat';
+
+  /// UI text slot `co.share`, shown as "Ulashish" in Uzbek.
+  static const coShare = 'co.share';
+
+  /// UI text slot `co.edit`, shown as "Tahrirlash" in Uzbek.
+  static const coEdit = 'co.edit';
+
+  /// UI text slot `co.cancel_order`, shown as "Bekor qilish" in Uzbek.
+  static const coCancelOrder = 'co.cancel_order';
+
+  /// UI text slot `co.cancel_t`, shown as "Buyurtmani bekor qilish" in Uzbek.
+  static const coCancelT = 'co.cancel_t';
+
+  /// UI text slot `co.cancel_label`, shown as "Sababini yozing" in Uzbek.
+  static const coCancelLabel = 'co.cancel_label';
+
+  /// UI text slot `co.cancel_hint`, shown as "Sabab dispetcherga yuboriladi." in Uzbek.
+  static const coCancelHint = 'co.cancel_hint';
+
+  /// UI text slot `co.cancel_card`, shown as "Bekor qilish sababi" in Uzbek.
+  static const coCancelCard = 'co.cancel_card';
+
+  /// UI text slot `co.cancel_need`, shown as "Bekor qilish sababini yozing" in Uzbek.
+  static const coCancelNeed = 'co.cancel_need';
+
+  /// UI text slot `co.open_map`, shown as "Xaritada ochish" in Uzbek.
+  static const coOpenMap = 'co.open_map';
+
+  /// UI text slot `co.copied`, shown as "Buyurtma ma’lumoti nusxalandi" in Uzbek.
+  static const coCopied = 'co.copied';
+
+  /// UI text slot `co.call`, shown as "Qo‘ng‘iroq qilish" in Uzbek.
+  static const coCall = 'co.call';
+
+  /// UI text slot `co.menu_a11y_order`, shown as "Boshqa amallar" in Uzbek.
+  static const coMenuA11yOrder = 'co.menu_a11y_order';
+
+  /// UI text slot `co.more_photos`, shown as "Yana {} ta rasm" in Uzbek.
+  static const coMorePhotos = 'co.more_photos';
+
+  /// UI text slot `co.photos`, shown as "Rasmlar" in Uzbek.
+  static const coPhotos = 'co.photos';
+
+  /// UI text slot `co.new_title`, shown as "Yangi buyurtma" in Uzbek.
+  static const coNewTitle = 'co.new_title';
+
+  /// UI text slot `co.edit_title`, shown as "Buyurtmani tahrirlash" in Uzbek.
+  static const coEditTitle = 'co.edit_title';
+
+  /// UI text slot `co.f_title`, shown as "Sarlavha" in Uzbek.
+  static const coFTitle = 'co.f_title';
+
+  /// UI text slot `co.f_title_hint`, shown as "Masalan: Gulzorni parvarishlash" in Uzbek.
+  static const coFTitleHint = 'co.f_title_hint';
+
+  /// UI text slot `co.f_desc`, shown as "Tavsif" in Uzbek.
+  static const coFDesc = 'co.f_desc';
+
+  /// UI text slot `co.f_desc_hint`, shown as "Nima qilish kerakligini batafsil yozing" in Uzbek.
+  static const coFDescHint = 'co.f_desc_hint';
+
+  /// UI text slot `co.f_photos`, shown as "Rasmlar" in Uzbek.
+  static const coFPhotos = 'co.f_photos';
+
+  /// UI text slot `co.f_photo_add`, shown as "Rasm qo‘shish" in Uzbek.
+  static const coFPhotoAdd = 'co.f_photo_add';
+
+  /// UI text slot `co.f_photo_del`, shown as "Rasmni o‘chirish" in Uzbek.
+  static const coFPhotoDel = 'co.f_photo_del';
+
+  /// UI text slot `co.f_addr`, shown as "Manzil" in Uzbek.
+  static const coFAddr = 'co.f_addr';
+
+  /// UI text slot `co.f_addr_hint`, shown as "Tuman, ko‘cha, uy raqami" in Uzbek.
+  static const coFAddrHint = 'co.f_addr_hint';
+
+  /// UI text slot `co.f_when`, shown as "Sana va vaqt" in Uzbek.
+  static const coFWhen = 'co.f_when';
+
+  /// UI text slot `co.f_when_hint`, shown as "Qachon kerakligini tanlang" in Uzbek.
+  static const coFWhenHint = 'co.f_when_hint';
+
+  /// UI text slot `co.f_price`, shown as "Narxi" in Uzbek.
+  static const coFPrice = 'co.f_price';
+
+  /// UI text slot `co.f_price_hint`, shown as "Masalan: 350 000" in Uzbek.
+  static const coFPriceHint = 'co.f_price_hint';
+
+  /// UI text slot `co.f_currency`, shown as "Valyuta" in Uzbek.
+  static const coFCurrency = 'co.f_currency';
+
+  /// UI text slot `co.f_sum`, shown as "so‘m" in Uzbek.
+  static const coFSum = 'co.f_sum';
+
+  /// UI text slot `co.f_send`, shown as "Yuborish" in Uzbek.
+  static const coFSend = 'co.f_send';
+
+  /// UI text slot `co.f_save`, shown as "Saqlash" in Uzbek.
+  static const coFSave = 'co.f_save';
+
+  /// UI text slot `co.needs_when`, shown as "Sana va vaqtni tanlang" in Uzbek.
+  static const coNeedsWhen = 'co.needs_when';
+
+  /// UI text slot `co.sent_t`, shown as "Buyurtma yuborildi" in Uzbek.
+  static const coSentT = 'co.sent_t';
+
+  /// UI text slot `co.sent_d`, shown as "Dispetcher tez orada tasdiqlaydi" in Uzbek.
+  static const coSentD = 'co.sent_d';
+
+  /// UI text slot `co.when_title`, shown as "Sana va vaqt" in Uzbek.
+  static const coWhenTitle = 'co.when_title';
+
+  /// UI text slot `co.when_time`, shown as "Vaqt" in Uzbek.
+  static const coWhenTime = 'co.when_time';
+
+  /// UI text slot `co.when_pick`, shown as "Tanlash" in Uzbek.
+  static const coWhenPick = 'co.when_pick';
+
+  /// UI text slot `co.when_prev`, shown as "Oldingi oy" in Uzbek.
+  static const coWhenPrev = 'co.when_prev';
+
+  /// UI text slot `co.when_next`, shown as "Keyingi oy" in Uzbek.
+  static const coWhenNext = 'co.when_next';
+
+  /// UI text slot `co.go_order`, shown as "Buyurtmaga o‘tish" in Uzbek.
+  static const coGoOrder = 'co.go_order';
+
+  /// UI text slot `co.sheet_close`, shown as "Yopish" in Uzbek.
+  static const coSheetClose = 'co.sheet_close';
+
+  /// UI text slot `co.p_title`, shown as "Profil" in Uzbek.
+  static const coPTitle = 'co.p_title';
+
+  /// UI text slot `co.p_name`, shown as "Ism" in Uzbek.
+  static const coPName = 'co.p_name';
+
+  /// UI text slot `co.p_phone`, shown as "Telefon raqam" in Uzbek.
+  static const coPPhone = 'co.p_phone';
+
+  /// UI text slot `co.p_save`, shown as "Saqlash" in Uzbek.
+  static const coPSave = 'co.p_save';
+
+  /// UI text slot `co.p_name_hint`, shown as "Ismingiz" in Uzbek.
+  static const coPNameHint = 'co.p_name_hint';
+
+  /// UI text slot `co.p_phone_bad`, shown as "Telefon raqamini to‘liq kiriting" in Uzbek.
+  static const coPPhoneBad = 'co.p_phone_bad';
+
+  /// UI text slot `co.chat_empty_t`, shown as "Hozircha xabar yo‘q" in Uzbek.
+  static const coChatEmptyT = 'co.chat_empty_t';
+
+  /// UI text slot `co.chat_empty_d`, shown as "Buyurtma bo‘yicha savolingiz bo‘lsa, shu yerga yozing" in Uzbek.
+  static const coChatEmptyD = 'co.chat_empty_d';
+
+  /// UI text slot `co.chat_write`, shown as "Xabar yozing…" in Uzbek.
+  static const coChatWrite = 'co.chat_write';
+
+  /// UI text slot `co.chat_attach`, shown as "Fayl biriktirish" in Uzbek.
+  static const coChatAttach = 'co.chat_attach';
+
+  /// UI text slot `co.chat_send`, shown as "Yuborish" in Uzbek.
+  static const coChatSend = 'co.chat_send';
+
+  /// UI text slot `co.chat_people`, shown as "Mas’ul shaxslar" in Uzbek.
+  static const coChatPeople = 'co.chat_people';
+
+  /// UI text slot `co.disp_open_fail`, shown as "Telefon ilovasini ochib bo‘lmadi. Raqamni qo‘lda tering." in Uzbek.
+  static const coDispOpenFail = 'co.disp_open_fail';
+
+  /// UI text slot `co.empty_d2`, shown as "Birinchi buyurtmangizni hoziroq bering" in Uzbek.
+  static const coEmptyD2 = 'co.empty_d2';
+
+  /// UI text slot `co.loading_a11y`, shown as "Buyurtmalar yuklanmoqda" in Uzbek.
+  static const coLoadingA11y = 'co.loading_a11y';
+
+  /// UI text slot `err.net_t`, shown as "Internet aloqasi yo‘q" in Uzbek.
+  static const errNetT = 'err.net_t';
+
+  /// UI text slot `err.net_d`, shown as "Internetni tekshirib, qayta urinib ko‘ring" in Uzbek.
+  static const errNetD = 'err.net_d';
+
+  /// UI text slot `err.nf_t`, shown as "Ma’lumot topilmadi" in Uzbek.
+  static const errNfT = 'err.nf_t';
+
+  /// UI text slot `err.nf_d`, shown as "Vazifa o‘chirilgan yoki sizga endi biriktirilmagan" in Uzbek.
+  static const errNfD = 'err.nf_d';
+
+  /// UI text slot `err.srv_t`, shown as "Serverda xatolik" in Uzbek.
+  static const errSrvT = 'err.srv_t';
+
+  /// UI text slot `err.srv_d`, shown as "Birozdan so‘ng qayta urinib ko‘ring" in Uzbek.
+  static const errSrvD = 'err.srv_d';
+
+  /// UI text slot `err.forb_t`, shown as "Ruxsat yo‘q" in Uzbek.
+  static const errForbT = 'err.forb_t';
+
+  /// UI text slot `err.forb_d`, shown as "Bu bo‘limni ko‘rishga ruxsatingiz yo‘q. Rahbaringizga murojaat qiling" in Uzbek.
+  static const errForbD = 'err.forb_d';
+
+  /// UI text slot `err.sess_t`, shown as "Sessiya tugadi" in Uzbek.
+  static const errSessT = 'err.sess_t';
+
+  /// UI text slot `err.sess_d`, shown as "Xavfsizlik uchun tizimdan chiqdingiz. Qaytadan kiring" in Uzbek.
+  static const errSessD = 'err.sess_d';
+
+  /// UI text slot `err.sess_btn`, shown as "Qayta kirish" in Uzbek.
+  static const errSessBtn = 'err.sess_btn';
+
+  /// UI text slot `err.time_t`, shown as "Javob kelmadi" in Uzbek.
+  static const errTimeT = 'err.time_t';
+
+  /// UI text slot `err.time_d`, shown as "Server uzoq javob bermadi. Qayta urinib ko‘ring" in Uzbek.
+  static const errTimeD = 'err.time_d';
+
+  /// UI text slot `err.rate_t`, shown as "Biroz kuting" in Uzbek.
+  static const errRateT = 'err.rate_t';
+
+  /// UI text slot `err.rate_d`, shown as "Juda ko‘p urinish bo‘ldi. Bir daqiqadan so‘ng qayta urinib ko‘ring" in Uzbek.
+  static const errRateD = 'err.rate_d';
+
+  /// UI text slot `err.unk_t`, shown as "Nimadir xato ketdi" in Uzbek.
+  static const errUnkT = 'err.unk_t';
+
+  /// UI text slot `err.unk_d`, shown as "Kutilmagan xatolik yuz berdi. Qayta urinib ko‘ring" in Uzbek.
+  static const errUnkD = 'err.unk_d';
+
+  /// UI text slot `err.still_offline`, shown as "Hali ulanish yo‘q. Internetni tekshirib, qayta urinib ko‘ring" in Uzbek.
+  static const errStillOffline = 'err.still_offline';
+
+  /// UI text slot `err.sheet_t`, shown as "Ma’lumot yuklanmadi" in Uzbek.
+  static const errSheetT = 'err.sheet_t';
+
+  /// UI text slot `err.sheet_d`, shown as "Aloqada muammo bo‘ldi. Qayta urinib ko‘ring" in Uzbek.
+  static const errSheetD = 'err.sheet_d';
+
+  /// UI text slot `co.menu_lang`, shown as "Til" in Uzbek.
+  static const coMenuLang = 'co.menu_lang';
+
+  /// UI text slot `co.lang_uz`, shown as "O‘zbekcha" in Uzbek.
+  static const coLangUz = 'co.lang_uz';
+
+  /// UI text slot `co.lang_cyrl`, shown as "Ўзбекча" in Uzbek.
+  static const coLangCyrl = 'co.lang_cyrl';
+
+  /// UI text slot `co.lang_ru`, shown as "Русский" in Uzbek.
+  static const coLangRu = 'co.lang_ru';
+
+  /// UI text slot `co.lang_a11y`, shown as "Ilova tili" in Uzbek.
+  static const coLangA11y = 'co.lang_a11y';
 }

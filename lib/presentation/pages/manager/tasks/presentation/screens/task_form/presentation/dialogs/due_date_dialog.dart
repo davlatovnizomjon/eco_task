@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:eco_task/constants/constants.dart';
-import 'package:eco_task/presentation/public/widgets/btn.dart';
+import 'package:eco_task/presentation/public/button/primary_button.dart';
 import 'package:eco_task/presentation/public/widgets/filter_pill.dart';
 import 'package:eco_task/presentation/public/widgets/month_grid.dart';
 import 'package:eco_task/utils/formatters/date_formatter.dart';
@@ -72,7 +72,7 @@ class _DueDateDialogState extends State<DueDateDialog> {
           ],
         ),
         16.h.height,
-        Btn(
+        PrimaryButton(
           text: TrWords.formReady.tr(args: [DateFormatter.dayTime(picked)]),
           onPressed: () => Navigator.pop(context, picked),
         ),

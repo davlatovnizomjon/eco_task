@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 
+import 'package:eco_task/constants/app_config.dart';
 import 'package:eco_task/helpers/response_helper.dart';
 
 import '../repository/session_repository.dart';
@@ -84,6 +85,27 @@ class DioClient {
   /// Issues a `DELETE`.
   Future<Response<dynamic>> delete(String path, {Object? data}) => request(path, method: 'DELETE', data: data);
 
+  /// Throws the failure named by `AppConfig.forceError` (a debug build only) for every request but sign-in, so each
+  /// error screen can be tried without breaking the backend. Does nothing when no failure is forced.
+  @protected
+  Future<void> throwForcedFailure(String path) async {
+    // Sign-in and the version check are left alone: a forced 5xx there would raise the maintenance wall over the app.
+    if (!kDebugMode || AppConfig.forceError.isEmpty || _authPaths.contains(path) || path == ApiLinks.appVersion) return;
+    // A real failure takes time; without this pause the loading state and the error state would follow each other within
+    // one frame and a retry would look as if nothing happened.
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+    throw switch (AppConfig.forceError) {
+      'net' => const ConnectionErrorResponse(),
+      'timeout' => const ConnectionErrorResponse(timedOut: true),
+      '500' => const ServerErrorResponse(),
+      '403' => const ForbiddenResponse(),
+      '401' => const UnAuthorizedResponse(),
+      '404' => const MessageErrorResponse('Not found', statusCode: 404),
+      '429' => const MessageErrorResponse('Too many requests', statusCode: 429),
+      _ => const UnExpectedErrorResponse(),
+    };
+  }
+
   /// Performs the request and translates any failure into a
   /// [ScreenResponse]. Repositories never catch — they read the happy path
   /// off the returned response and let this throw through to the bloc.
@@ -93,6 +115,7 @@ class DioClient {
     Object? data,
     Map<String, dynamic>? queryParameters,
   }) async {
+    await throwForcedFailure(path);
     final sentToken = session.token;
     try {
       return await _send(path, method, data, queryParameters);
@@ -154,10 +177,11 @@ class DioClient {
   @protected
   Future<ScreenResponse> mapError(DioException e) async {
     switch (e.type) {
-      case DioExceptionType.connectionError:
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
+        return const ConnectionErrorResponse(timedOut: true);
+      case DioExceptionType.connectionError:
       case DioExceptionType.badCertificate:
         return const ConnectionErrorResponse();
       case DioExceptionType.cancel:
@@ -176,10 +200,9 @@ class DioClient {
           ? const UnExpectedErrorResponse()
           : MessageErrorResponse(detail, statusCode: status, title: _errorTitle(e.response?.data));
     }
-    if (status == 401) {
-      await session.clearSession(revokeRemotely: false);
-      return const UnAuthorizedResponse();
-    }
+    // An expired session is only reported: the session is cleared when the user confirms ("Qayta kirish" / OK), so the
+    // screen keeps showing the failure until then.
+    if (status == 401) return const UnAuthorizedResponse();
     if (status == 403) return const ForbiddenResponse();
     if (status >= 500) return const ServerErrorResponse();
 

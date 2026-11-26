@@ -16,6 +16,7 @@ from .serializers import (
     CommentSerializer,
     HistorySerializer,
     TaskCreateSerializer,
+    TaskListSerializer,
     TaskSerializer,
     TaskUpdateSerializer,
     TransitionSerializer,
@@ -47,7 +48,7 @@ class TaskList(APIView):
             OpenApiParameter("q", str, description="Search in title and description."),
             OpenApiParameter("ordering", str, description="created_at, due_date, priority, status; `-` prefix = desc."),
         ],
-        responses=TaskSerializer(many=True),
+        responses=TaskListSerializer(many=True),
     )  # fmt: skip
     def get(self, request):
         qs, p = task_queryset(request.user), request.query_params
@@ -76,7 +77,7 @@ class TaskList(APIView):
         qs = qs.order_by(ordering, "-id").distinct()
         pager = StandardPagination()
         page = pager.paginate_queryset(qs, request)
-        return pager.get_paginated_response(TaskSerializer(page, many=True, context={"request": request}).data)
+        return pager.get_paginated_response(TaskListSerializer(page, many=True, context={"request": request}).data)
 
     @extend_schema(tags=["tasks"], request=TaskCreateSerializer, responses={201: TaskSerializer})
     def post(self, request):
@@ -123,6 +124,7 @@ class TaskTransition(APIView):
             data.validated_data["to_status"],
             data.validated_data.get("reason", ""),
             data.validated_data.get("version"),
+            {k: v for k, v in data.validated_data.items() if k in services.FINISH_KEYS},
         )
         return Response(TaskSerializer(get_task(request, pk), context={"request": request}).data)
 

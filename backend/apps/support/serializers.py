@@ -4,13 +4,13 @@ from .models import SupportContact
 
 
 class SupportContactSerializer(serializers.ModelSerializer):
-    """Dispatcher phone and Telegram username, exactly as the admin entered the phone."""
+    """Dispatcher description (working hours), phone and Telegram username, as the admin entered them."""
 
     telegram = serializers.SerializerMethodField()
 
     class Meta:
         model = SupportContact
-        fields = ["phone", "telegram"]
+        fields = ["description", "phone", "telegram"]
         read_only_fields = fields
 
     def get_telegram(self, obj: SupportContact) -> str:

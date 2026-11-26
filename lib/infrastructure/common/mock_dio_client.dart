@@ -7,7 +7,6 @@ import 'api_links.dart';
 import 'dio_client.dart';
 import 'mock_json_data/mock_chat.dart';
 import 'mock_json_data/mock_files.dart';
-import 'mock_json_data/mock_legal.dart';
 import 'mock_json_data/mock_store.dart';
 
 /// Offline stand-in for [DioClient]. It answers from the in-memory
@@ -39,6 +38,7 @@ class MockDioClient extends DioClient {
     Map<String, dynamic>? queryParameters,
   }) async {
     await Future<void>.delayed(_latency);
+    await throwForcedFailure(path);
     // Bodies arrive as plain maps; anything else (a null body) is empty.
     final body = data is Map<String, dynamic> ? data : const <String, dynamic>{};
     try {
@@ -69,13 +69,22 @@ class MockDioClient extends DioClient {
         'subtitle': '',
       };
     }
-    // The mock backend publishes the two legal texts in Uzbek.
-    if (path == ApiLinks.legalTerms || path == ApiLinks.legalPrivacy) {
-      return MockLegal.document(path == ApiLinks.legalTerms);
-    }
     // The mock backend answers with the dispatcher contacts configured for the build.
     if (path == ApiLinks.supportContact) {
-      return {'phone': AppConfig.supportPhone, 'telegram': AppConfig.telegramBot};
+      return {
+        'description': 'Har kuni 08:00 – 20:00',
+        'phone': AppConfig.supportPhone,
+        'telegram': AppConfig.telegramBot,
+      };
+    }
+    if (path == ApiLinks.legalAbout) {
+      return {
+        'title': 'Eco Task haqida',
+        'message':
+            'Eco Task — ko‘kalamzorlashtirish va ko‘chat ekish bilan shug‘ullanadigan jamoa.\n\n'
+            'Biz bog‘ va gulzorlarni parvarishlaymiz, ko‘chat yetkazib beramiz va ekamiz.\n\n'
+            'Buyurtmangiz bo‘yicha savollar bo‘lsa, dispetcherga murojaat qiling.',
+      };
     }
     final me = actAs?.call() ?? _store.userForToken(session.token);
     if (me == null) throw const MockFailure(401, 'Seans tugagan. Qayta kiring.');
@@ -89,6 +98,7 @@ class MockDioClient extends DioClient {
       case 'users':
         return _users(me, method, seg, body, query);
       case 'notifications':
+        if (seg.length > 1 && seg[1] == 'unread-count') return {'unread': _store.notifications(me, const {})['unread']};
         if (!post) return _store.notifications(me, query);
         _store.markRead(me, body);
         return const <String, dynamic>{};
@@ -101,7 +111,8 @@ class MockDioClient extends DioClient {
       case 'profile':
         return _store.profileSummary(me);
       case 'account':
-        return seg.length == 1 ? _store.updateAccount(me, body) : _store.changePassword(me, body);
+        if (seg.length > 1) return _store.changePassword(me, body);
+        return method == 'GET' ? me.toJson() : _store.updateAccount(me, body);
       case 'conversations':
         return MockChat.instance.route(me, method, seg, body, query);
       case 'calls':
@@ -145,7 +156,7 @@ class MockDioClient extends DioClient {
       return seg[4] == 'review' ? _store.reviewExpense(id, seg[3], body) : _store.payExpense(id, seg[3]);
     }
     return switch (seg[2]) {
-      'cancel' => _store.cancelTask(me, id),
+      'cancel' => _store.cancelTask(me, id, body),
       'fail' => _store.failTask(me, id, body),
       'progress' => _store.progress(me, id, body),
       'comments' => _store.addComment(me, id, body),

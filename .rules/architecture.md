@@ -27,10 +27,14 @@ Project-specific decisions that refine (never weaken) the shared skills.
    `ConversationBloc` sends optimistically with a `client_msg_id`, falls back to REST when the socket is down or silent,
    and de-duplicates by that id. The bottom-navigation chat badge is `ChatRepository.unread`.
 7. **Clients have their own UI and the Telegram bot.** The `CLIENT` role signs in to the app like everyone else and gets
-   `ClientShell` (`pages/client/`): orders (the backend's tasks created by the client, editable and deletable only while
-   OPEN), a notifications tab, chat with the dispatcher, a 3-step order wizard and the profile. `telegram-bot/` (Node.js,
-   grammY, long polling) stays a second channel on the same REST API with the client's own token; service requests are the
-   backend's `apps/client_requests` (staff manage them through `PATCH /requests/{id}/`).
+   `ClientShell` (`pages/client/`): one home page (header, the active orders, the "Buyurtma berish" button) with a left menu
+   (profile, archive, notifications, privacy web page, about, sign-out), a one-page order form with a date/time sheet,
+   order details (address, responsible people, cancel with a reason, share) and the order's own chat. There is no bottom
+   tab bar, no general chat, no calls and no language or theme switch for clients. An order is the backend's task created
+   by the client (`ECO-<number>`); it is editable and cancelable only while OPEN. A client whose profile is not verified
+   (`User.is_verified`) cannot order until staff verify it. `telegram-bot/` (Node.js, grammY, long polling) stays a second
+   channel on the same REST API with the client's own token; service requests are the backend's `apps/client_requests`
+   (staff manage them through `PATCH /requests/{id}/`).
 8. **One UI folder per role.** `pages/` contains only `auth` and `admin` (OWNER), `manager` (ASSISTANT), `worker`,
    `client`. Each role has `main/` (manager/worker/client: left drawer shell, `public/widgets/side_menu_shell.dart`; admin: five sections under
    the floating bottom `FloatingTabBar`, no drawer; `SideMenuItem.section` =

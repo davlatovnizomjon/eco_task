@@ -14,13 +14,13 @@ def test_contacts_are_public_and_have_the_documented_shape():
     SupportContact.objects.create(phone="+998 71 200 00 00", telegram="eco_tasks_bot")
     r = APIClient().get(URL)
     assert r.status_code == 200
-    assert set(r.data) == {"phone", "telegram"}
+    assert set(r.data) == {"description", "phone", "telegram"}
     assert r.data["phone"] == "+998 71 200 00 00"
     assert r.data["telegram"] == "@eco_tasks_bot"
 
 
 def test_first_deploy_publishes_the_seeded_contacts():
-    assert APIClient().get(URL).data["telegram"] == "@eco_tasks_bot"
+    assert APIClient().get(URL).data["telegram"] == "@ecodoctor_support"
 
 
 def test_unpublished_contacts_are_404():

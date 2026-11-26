@@ -4,7 +4,7 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 
 ## 1. API Test
 
-### `SupportRepository.getContact` — GET `support/`
+### Dispatcher sheet — GET `support/` (shared `public/dialogs/dispatcher_sheet`, its own bloc; sent each time the sheet opens)
 
 - [ ] Muvaffaqiyat: 200 → `phone` va `telegram` `SupportContact` ga tahlil qilinadi; yordam oynasi ularni ko‘rsatadi.
 - [ ] Sozlanmagan: 404 → `SupportContact.none`; oynada “Dispetcher kontaktlari hali kiritilmagan.” chiqadi va qatorlar yo‘q.

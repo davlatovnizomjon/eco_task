@@ -7,13 +7,13 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 ### `TeamRepository.getUsers` — GET `users?role=staff`
 
 - [ ] Muvaffaqiyat: the staff directory → 200, assignable people bilan; tahlil qilingan model javobga mos keladi.
-- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; sessiya tozalanadi va router kirish ekraniga qaytaradi.
+- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; ekranda “Sessiya tugadi” holati (yoki oyna) ko‘rinadi, sessiya foydalanuvchi “Qayta kirish” (OK) ni bosmaguncha qoladi; bosilganda tozalanadi va kirish ochiladi.
 - [ ] Qiymatlar: menejer faqat o‘z jamoasini oladi; admin barcha xodimlarni oladi.
 
 ### `TasksRepository.createTask` / `editTask` — POST `tasks` / PUT `tasks/{id}`
 
 - [ ] Muvaffaqiyat: a valid draft (title, due, assignees with optional quotas, priority, reward) → 200, the created/updated task and a new inbox entry for every assignee except the creator bilan; tahlil qilingan model javobga mos keladi.
-- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; sessiya tozalanadi va router kirish ekraniga qaytaradi.
+- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; ekranda “Sessiya tugadi” holati (yoki oyna) ko‘rinadi, sessiya foydalanuvchi “Qayta kirish” (OK) ni bosmaguncha qoladi; bosilganda tozalanadi va kirish ochiladi.
 - [ ] Parametr xatosi: an empty title or no assignees is rejected locally before any request → backend `detail` matni umumiy dialogda o‘zgarishsiz ko‘rsatiladi.
 - [ ] Qiymatlar: tahrirlash har bir ijrochining bildirilgan `done` progressini saqlaydi; mukofot ajratgichsiz butun son sifatida yuboriladi.
 - [ ] Mock/jonli tenglik: bir xil chaqiruvlar `MockDioClient` va jonli API (`AppConfig.useMockData`) bilan o‘tadi; modellar va xato shakllari bir xil.

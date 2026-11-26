@@ -10,7 +10,7 @@ import 'package:eco_task/infrastructure/repository/session_repository.dart';
 import 'package:eco_task/infrastructure/repository/team_repository.dart';
 import 'package:eco_task/presentation/public/dialogs/public_dialog.dart';
 import 'package:eco_task/presentation/public/widgets/dialog_icon.dart';
-import 'package:eco_task/presentation/public/widgets/btn.dart';
+import 'package:eco_task/presentation/public/button/primary_button.dart';
 import 'package:eco_task/presentation/public/widgets/card_widget.dart';
 import 'package:eco_task/presentation/public/widgets/input_box.dart';
 import 'package:eco_task/presentation/public/widgets/option_tile.dart';
@@ -147,7 +147,7 @@ class _MemberFormViewState extends State<_MemberFormView> {
                       Text(TrWords.teamShareCreds.tr(), textAlign: TextAlign.center, style: theme.cardSubtitle),
                       8.h.height,
                     ],
-                    Btn(
+                    PrimaryButton(
                       text: bloc.client && !editing ? TrWords.teamOpenClient.tr() : TrWords.cSave.tr(),
                       isLoading: state.status.isLoading,
                       onPressed: () => bloc.add(const MemberFormSubmitted()),
@@ -207,7 +207,7 @@ class _MemberFormViewState extends State<_MemberFormView> {
                                 Expanded(
                                   child: Text(state.password, style: theme.cardTitle.copyWith(letterSpacing: 1)),
                                 ),
-                                Btn.ghost(
+                                PrimaryButton.ghost(
                                   text: TrWords.teamRegen.tr(),
                                   icon: AppIcons.refresh,
                                   onPressed: () => bloc.add(const MemberFormPasswordRegenerated()),

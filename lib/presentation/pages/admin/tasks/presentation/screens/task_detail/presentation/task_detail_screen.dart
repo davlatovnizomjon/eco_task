@@ -16,7 +16,7 @@ import 'package:eco_task/presentation/public/dialogs/photo_viewer.dart';
 import 'package:eco_task/presentation/public/dialogs/reject_dialog.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/presentation/public/widgets/bottom_action_bar.dart';
-import 'package:eco_task/presentation/public/widgets/btn.dart';
+import 'package:eco_task/presentation/public/button/primary_button.dart';
 import 'package:eco_task/presentation/public/widgets/card_widget.dart';
 import 'package:eco_task/presentation/public/widgets/detail_row.dart';
 import 'package:eco_task/presentation/public/widgets/empty_view.dart';
@@ -152,7 +152,7 @@ class _TaskDetailView extends StatelessWidget {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Btn.danger(
+                        child: PrimaryButton.danger(
                           text: TrWords.cReject.tr(),
                           icon: AppIcons.x,
                           onPressed: () => showBottomDialog(
@@ -168,7 +168,7 @@ class _TaskDetailView extends StatelessWidget {
                       ),
                       8.w.width,
                       Expanded(
-                        child: Btn(
+                        child: PrimaryButton(
                           text: TrWords.cApprove.tr(),
                           icon: AppIcons.check,
                           isLoading: state.busy,

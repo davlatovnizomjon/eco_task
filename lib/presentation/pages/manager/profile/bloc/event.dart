@@ -6,15 +6,9 @@ sealed class ProfileEvent {
   const ProfileEvent();
 }
 
-/// The tab opened — load the summary numbers.
-final class ProfileStarted extends ProfileEvent {
-  /// Fires the first load.
-  const ProfileStarted();
-}
-
-/// Pull-to-refresh — reload the summary numbers.
+/// Pull-to-refresh — reload the signed-in account.
 final class ProfileRefreshed extends ProfileEvent {
-  /// Reloads while keeping the current numbers visible.
+  /// Reloads the account while keeping the current one visible.
   const ProfileRefreshed();
 }
 

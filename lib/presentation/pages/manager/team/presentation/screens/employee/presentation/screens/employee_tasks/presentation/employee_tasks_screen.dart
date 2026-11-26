@@ -97,15 +97,15 @@ class _EmployeeTasksView extends StatelessWidget {
                           bloc.add(const EmployeeTasksRefreshed());
                           await bloc.stream.firstWhere((s) => !s.refreshing);
                         },
-                        placeholder: state.status == ScreenStatus.error
-                            ? EmptyView.tile(
-                                icon: AppIcons.wifioff,
-                                tone: StatusTone.warn,
-                                title: TrWords.cLoadFailed.tr(),
-                                message: TrWords.cLoadFailedDesc.tr(),
-                                onRetry: () => bloc.add(const EmployeeTasksStarted()),
-                              )
-                            : _empty(state.tab),
+                        isError: state.status == ScreenStatus.error,
+                        errorPlaceholder: EmptyView.tile(
+                          icon: AppIcons.wifioff,
+                          tone: StatusTone.warn,
+                          title: TrWords.cLoadFailed.tr(),
+                          message: TrWords.cLoadFailedDesc.tr(),
+                          onRetry: () => bloc.add(const EmployeeTasksStarted()),
+                        ),
+                        emptyPlaceholder: _empty(state.tab),
                         children: [
                           for (final (i, t) in state.visible.indexed)
                             ListRow(

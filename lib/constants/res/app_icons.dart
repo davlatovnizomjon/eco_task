@@ -28,6 +28,9 @@ abstract final class AppIcons {
   /// SVG asset of the `call_end` glyph.
   static const callEnd = 'assets/icons/call_end.svg';
 
+  /// SVG asset of the `burger` glyph (the menu button of the client home page).
+  static const burger = 'assets/icons/burger.svg';
+
   /// SVG asset of the `camera` glyph.
   static const camera = 'assets/icons/camera.svg';
 
@@ -64,6 +67,9 @@ abstract final class AppIcons {
   /// SVG asset of the `eco` glyph.
   static const eco = 'assets/icons/eco.svg';
 
+  /// SVG asset of the `dots_v` glyph (three vertical dots: the "more actions" button of an order).
+  static const dotsV = 'assets/icons/dots_v.svg';
+
   /// SVG asset of the `edit` glyph.
   static const edit = 'assets/icons/edit.svg';
 
@@ -81,6 +87,12 @@ abstract final class AppIcons {
 
   /// SVG asset of the `flag` glyph.
   static const flag = 'assets/icons/flag.svg';
+
+  /// SVG asset of the Russian flag (full color: draw it with `SvgPicture`, not `AppIcon`).
+  static const flagRu = 'assets/icons/flag_ru.svg';
+
+  /// SVG asset of the Uzbek flag (full color: draw it with `SvgPicture`, not `AppIcon`).
+  static const flagUz = 'assets/icons/flag_uz.svg';
 
   /// SVG asset of the `flip` glyph.
   static const flip = 'assets/icons/flip.svg';
@@ -155,7 +167,7 @@ abstract final class AppIcons {
   static const msg = 'assets/icons/msg.svg';
 
   /// SVG asset of the `newIcon` glyph.
-  static const newIcon = 'assets/icons/newIcon.svg';
+  static const newIcon = 'assets/icons/new.svg';
 
   /// SVG asset of the `pause` glyph.
   static const pause = 'assets/icons/pause.svg';

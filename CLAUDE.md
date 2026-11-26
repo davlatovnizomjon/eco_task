@@ -27,8 +27,8 @@ Design handoff: HTML boards with tokens in light/dark; the Flutter theme maps 1:
 - Backend: Django API in `backend/` (Swagger UI at `/api/docs/`, schema at `/api/schema/`). The app talks to it through
   `lib/infrastructure/common/backend_dio_client.dart` (`flutter run --dart-define=API_HOST=http://localhost:8000`;
   Android emulator: `http://10.0.2.2:8000`).
-- Clients: use the app's own client UI (`pages/client/`: orders, notifications, chat with the dispatcher, 3-step order wizard,
-  profile; `ClientShell`) and may also use the Node.js Telegram bot in `telegram-bot/` (`npm test`, see its README) against the same
+- Clients: use the app's own client UI (`pages/client/`: home with the active orders and a left menu, archive, notifications,
+  one-page order form, order details with the order chat, profile, about; `ClientShell`) and may also use the Node.js Telegram bot in `telegram-bot/` (`npm test`, see its README) against the same
   REST API. Backend requests API: `backend/apps/client_requests/`.
 - Mock backend: `lib/infrastructure/common/mock_dio_client.dart` + `mock_json_data/` (switch: `AppConfig.useMockData`,
   `--dart-define=USE_MOCK_DATA=true`).

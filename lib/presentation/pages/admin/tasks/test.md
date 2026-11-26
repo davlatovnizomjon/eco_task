@@ -7,7 +7,7 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 ### `TasksRepository.getTasks` — GET `tasks`
 
 - [ ] Success: `page=1&pageSize=20&sort=due` → 200 with a paged list `{items, page, lastPage, total}`; the parsed model matches the payload.
-- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the session is cleared and the router returns to sign-in.
+- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the screen shows the “Sessiya tugadi” state (or the dialog) and the session stays until the user presses “Qayta kirish” (OK), which clears it and opens sign-in.
 - [ ] Parameter error: an unknown `status` value is ignored by the backend, never crashes the app → the backend `detail` text is shown verbatim in the shared dialog.
 - [ ] Values: every filter really changes the result: `status=prog` → only `prog`; `late=1` → only overdue; `who=boris,malika` → tasks involving either; `due=today|week|month` → that window; `due=range&from=…&to=…` → deadlines inside the range (inclusive); `q=ECO-142` → that task; an impossible filter returns an empty page.
 - [ ] Values: `sort=due` ascending by deadline, `sort=priority` high → low, `sort=created` newest id first.

@@ -41,8 +41,11 @@ enum Routes {
   /// Client list (admin).
   clients('/clients'),
 
-  /// Archive of closed tasks (admin).
+  /// Archive of closed tasks (admin) or of closed orders (client).
   archive('/archive'),
+
+  /// "About us" page of the company (client).
+  about('/about'),
 
   /// Edit the signed-in person's profile (admin).
   profileEdit('/profile/edit'),

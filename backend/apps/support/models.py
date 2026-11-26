@@ -24,6 +24,9 @@ class SupportContact(models.Model):
 
     phone = models.CharField(max_length=24, validators=[validate_phone])
     telegram = models.CharField(max_length=33, validators=[validate_telegram])
+    description = models.CharField(
+        max_length=120, blank=True, help_text="Short line under the sheet title, e.g. the working hours."
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

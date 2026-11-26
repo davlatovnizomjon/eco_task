@@ -13,6 +13,19 @@ class SupportRepository {
   /// Contacts already fetched in this run, or null when the sheet still has to ask the backend.
   SupportContact? get cached => _cached;
 
+  /// True when the server can be reached: asks for the (public, tiny) contacts and treats ANY answer — even a 404 or a
+  /// server error — as "online"; only a failed connection (no network, timeout) means "offline".
+  Future<bool> isReachable() async {
+    try {
+      await dioClient.get(ApiLinks.supportContact);
+      return true;
+    } on ConnectionErrorResponse {
+      return false;
+    } catch (_) {
+      return true;
+    }
+  }
+
   /// Fetches the published contacts. A backend with none published (404) is not a failure: it answers
   /// [SupportContact.none] so the sheet can show its empty state. Every other failure propagates.
   Future<SupportContact> getContact() async {

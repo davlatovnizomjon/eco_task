@@ -11,15 +11,6 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 - [ ] Failure: no connection / 5xx → the typed `ScreenResponse` propagates and the sheet shows the retry panel.
 - [ ] Mock/live parity: `MockDioClient` answers `support/` with `AppConfig.supportPhone` / `AppConfig.telegramBot`; `BackendDioClient` passes it straight through.
 
-### `LegalRepository.get` — GET `legal/terms/` and `legal/privacy/`
-
-- [ ] Success: `{title, message, updated_at}` → a `LegalDocument` (`updated_at` becomes the date line at the end of the text); `message` is split into sections at blank lines (`1. Heading` + text, the number dropped from the heading), a single-line part is text without a heading.
-- [ ] Language: the request carries `Accept-Language` (always `uz`); a language with no published text answers the Uzbek one.
-- [ ] Not published: 404 `legal_document_not_found` → `null` (empty state, not an error).
-- [ ] Failure: no connection / 5xx → the typed `ScreenResponse` propagates and the sheet shows the retry panel.
-- [ ] Cache: a fetched text is served from memory for the same language (no second request); a 404 or a failure is not remembered; after a language change the text is fetched again.
-- [ ] Mock/live parity: `MockDioClient` answers both paths with the same shape (Uzbek text, six sections each); `BackendDioClient` passes `legal/…` straight through.
-
 ### `SessionRepository.login` — POST `auth/login`
 
 - [ ] Success: `{login, password}` of each demo account (`jamshid`, `malika`, `boris`, `gulnora`, password `1234`) → 200 with `{token, user}` and the matching `role`; the parsed model matches the payload.
@@ -31,10 +22,10 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 
 ## 2. Mobile/Web Integration Test
 
-- [ ] Sign in as each of the four roles, land on the right home and keep the session after an app restart (secure storage).
+- [ ] Sign in as each of the four roles, land on the right home and keep the session after a full app restart (secure storage): the access and refresh tokens and the role are restored, the app opens straight on the role's own home (admin, manager, worker, client) and an expired access token is renewed silently with the refresh token. A Keychain/Keystore failure is printed in debug builds (`SecureStore: … failed`) and debug builds then keep a preferences copy; release builds never do. Signing out clears both copies.
 - [ ] Sign out from the profile, then sign in as another role without stale data (caches are cleared).
 - [ ] The header holds only the brand (no help button). The dispatcher sheet is not reachable from the sign-in screen any more: it opens from the maintenance wall's “Dispetcher bilan bog‘lanish” button (`public/update_gate`); it loads the contacts from `GET support/` (spinner first, shown for at least 0.6 s even when the answer is instant), tapping the call row dials the number (`tel:`) and the Telegram row opens `https://t.me/<name>`; where the device cannot, the value is copied and the row shows “Nusxalandi” for two seconds. The sheet matches the `2.4 Dispetcher` board: close button top right, round headset, title and the working-hours sentence, rows 56 px tall with a chevron. No published contacts (404 or both values empty) → empty panel; a network/server failure → “Yuklab bo‘lmadi” with a working “Qayta urinish”; the contacts are fetched once per app run: reopening the sheet shows them at once with no spinner and no request, while an empty answer or a failure is not remembered and the next opening asks again. The language button opens the popup; choosing a language switches the app at once: every text on the sign-in screen (title, hint, field labels and hints, button, terms line) is re-read in the new language without leaving the screen, and the button shows its flag and code.
-- [ ] The terms and privacy links in the footer open the tall legal sheets; the sheet rises to 96 px below the top, has no bottom button, and the close button (or a drag down) dismisses it. The title and the sections come from the backend, and the last line under the text is “Oxirgi yangilanish: <date>” (the backend's `updated_at`, in the app language and the phone's time zone) (edited in the Django admin → Legal documents), in the app language; the first opening shows a spinner, an unpublished text shows “Hujjat hali e‘lon qilinmagan”, a failed request shows “Yuklab bo‘lmadi” with a working “Qayta urinish”, and reopening shows the remembered text at once. The numbered headings and text match the `3.2` / `3.3` boards.
+- [ ] The terms and privacy links in the footer open the backend's web pages `<API_HOST>/legal/terms/` and `<API_HOST>/legal/privacy/` in the system browser (Safari / Chrome; a new tab on the web), outside the app. Each page is Uzbek, has the brand row, a two-tab switch (Foydalanish shartlari / Maxfiylik siyosati) and numbered sections, follows the device's light/dark mode and fits a 360 px wide screen without horizontal scroll. When the page cannot be opened (no browser, bad URL) a top toast “Yuklab bo‘lmadi” appears; with the backend down the browser shows its own error page. In mock mode the pages still need the backend at `API_HOST`.
 - [ ] Run on a real or emulated Android/iOS device with `AppConfig.useMockData = true` and again against the live API.
 
 ## 3. UI Test

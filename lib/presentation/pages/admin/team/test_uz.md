@@ -7,7 +7,7 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 ### `TeamRepository.getUsers` — GET `users?role=staff|client`
 
 - [ ] Muvaffaqiyat: both directories → 200, paged `AppUser` rows with `activeCount` bilan; tahlil qilingan model javobga mos keladi.
-- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; sessiya tozalanadi va router kirish ekraniga qaytaradi.
+- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; ekranda “Sessiya tugadi” holati (yoki oyna) ko‘rinadi, sessiya foydalanuvchi “Qayta kirish” (OK) ni bosmaguncha qoladi; bosilganda tozalanadi va kirish ochiladi.
 - [ ] Qiymatlar: menejer xodimlar ro‘yxatida faqat jamoasi bor; mijozlar hamma uchun bir xil; `activeCount` ochiq vazifalar (xodimlar) yoki ochiq so‘rovlar (mijozlar) soniga teng.
 - [ ] Parametr xatosi: `q` filters by name, phone and team; an unmatched `q` returns an empty page → backend `detail` matni umumiy dialogda o‘zgarishsiz ko‘rsatiladi.
 - [ ] Sahifalash: ro‘yxatni ochish aynan BITTA so‘rov (1-sahifa, `pageSize` = repository doimiysi) yuboradi; keyingi sahifa faqat oxiriga yaqinlashganda so‘raladi; pull-to-refresh 1-sahifani qayta yuklaydi va ro‘yxatni tiklaydi.

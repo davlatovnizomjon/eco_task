@@ -39,6 +39,15 @@ class TaskDraft {
   /// Currency of [reward]: `uzs` or `usd`.
   final String currency;
 
+  /// True when [due] carries the time of day the client picked.
+  final bool hasTime;
+
+  /// Map pin of the address; null when none was chosen.
+  final double? latitude;
+
+  /// Map pin of the address; null when none was chosen.
+  final double? longitude;
+
   /// Builds a draft from its parts.
   const TaskDraft({
     required this.title,
@@ -53,6 +62,9 @@ class TaskDraft {
     this.address = '',
     this.currency = 'usd',
     this.attachmentIds = const [],
+    this.hasTime = false,
+    this.latitude,
+    this.longitude,
   });
 
   /// Request body of `POST tasks` / `PUT tasks/{id}`.
@@ -69,5 +81,8 @@ class TaskDraft {
     'address': address,
     'currency': currency,
     'attachmentIds': attachmentIds,
+    'hasTime': hasTime,
+    'latitude': latitude,
+    'longitude': longitude,
   };
 }

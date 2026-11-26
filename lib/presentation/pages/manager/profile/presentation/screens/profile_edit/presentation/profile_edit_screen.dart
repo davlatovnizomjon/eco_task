@@ -9,7 +9,7 @@ import 'package:eco_task/helpers/response_helper.dart';
 import 'package:eco_task/infrastructure/repository/session_repository.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/presentation/public/widgets/bottom_action_bar.dart';
-import 'package:eco_task/presentation/public/widgets/btn.dart';
+import 'package:eco_task/presentation/public/button/primary_button.dart';
 import 'package:eco_task/presentation/public/widgets/inner_bar.dart';
 import 'package:eco_task/presentation/public/widgets/input_box.dart';
 import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
@@ -70,7 +70,7 @@ class _ProfileEditViewState extends State<_ProfileEditView> {
         return Scaffold(
           backgroundColor: theme.background,
           bottomNavigationBar: BottomActionBar(
-            child: Btn(
+            child: PrimaryButton(
               text: TrWords.cSave.tr(),
               isLoading: state.status.isLoading,
               onPressed: () => bloc.add(const ProfileEditSubmitted()),

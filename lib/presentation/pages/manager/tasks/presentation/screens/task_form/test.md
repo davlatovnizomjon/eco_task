@@ -7,13 +7,13 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 ### `TeamRepository.getUsers` — GET `users?role=staff`
 
 - [ ] Success: the staff directory → 200 with assignable people; the parsed model matches the payload.
-- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the session is cleared and the router returns to sign-in.
+- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the screen shows the “Sessiya tugadi” state (or the dialog) and the session stays until the user presses “Qayta kirish” (OK), which clears it and opens sign-in.
 - [ ] Values: the assignee picker offers every active staff member (workers and managers) and the company's clients.
 
 ### `TasksRepository.createTask` / `editTask` — POST `tasks` / PUT `tasks/{id}`
 
 - [ ] Success: a valid draft (title, due, assignees with optional quotas, priority, reward) → 200 with the created/updated task and a new inbox entry for every assignee except the creator; the parsed model matches the payload.
-- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the session is cleared and the router returns to sign-in.
+- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the screen shows the “Sessiya tugadi” state (or the dialog) and the session stays until the user presses “Qayta kirish” (OK), which clears it and opens sign-in.
 - [ ] Parameter error: an empty title or no assignees is rejected locally before any request → the backend `detail` text is shown verbatim in the shared dialog.
 - [ ] Values: editing keeps each assignee's reported `done` progress; the reward is sent as an integer without separators.
 - [ ] Mock/live parity: the same calls pass against `MockDioClient` and the live API (`AppConfig.useMockData`), with identical models and error shapes.

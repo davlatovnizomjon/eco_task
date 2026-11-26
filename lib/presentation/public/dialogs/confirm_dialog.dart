@@ -5,7 +5,7 @@ import 'package:eco_task/domain/common/enums/status_tone.dart';
 import 'package:eco_task/helpers/dialog_helpers.dart';
 
 import '../widgets/app_icon.dart';
-import '../widgets/btn.dart';
+import '../button/primary_button.dart';
 
 /// Confirmation of an irreversible action (delete, leave, log out): a red tile, a title, an explanation and the
 /// "cancel" / solid red confirm pair. While [onConfirm] runs both buttons are locked and the confirm one spins.
@@ -97,7 +97,7 @@ class _ConfirmDialogState extends State<ConfirmDialog> {
           Row(
             children: [
               Expanded(
-                child: Btn.unActive(
+                child: PrimaryButton.unActive(
                   text: TrWords.cCancel.tr(),
                   height: 48.h,
                   onPressed: _busy ? null : () => Navigator.pop(context),
@@ -105,7 +105,7 @@ class _ConfirmDialogState extends State<ConfirmDialog> {
               ),
               10.w.width,
               Expanded(
-                child: Btn(
+                child: PrimaryButton(
                   text: _busy ? '' : widget.confirmText,
                   height: 48.h,
                   isLoading: _busy,

@@ -1,4 +1,4 @@
-/// Public surface of the client notifications inbox: a pushed screen opened from the dashboard bell.
+/// Public surface of the client notifications inbox: a pushed screen opened from the menu.
 library;
 
 export 'bloc/bloc.dart';

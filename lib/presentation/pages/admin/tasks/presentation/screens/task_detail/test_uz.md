@@ -7,7 +7,7 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 ### `TasksRepository.getTask` — GET `tasks/{id}`
 
 - [ ] Muvaffaqiyat: `ECO-142` → 200, the task with assignees, expenses, comments and log bilan; tahlil qilingan model javobga mos keladi.
-- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; sessiya tozalanadi va router kirish ekraniga qaytaradi.
+- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; ekranda “Sessiya tugadi” holati (yoki oyna) ko‘rinadi, sessiya foydalanuvchi “Qayta kirish” (OK) ni bosmaguncha qoladi; bosilganda tozalanadi va kirish ochiladi.
 - [ ] Noma’lum id → 404 → dialogda `MessageErrorResponse(statusCode: 404)` ko‘rsatiladi.
 - [ ] Qiymatlar: `ratio = totalDone / totalShare`; `isOverdue` faqat muddati o‘tgan ochiq vazifalar uchun; jurnal yangi birinchi.
 - [ ] Keshdan oldin: ekranni qayta ochganda kesh darhol ko‘rinadi (yuklanish miltillashisiz), keyin yangi ma’lumot almashtiradi; muvaffaqiyatsiz yangilash keshni saqlaydi va xato dialogini ko‘rsatadi.
@@ -15,7 +15,7 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 ### Actions — POST `tasks/{id}/comments`, `/progress`, `/approve`, `/return`, `/cancel`
 
 - [ ] Muvaffaqiyat: each action as the right role → 200, the updated task bilan; tahlil qilingan model javobga mos keladi.
-- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; sessiya tozalanadi va router kirish ekraniga qaytaradi.
+- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; ekranda “Sessiya tugadi” holati (yoki oyna) ko‘rinadi, sessiya foydalanuvchi “Qayta kirish” (OK) ni bosmaguncha qoladi; bosilganda tozalanadi va kirish ochiladi.
 - [ ] Parametr xatosi: an empty comment is rejected locally; `done` above the worker's share is clamped by the stepper → backend `detail` matni umumiy dialogda o‘zgarishsiz ko‘rsatiladi.
 - [ ] Qiymatlar: progress `fresh` vazifani `prog`ga o‘tkazadi va jurnal qatorlarini qo‘shadi; `cant=true` → `fail`; tasdiqlash → `done`; qaytarish → `prog` (uzaytirilsa +2 kun); bekor qilish → `canc`.
 - [ ] Qiymatlar: tasdiqlash/qaytarish har bir ijrochi uchun inbox yozuvini yaratadi; izohlar boshqa ishtirokchilarni xabardor qiladi.

@@ -8,9 +8,6 @@ class ProfileState extends Equatable {
   /// One-shot feedback for the listener to present; reset by the next emit.
   final ScreenResponse? response;
 
-  /// Dispatcher contacts of the help sheet (cached or fresh); null until the first answer.
-  final SupportContact? contact;
-
   /// True while a refresh is in flight; pull-to-refresh awaits it.
   final bool refreshing;
 
@@ -18,17 +15,15 @@ class ProfileState extends Equatable {
   final bool signingOut;
 
   /// Builds the initial state.
-  const ProfileState({this.response, this.contact, this.refreshing = false, this.signingOut = false});
+  const ProfileState({this.response, this.refreshing = false, this.signingOut = false});
 
   /// Copies the state, resetting [response] unless a new one is passed so it fires once.
-  ProfileState copyWith({Object? response = _absent, SupportContact? contact, bool? refreshing, bool? signingOut}) =>
-      ProfileState(
-        response: identical(response, _absent) ? null : response as ScreenResponse?,
-        contact: contact ?? this.contact,
-        refreshing: refreshing ?? this.refreshing,
-        signingOut: signingOut ?? this.signingOut,
-      );
+  ProfileState copyWith({Object? response = _absent, bool? refreshing, bool? signingOut}) => ProfileState(
+    response: identical(response, _absent) ? null : response as ScreenResponse?,
+    refreshing: refreshing ?? this.refreshing,
+    signingOut: signingOut ?? this.signingOut,
+  );
 
   @override
-  List<Object?> get props => [response, contact, refreshing, signingOut];
+  List<Object?> get props => [response, refreshing, signingOut];
 }

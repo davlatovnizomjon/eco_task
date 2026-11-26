@@ -15,6 +15,8 @@ from .serializers import (
     LoginResponseSerializer,
     LoginSerializer,
     LoginUserSerializer,
+    MeSerializer,
+    MeUpdateSerializer,
     PasswordChangeSerializer,
     RefreshSerializer,
     TokenPairSerializer,
@@ -65,9 +67,15 @@ class LogoutView(APIView):
 
 
 class MeView(APIView):
-    @extend_schema(tags=["auth"], responses=UserSerializer)
+    @extend_schema(tags=["auth"], responses=MeSerializer)
     def get(self, request):
-        return Response(UserSerializer(request.user).data)
+        return Response(MeSerializer(request.user).data)
+
+    @extend_schema(tags=["auth"], request=MeUpdateSerializer, responses=MeSerializer)
+    def patch(self, request):
+        data = MeUpdateSerializer(data=request.data, partial=True)
+        data.is_valid(raise_exception=True)
+        return Response(MeSerializer(services.update_me(request.user, data.validated_data)).data)
 
 
 class PasswordChangeView(APIView):

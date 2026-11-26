@@ -8,7 +8,7 @@ import 'package:eco_task/helpers/dialog_helpers.dart';
 import 'package:eco_task/infrastructure/dto/models/task_query.dart';
 import 'package:eco_task/presentation/public/dialogs/date_range_dialog.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
-import 'package:eco_task/presentation/public/widgets/btn.dart';
+import 'package:eco_task/presentation/public/button/primary_button.dart';
 import 'package:eco_task/presentation/public/widgets/card_widget.dart';
 import 'package:eco_task/presentation/public/widgets/filter_pill.dart';
 import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
@@ -143,7 +143,7 @@ class _TasksFilterDialogState extends State<TasksFilterDialog> {
           children: [
             Expanded(
               flex: 10,
-              child: Btn.unActive(
+              child: PrimaryButton.unActive(
                 text: TrWords.cClear.tr(),
                 height: 52.h,
                 onPressed: () => setState(
@@ -160,7 +160,7 @@ class _TasksFilterDialogState extends State<TasksFilterDialog> {
             10.w.width,
             Expanded(
               flex: 16,
-              child: Btn(
+              child: PrimaryButton(
                 text: TrWords.fltShow.tr(),
                 height: 52.h,
                 onPressed: () {

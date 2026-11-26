@@ -57,11 +57,14 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
       );
     } catch (e) {
       if (state.group != group) return;
+      final failed = e is ScreenResponse ? e : const UnExpectedErrorResponse();
+      final fatal = state.items.isEmpty;
       emit(
         state.copyWith(
-          status: state.items.isEmpty ? ScreenStatus.error : ScreenStatus.success,
+          status: fatal ? ScreenStatus.error : ScreenStatus.success,
           refreshing: false,
-          response: e is ScreenResponse ? e : const UnExpectedErrorResponse(),
+          failure: failed,
+          response: fatal && !isNoInternet(failed) ? null : failed,
         ),
       );
     }

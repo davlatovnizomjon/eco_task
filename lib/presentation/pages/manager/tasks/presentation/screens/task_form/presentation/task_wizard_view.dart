@@ -6,7 +6,7 @@ import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/domain/common/enums/screen_status.dart';
 import 'package:eco_task/presentation/public/widgets/app_loader.dart';
 import 'package:eco_task/presentation/public/widgets/bottom_action_bar.dart';
-import 'package:eco_task/presentation/public/widgets/btn.dart';
+import 'package:eco_task/presentation/public/button/primary_button.dart';
 import 'package:eco_task/presentation/public/widgets/inner_bar.dart';
 
 import '../bloc/bloc.dart';
@@ -42,7 +42,7 @@ class TaskWizardView extends StatelessWidget {
           child: Scaffold(
             backgroundColor: theme.background,
             bottomNavigationBar: BottomActionBar(
-              child: Btn(
+              child: PrimaryButton(
                 text: (last ? TrWords.wzCreateSend : TrWords.wzNext).tr(),
                 height: 52.h,
                 icon: last ? null : AppIcons.arrow,

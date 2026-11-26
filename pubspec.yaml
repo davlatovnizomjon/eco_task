@@ -59,6 +59,7 @@ flutter:
     - assets/fonts/
     - assets/icons/
     - assets/images/
+    - assets/lottie/
     - assets/translations/
 
   fonts:

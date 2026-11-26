@@ -2,30 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:eco_task/constants/constants.dart';
-import 'package:eco_task/helpers/dialog_helpers.dart';
-import 'package:eco_task/presentation/pages/_auth/presentation/dialogs/support/support_sheet.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
-import 'package:eco_task/presentation/public/widgets/btn.dart';
+import 'package:eco_task/presentation/public/button/primary_button.dart';
 
 import '../bloc/bloc.dart';
 
-/// Full-screen "technical work in progress" wall shown while the version endpoint answers with a server error. It
-/// covers every screen of the app; its actions are trying again and contacting the dispatcher. The wall sits above the
-/// app's router, so it brings its own [Navigator]: the dispatcher sheet opens inside it and stays visible.
+/// Full-screen "technical work in progress" wall shown ONLY while the version endpoint's release is flagged `is_maintenance`
+/// (a failing request never raises it). It covers every screen of the app and has one action: "Qayta urinish", which asks
+/// the version endpoint again.
 class MaintenanceScreen extends StatelessWidget {
   /// Builds the wall.
   const MaintenanceScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Navigator(
-      onGenerateRoute: (_) => PageRouteBuilder<void>(
-        pageBuilder: (_, _, _) => const _MaintenanceBody(),
-        transitionDuration: Duration.zero,
-        reverseTransitionDuration: Duration.zero,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const _MaintenanceBody();
 }
 
 /// The wall's content; it reads the update bloc so the retry button follows the request.
@@ -100,7 +90,7 @@ class _MaintenanceBody extends StatelessWidget {
                       ),
                       14.h.height,
                       ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: 300.w),
+                        constraints: BoxConstraints(maxWidth: 311.w),
                         child: Text(
                           TrWords.maintBody.tr(),
                           textAlign: TextAlign.center,
@@ -120,23 +110,12 @@ class _MaintenanceBody extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(24.w, 0, 24.w, 36.h),
               child: BlocBuilder<UpdateBloc, UpdateState>(
                 buildWhen: (previous, current) => previous.retrying != current.retrying,
-                builder: (context, state) => Column(
-                  children: [
-                    Btn(
-                      text: TrWords.cRetry.tr(),
-                      icon: AppIcons.refresh,
-                      height: 48.h,
-                      isLoading: state.retrying,
-                      onPressed: state.retrying ? null : () => context.read<UpdateBloc>().add(const UpdateRequested()),
-                    ),
-                    8.h.height,
-                    Btn.unActive(
-                      text: TrWords.supportTitle.tr(),
-                      icon: AppIcons.headset,
-                      height: 48.h,
-                      onPressed: () => showBottomDialog(const SupportSheet(), context),
-                    ),
-                  ],
+                builder: (context, state) => PrimaryButton(
+                  text: TrWords.cRetry.tr(),
+                  icon: AppIcons.refresh,
+                  height: 48.h,
+                  isLoading: state.retrying,
+                  onPressed: state.retrying ? null : () => context.read<UpdateBloc>().add(const UpdateRequested()),
                 ),
               ),
             ),

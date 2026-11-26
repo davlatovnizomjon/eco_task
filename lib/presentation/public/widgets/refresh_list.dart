@@ -24,8 +24,14 @@ class RefreshList extends StatefulWidget {
   /// Space between consecutive [children].
   final double gap;
 
-  /// Shown (still scrollable, so pull-to-refresh works) when [children] is empty.
-  final Widget? placeholder;
+  /// True when the load failed: with no [children], [errorPlaceholder] is shown instead of [emptyPlaceholder].
+  final bool isError;
+
+  /// Shown (still scrollable, so pull-to-refresh works) when [children] is empty and [isError] is true.
+  final Widget? errorPlaceholder;
+
+  /// Shown (still scrollable, so pull-to-refresh works) when [children] is empty and [isError] is false.
+  final Widget? emptyPlaceholder;
 
   /// Builds the list.
   const RefreshList({
@@ -36,7 +42,9 @@ class RefreshList extends StatefulWidget {
     this.isLoadingMore = false,
     this.padding = EdgeInsets.zero,
     this.gap = 12,
-    this.placeholder,
+    this.isError = false,
+    this.errorPlaceholder,
+    this.emptyPlaceholder,
   });
 
   @override
@@ -66,19 +74,17 @@ class _RefreshListState extends State<RefreshList> {
     if (_controller.position.extentAfter < 300) widget.onLoadMore!();
   }
 
+  /// What to show in place of an empty list: the error placeholder after a failed load, the empty one otherwise.
+  Widget? get _placeholder => widget.isError ? widget.errorPlaceholder : widget.emptyPlaceholder;
+
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
       color: theme.primary,
       backgroundColor: theme.cardColor,
       onRefresh: widget.onRefresh,
-      child: widget.children.isEmpty && widget.placeholder != null
-          ? LayoutBuilder(
-              builder: (context, box) => ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: [SizedBox(height: box.maxHeight, child: widget.placeholder)],
-              ),
-            )
+      child: widget.children.isEmpty && _placeholder != null
+          ? _placeholder!
           : ListView.separated(
               controller: _controller,
               physics: const AlwaysScrollableScrollPhysics(),

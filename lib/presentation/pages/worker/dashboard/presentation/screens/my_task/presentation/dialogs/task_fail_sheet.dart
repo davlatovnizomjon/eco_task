@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/helpers/dialog_helpers.dart';
-import 'package:eco_task/presentation/public/widgets/btn.dart';
+import 'package:eco_task/presentation/public/button/primary_button.dart';
 import 'package:eco_task/presentation/public/widgets/input_box.dart';
 
 /// Bottom sheet asking why the task was not done: a title, a multi-line reason with a 500-character counter and the
@@ -74,7 +74,7 @@ class _TaskFailSheetState extends State<TaskFailSheet> {
           ),
         ),
         14.h.height,
-        Btn(
+        PrimaryButton(
           text: TrWords.cSend.tr(),
           height: 52.h,
           onPressed: _submit,

@@ -192,14 +192,14 @@ class _TasksViewState extends State<_TasksView> {
                       },
                       onLoadMore: () => bloc.add(const TasksMoreRequested()),
                       isLoadingMore: state.isLoadingMore,
-                      placeholder: state.status.isError
-                          ? EmptyView(
-                              title: TrWords.cLoadFailed.tr(),
-                              message: TrWords.cLoadFailedDesc.tr(),
-                              icon: AppIcons.alert,
-                              onRetry: () => bloc.add(const TasksStarted()),
-                            )
-                          : _empty(_tabOf(query)),
+                      isError: state.status.isError,
+                      errorPlaceholder: EmptyView(
+                        title: TrWords.cLoadFailed.tr(),
+                        message: TrWords.cLoadFailedDesc.tr(),
+                        icon: AppIcons.alert,
+                        onRetry: () => bloc.add(const TasksStarted()),
+                      ),
+                      emptyPlaceholder: _empty(_tabOf(query)),
                       children: [
                         for (final (i, task) in state.items.indexed)
                           TaskListRow(

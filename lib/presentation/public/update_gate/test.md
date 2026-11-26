@@ -13,8 +13,8 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 - [ ] Platform: web and desktop builds send no request and report `UpdateNeed.none`.
 - [ ] Not found: the backend answers 404 (`release_not_found`) → the check fails silently and the app is not blocked.
 - [ ] Offline / timeout / 4xx: the check fails silently, the previous result is kept and the app is not blocked.
-- [ ] Maintenance flag: `is_maintenance: true` in the answer raises the maintenance wall (as a 5xx does); `false` (or the field missing) lowers it and the app is shown; the update dialogs are not offered while the wall is up and come back afterwards if still due, without stacking a second copy of one still open underneath.
-- [ ] Server error: a 5xx answer (`ServerErrorResponse`) sets `maintenance` and raises the maintenance wall; a later successful answer lowers it again.
+- [ ] Maintenance flag: `is_maintenance: true` in the answer raises the maintenance wall; `false` (or the field missing) lowers it and the app is shown; the update dialogs are not offered while the wall is up and come back afterwards if still due, without stacking a second copy of one still open underneath.
+- [ ] Failures never raise the wall: a 5xx (`ServerErrorResponse`), an offline error or a timeout from `GET app-version/` leave `maintenance` as it was (off after a normal launch) and the app is shown.
 - [ ] No token: the request carries no bearer token and works before sign-in; an expired token never triggers a refresh or logout here.
 - [ ] Mock/live parity: with `AppConfig.useMockData` the mock answers a version older than any build, so no prompt appears.
 
@@ -27,13 +27,13 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 - [ ] Return from the background after the backend flips `force_update` on: the mandatory dialog appears without a restart.
 - [ ] An empty `store_url` shows the dialog, but the update button does nothing.
 - [ ] Update the build to the published version: the dialog does not appear.
-- [ ] `GET app-version/` answering 5xx at launch or on resume: the maintenance wall (“Texnik ishlar olib borilmoqda”) covers every screen — sign-in, any signed-in role's screens, pushed routes, sheets and dialogs. “Dispetcher bilan bog‘lanish” opens the dispatcher sheet ABOVE the wall (the wall has its own navigator, so the sheet is visible) and its close button / drag dismisses it. “Qayta urinish” shows a spinner while it asks again; when the endpoint answers normally the wall disappears and the app underneath is exactly as it was.
-- [ ] While the wall is up a failing retry (still 5xx) keeps it; a retry that fails offline keeps it too (the wall never clears on a failure).
+- [ ] `GET app-version/` answering with `is_maintenance: true` at launch or on resume: the maintenance wall (“Texnik ishlar olib borilmoqda”) covers every screen — sign-in, any signed-in role's screens, pushed routes, sheets and dialogs.  “Qayta urinish” shows a spinner while it asks again; when the endpoint answers normally the wall disappears and the app underneath is exactly as it was.
+- [ ] While the wall is up a failing retry (5xx or offline) keeps it (the wall never clears on a failure); a retry answered with `is_maintenance: false` lowers it.
 
 ## 3. UI Test
 
 - [ ] No overflow or clipping at a small phone width (320 px) and a tablet width (768 px); long version strings and translated text truncate with an ellipsis.
 - [ ] Light and dark themes both read correctly on the dialog.
-- [ ] The maintenance wall matches the `4.1 Texnik ishlar olib borilmoqda` board: a 168 px double green halo behind an 84 px green rounded tile with the wrench glyph, 22 px semibold title, a 15 px message (max 300 px wide) and two full-width buttons 8 px apart, 36 px above the bottom: the green “Qayta urinish” and the outlined “Dispetcher bilan bog‘lanish” (headset glyph), in light and dark.
+- [ ] The maintenance wall matches the “Texnik ishlar ekrani” board: a 168 px double green halo behind an 84 px green rounded tile with the wrench glyph, 22 px semibold title, a 15 px message (max 311 px wide) and ONE full-width green “Qayta urinish” button 36 px above the bottom (no dispatcher button), in light and dark.
 - [ ] Uzbek Latin, Uzbek Cyrillic and Russian all render without missing keys or layout breaks.
 - [ ] The optional-update dialog is `showUpdateDialog` (`lib/helpers/update_dialog.dart`) and looks native: on iOS a frosted alert (centred title and message, “Keyinroq” / “Yangilash” side by side split by hairlines, “Yangilash” semibold); on Android a Material 3 dialog (green refresh icon, 24 px centred title, left-aligned message, right-aligned text buttons). Both span the screen width with 24 px margins on the left and right and match the `Update dialog` board in light and dark; pressing “Keyinroq” or “Yangilash” shows the standard ink splash/highlight (Material's default colours, not green) on both platforms; a long message scrolls instead of overflowing. With `force_update` true only “Yangilash” is shown and it fills the iOS button row / sits alone at the right on Android.

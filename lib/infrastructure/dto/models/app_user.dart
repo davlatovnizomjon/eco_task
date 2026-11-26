@@ -36,6 +36,9 @@ class AppUser {
   /// Picture URL of the account; empty when none is set (initials are drawn instead).
   final String avatarUrl;
 
+  /// False for a client the company has not verified yet; such a client cannot place orders.
+  final bool isVerified;
+
   /// Builds a user from its parts.
   const AppUser({
     required this.id,
@@ -49,6 +52,7 @@ class AppUser {
     this.color = 0,
     this.activeCount = 0,
     this.avatarUrl = '',
+    this.isVerified = true,
   });
 
   /// Parses the API object.
@@ -64,6 +68,7 @@ class AppUser {
     color: (json['color'] as num?)?.toInt() ?? 0,
     activeCount: (json['activeCount'] as num?)?.toInt() ?? 0,
     avatarUrl: '${json['avatarUrl'] ?? ''}',
+    isVerified: json['isVerified'] as bool? ?? true,
   );
 
   /// Serializes the user (also used to persist the session).
@@ -79,6 +84,7 @@ class AppUser {
     'color': color,
     'activeCount': activeCount,
     'avatarUrl': avatarUrl,
+    'isVerified': isVerified,
   };
 
   /// Copy carrying the directory counter [count].
@@ -94,23 +100,32 @@ class AppUser {
     color: color,
     activeCount: count,
     avatarUrl: avatarUrl,
+    isVerified: isVerified,
   );
 
   /// Copy with the editable profile fields replaced.
-  AppUser withProfile({String? name, String? phone, String? team, bool? isOrg, String? contactPerson, String? note}) =>
-      AppUser(
-        id: id,
-        name: name ?? this.name,
-        role: role,
-        phone: phone ?? this.phone,
-        team: team ?? this.team,
-        isOrg: isOrg ?? this.isOrg,
-        contactPerson: contactPerson ?? this.contactPerson,
-        note: note ?? this.note,
-        color: color,
-        activeCount: activeCount,
-        avatarUrl: avatarUrl,
-      );
+  AppUser withProfile({
+    String? name,
+    String? phone,
+    String? team,
+    bool? isOrg,
+    String? contactPerson,
+    String? note,
+    String? avatarUrl,
+  }) => AppUser(
+    id: id,
+    name: name ?? this.name,
+    role: role,
+    phone: phone ?? this.phone,
+    team: team ?? this.team,
+    isOrg: isOrg ?? this.isOrg,
+    contactPerson: contactPerson ?? this.contactPerson,
+    note: note ?? this.note,
+    color: color,
+    activeCount: activeCount,
+    avatarUrl: avatarUrl ?? this.avatarUrl,
+    isVerified: isVerified,
+  );
 
   /// First letters of the first two words of [name], upper-cased.
   String get initials => name.split(' ').where((w) => w.isNotEmpty).take(2).map((w) => w[0]).join().toUpperCase();
@@ -119,5 +134,5 @@ class AppUser {
   String get firstName => name.split(' ').first;
 
   /// Lightweight reference to this account.
-  UserRef get ref => UserRef(id: id, name: name, color: color, role: role, avatarUrl: avatarUrl);
+  UserRef get ref => UserRef(id: id, name: name, color: color, role: role, avatarUrl: avatarUrl, phone: phone);
 }

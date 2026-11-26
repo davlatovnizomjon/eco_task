@@ -101,7 +101,7 @@ class _TodayView extends StatelessWidget {
                                         bloc.add(const TodayRefreshed());
                                         await bloc.stream.firstWhere((s) => !s.refreshing);
                                       },
-                                      placeholder: EmptyView(
+                                      emptyPlaceholder: EmptyView(
                                         title: TrWords.tasksEmpty.tr(),
                                         message: TrWords.tasksEmptyDesc.tr(),
                                         icon: AppIcons.search,

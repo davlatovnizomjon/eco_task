@@ -19,7 +19,7 @@ import 'package:eco_task/presentation/public/button/button.dart';
 import 'package:eco_task/presentation/public/toast/toast.dart';
 
 import '../bloc/bloc.dart';
-import 'dialogs/legal/legal_sheet.dart';
+import 'legal_page_launcher.dart';
 import 'widgets/locked_banner.dart';
 
 /// Sign-in screen shared by every role: brand row with the language button, title, login and password fields, the
@@ -62,10 +62,10 @@ class _AuthViewState extends State<_AuthView> {
   bool _obscure = true;
 
   /// Opens the terms of use when the terms link is tapped.
-  late final _termsTap = TapGestureRecognizer()..onTap = () => showLegalSheet(context, LegalKind.terms);
+  late final _termsTap = TapGestureRecognizer()..onTap = () => openLegalPage(context, LegalKind.terms);
 
   /// Opens the privacy policy when the privacy link is tapped.
-  late final _privacyTap = TapGestureRecognizer()..onTap = () => showLegalSheet(context, LegalKind.privacy);
+  late final _privacyTap = TapGestureRecognizer()..onTap = () => openLegalPage(context, LegalKind.privacy);
 
   @override
   void dispose() {
@@ -210,6 +210,7 @@ class _AuthViewState extends State<_AuthView> {
                                 loadingText: TrWords.loginLoading.tr(),
                                 isLoading: state.status.isLoading,
                                 trailingIcon: AppIcons.arrow,
+                                height: 48.h,
                                 onPressed: state.locked ? null : () => bloc.add(const AuthSubmitted()),
                               ),
                               if (AppConfig.useMockData) ...[

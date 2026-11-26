@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/helpers/dialog_helpers.dart';
-import 'package:eco_task/presentation/public/widgets/btn.dart';
+import 'package:eco_task/presentation/public/button/primary_button.dart';
 
 /// Bottom sheet with one notification in full: the title, when it arrived and the whole message, plus an "open"
 /// button when the entry points at a screen.
@@ -50,7 +50,7 @@ class NotificationSheet extends StatelessWidget {
         ),
         if (onOpen != null) ...[
           18.h.height,
-          Btn(
+          PrimaryButton(
             text: TrWords.cOpen.tr(),
             height: 52.h,
             onPressed: () {

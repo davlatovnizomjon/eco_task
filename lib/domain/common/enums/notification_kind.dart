@@ -74,7 +74,16 @@ enum NotificationKind {
   taskStatus,
 
   /// A new chat message arrived.
-  chatMessage;
+  chatMessage,
+
+  /// The client's order was received and waits for confirmation.
+  orderCreated,
+
+  /// The company confirmed the client's order.
+  orderConfirmed,
+
+  /// The company verified the client's profile.
+  profileVerified;
 
   /// Kind parsed from its API name; unknown values fall back to [status].
   factory NotificationKind.fromJson(Object? name) =>
@@ -100,6 +109,9 @@ enum NotificationKind {
     NotificationKind.taskAssigned => TrWords.ntfTaskAssignedT.tr(),
     NotificationKind.taskStatus => TrWords.ntfTaskStatusT.tr(),
     NotificationKind.chatMessage => TrWords.ntfChatMessageT.tr(args: args.take(1).toList()),
+    NotificationKind.orderCreated => TrWords.ntfOrderCreatedT.tr(),
+    NotificationKind.orderConfirmed => TrWords.ntfOrderConfirmedT.tr(),
+    NotificationKind.profileVerified => TrWords.ntfProfileVerifiedT.tr(),
   };
 
   /// Localized body filled with [args].
@@ -125,6 +137,9 @@ enum NotificationKind {
       args: [args.isEmpty ? '' : args[0], args.length < 2 ? '' : TaskStatus.fromJson(args[1]).title],
     ),
     NotificationKind.chatMessage => TrWords.ntfChatMessageB.tr(),
+    NotificationKind.orderCreated => TrWords.ntfOrderCreatedB.tr(args: args.take(1).toList()),
+    NotificationKind.orderConfirmed => TrWords.ntfOrderConfirmedB.tr(args: args.take(1).toList()),
+    NotificationKind.profileVerified => TrWords.ntfProfileVerifiedB.tr(),
   };
 
   /// SVG asset of the entry's tile.
@@ -139,6 +154,9 @@ enum NotificationKind {
     NotificationKind.approved ||
     NotificationKind.requestAccepted => AppIcons.checkc,
     NotificationKind.newTask || NotificationKind.taskAssigned => AppIcons.tasks,
+    NotificationKind.orderCreated => AppIcons.plus,
+    NotificationKind.orderConfirmed => AppIcons.checkc,
+    NotificationKind.profileVerified => AppIcons.user,
     NotificationKind.returned => AppIcons.refresh,
     NotificationKind.requestPlanned => AppIcons.cal,
     NotificationKind.requestDone => AppIcons.truck,
@@ -154,6 +172,7 @@ enum NotificationKind {
     NotificationKind.overdue || NotificationKind.dueSoon => StatusTone.warn,
     NotificationKind.comment || NotificationKind.requestMessage || NotificationKind.chatMessage => StatusTone.neutral,
     NotificationKind.returned => StatusTone.error,
+    NotificationKind.orderCreated => StatusTone.neutral,
     _ => StatusTone.primary,
   };
 

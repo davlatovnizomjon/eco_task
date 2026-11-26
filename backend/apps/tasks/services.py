@@ -1,7 +1,7 @@
 """Task business rules. Every mutation is one transaction that also writes history/audit rows."""
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Max, Q
 from django.utils import timezone
 
 from apps.accounts.models import User
@@ -15,13 +15,14 @@ from . import transitions
 from .models import Status, Task, TaskAssignment, TaskComment, TaskHistory
 
 EDITABLE_BY_STAFF = {
-    "title", "description", "priority", "start_date", "due_date", "client", "project", "agreed_value",
-    "currency", "client_name", "client_is_org", "address", "remind_at",
+    "title", "description", "priority", "start_date", "due_date", "due_time", "client", "project", "agreed_value",
+    "currency", "client_name", "client_is_org", "address", "latitude", "longitude", "remind_at",
 }  # fmt: skip
 
 # What a client may change on their own order while nobody has started it.
 EDITABLE_BY_CLIENT = {
-    "title", "description", "start_date", "due_date", "agreed_value", "currency", "address", "remind_at",
+    "title", "description", "start_date", "due_date", "due_time", "agreed_value", "currency", "address",
+    "latitude", "longitude", "remind_at",
 }  # fmt: skip
 
 
@@ -35,6 +36,12 @@ def _check_project_client(project, client):
         raise DomainError("The project belongs to a different client.", "project_client_mismatch", 400)
 
 
+def _next_number() -> int:
+    """The next order number. Callers run inside a transaction; the unique column rejects a racing duplicate."""
+    top = Task.objects.aggregate(top=Max("number"))["top"]
+    return (top or 1000) + 1
+
+
 @transaction.atomic
 def create_task(actor: User, data: dict) -> Task:
     if not can(actor, Cap.CREATE_TASK):
@@ -43,6 +50,8 @@ def create_task(actor: User, data: dict) -> Task:
     worker_ids = data.pop("worker_ids", [])
     attachment_ids = data.pop("attachment_ids", [])
     if actor.role == Role.CLIENT:
+        if not actor.is_verified:
+            raise DomainError("Your profile is not verified yet.", "profile_not_verified", 403)
         # Clients can only create for themselves, inside their own projects, and cannot staff the task; the price
         # they give is their own budget for the order.
         project = data.get("project")
@@ -58,9 +67,18 @@ def create_task(actor: User, data: dict) -> Task:
     if data.get("client") is None and data.get("project") is not None and data["project"].client_id:
         data["client"] = data["project"].client
     _check_project_client(data.get("project"), data.get("client"))
-    task = Task.objects.create(creator=actor, **data)
+    task = Task.objects.create(creator=actor, number=_next_number(), **data)
     TaskHistory.objects.create(task=task, from_status="", to_status=Status.OPEN, actor=actor)
     record(actor, "task.created", task)
+    if actor.role == Role.CLIENT:
+        # The client gets a receipt; the company people who can confirm the order hear about it.
+        notify([actor], "task.created", f"Order created: ECO-{task.number} · {task.title}", task=task)
+        notify(
+            User.objects.filter(role__in=[Role.OWNER, Role.ASSISTANT], is_active=True),
+            "task.client_order",
+            f"New client order: {task.title}",
+            task=task,
+        )
     if worker_ids:
         set_assignees(actor, task, worker_ids)
     if attachment_ids:
@@ -159,8 +177,13 @@ def set_assignees(actor: User, task: Task, worker_ids: list[int]) -> Task:
     return task
 
 
+FINISH_KEYS = {"client_paid", "expense_amount", "finish_note", "finish_currency"}
+
+
 @transaction.atomic
-def transition(actor: User, task_id, to_status: str, reason: str = "", version: int | None = None) -> Task:
+def transition(
+    actor: User, task_id, to_status: str, reason: str = "", version: int | None = None, finish: dict | None = None
+) -> Task:
     task = Task.objects.select_for_update().get(pk=task_id)  # serialises concurrent status changes
     _check_version(task, version)
     key = (task.status, to_status)
@@ -170,10 +193,18 @@ def transition(actor: User, task_id, to_status: str, reason: str = "", version: 
     if not transitions.allowed(actor, task, is_assignee, to_status):
         raise DomainError("You may not perform this status change.", "forbidden", 403)
     reason = reason.strip()
-    if key in transitions.REASON_REQUIRED and not reason:
+    client_cancel = key == (Status.OPEN, Status.CANCELED) and actor.role == Role.CLIENT
+    if (key in transitions.REASON_REQUIRED or client_cancel) and not reason:
         raise DomainError("A reason is required for this change.", "reason_required", 400)
+    finish = {k: v for k, v in (finish or {}).items() if k in FINISH_KEYS}
+    if finish and to_status not in (Status.REVIEW, Status.COMPLETED):
+        raise DomainError("Finishing figures only go with finishing the work.", "finish_data_not_allowed", 400)
     previous = task.status
     task.status = to_status
+    for field, value in finish.items():
+        setattr(task, field, value)
+    if {"client_paid", "expense_amount"} & finish.keys() and "finish_currency" not in finish:
+        task.finish_currency = task.currency
     now = timezone.now()
     task.completed_at = now if to_status == Status.COMPLETED else None
     task.failure_reason = reason if to_status == Status.FAILED else ""
@@ -183,7 +214,13 @@ def transition(actor: User, task_id, to_status: str, reason: str = "", version: 
     task.save()
     TaskHistory.objects.create(task=task, from_status=previous, to_status=to_status, actor=actor, reason=reason)
     record(actor, "task.status_changed", task, from_status=previous, to_status=to_status)
-    notify(task_audience(task), "task.status", f"{task.title}: {previous} -> {to_status}", task=task, exclude=actor)
+    if key == (Status.OPEN, Status.IN_PROGRESS):
+        notify(
+            task_audience(task), "task.confirmed", f"Order confirmed: ECO-{task.number} · {task.title}", task=task,
+            exclude=actor,
+        )  # fmt: skip
+    else:
+        notify(task_audience(task), "task.status", f"{task.title}: {previous} -> {to_status}", task=task, exclude=actor)
     return task
 
 

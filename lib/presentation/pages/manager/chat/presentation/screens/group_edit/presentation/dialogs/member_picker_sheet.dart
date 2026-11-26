@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/helpers/dialog_helpers.dart';
 import 'package:eco_task/infrastructure/dto/models/user_ref.dart';
-import 'package:eco_task/presentation/public/widgets/btn.dart';
+import 'package:eco_task/presentation/public/button/primary_button.dart';
 import 'package:eco_task/presentation/public/widgets/empty_view.dart';
 import 'package:eco_task/presentation/public/widgets/role_pill.dart';
 import 'package:eco_task/presentation/public/widgets/select_mark.dart';
@@ -103,7 +103,7 @@ class _MemberPickerSheetState extends State<MemberPickerSheet> {
                   ),
           ),
           12.h.height,
-          Btn(
+          PrimaryButton(
             text: widget.action ?? TrWords.ch2Add.tr(),
             height: 52.h,
             onPressed: _picked.isEmpty

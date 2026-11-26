@@ -98,7 +98,8 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
       _subscription = _connection!.events.listen((e) => add(ConversationSocketEvent(e)));
       _markRead(history.messages);
     } catch (e) {
-      emit(state.copyWith(status: ScreenStatus.error, response: _failure(e)));
+      final failed = _failure(e);
+      emit(state.copyWith(status: ScreenStatus.error, failure: failed, response: isNoInternet(failed) ? failed : null));
     }
   }
 

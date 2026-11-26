@@ -6,8 +6,8 @@ sealed class MainEvent {
   const MainEvent();
 }
 
-/// The shell opened — refresh the unread badge.
+/// The home page opened — reload the signed-in account (the profile).
 final class MainStarted extends MainEvent {
-  /// Fires the badge refresh.
+  /// Fires the profile reload.
   const MainStarted();
 }

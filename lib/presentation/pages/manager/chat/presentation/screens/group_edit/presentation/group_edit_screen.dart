@@ -10,7 +10,7 @@ import 'package:eco_task/infrastructure/repository/chat_repository.dart';
 import 'package:eco_task/infrastructure/repository/session_repository.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/presentation/public/widgets/bottom_action_bar.dart';
-import 'package:eco_task/presentation/public/widgets/btn.dart';
+import 'package:eco_task/presentation/public/button/primary_button.dart';
 import 'package:eco_task/presentation/public/widgets/card_widget.dart';
 import 'package:eco_task/presentation/public/widgets/empty_view.dart';
 import 'package:eco_task/presentation/public/widgets/inner_bar.dart';
@@ -117,7 +117,7 @@ class _GroupEditViewState extends State<_GroupEditView> {
         return Scaffold(
           backgroundColor: theme.background,
           bottomNavigationBar: BottomActionBar(
-            child: Btn(
+            child: PrimaryButton(
               text: TrWords.cSave.tr(),
               height: 52.h,
               isLoading: state.busy,

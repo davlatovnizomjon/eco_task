@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:eco_task/constants/constants.dart';
+import 'package:eco_task/infrastructure/repository/session_repository.dart';
+import 'package:eco_task/presentation/public/dialogs/no_internet_dialog/no_internet_dialog.dart';
 import 'package:eco_task/presentation/public/dialogs/public_dialog.dart';
 import 'package:eco_task/presentation/public/widgets/dialog_icon.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
@@ -16,8 +19,8 @@ sealed class ScreenResponse {
   const ScreenResponse();
 }
 
-/// 401 — the token was rejected and has already been cleared; the user must
-/// sign in again.
+/// 401 — the token was rejected; the user must sign in again. The session is still in place: it is cleared when the
+/// user confirms (the error state's "Qayta kirish" button or the dialog's OK).
 final class UnAuthorizedResponse extends ScreenResponse {
   /// Builds the unauthorized outcome.
   const UnAuthorizedResponse();
@@ -31,8 +34,11 @@ final class ForbiddenResponse extends ScreenResponse {
 
 /// The device could not reach the server (timeout, no network, bad cert).
 final class ConnectionErrorResponse extends ScreenResponse {
+  /// True when the server was reached but did not answer in time (a timeout), false when there is no connection.
+  final bool timedOut;
+
   /// Builds the connection outcome.
-  const ConnectionErrorResponse();
+  const ConnectionErrorResponse({this.timedOut = false});
 }
 
 /// 5xx — the backend failed while handling a well-formed request.
@@ -93,6 +99,10 @@ final class MessageSuccessResponse extends ScreenResponse {
   const MessageSuccessResponse(this.message, {this.description});
 }
 
+/// True for "no connection" (not a timeout): such a failure is shown by the "Internet yo‘q" dialog, never by the error
+/// state, so a screen must also pass it to `showScreenResponse`.
+bool isNoInternet(ScreenResponse? response) => response is ConnectionErrorResponse && !response.timedOut;
+
 /// Plain text of [response], for UI that shows a failure inline — under a
 /// form field or inside a sheet, where a second dialog would cover what the
 /// user is reading.
@@ -112,31 +122,33 @@ String screenResponseText(ScreenResponse response) => switch (response) {
 ///
 /// [onTap] runs after the dialog closes. For an expired session it defaults
 /// to sending the user to sign-in, because the 401 already cleared the token.
-/// [onRetry], when given, adds a retry button to the connection-error dialog.
+/// [onRetry] is what the "Qayta urinish" button of the connection-error dialogs runs.
 void showScreenResponse(BuildContext context, ScreenResponse response, {VoidCallback? onTap, VoidCallback? onRetry}) {
   switch (response) {
     case UnAuthorizedResponse():
+      // The 401 left the session in place; ending it is the user's confirmation. [onTap] replaces the default.
+      final session = RepositoryProvider.of<SessionRepository>(context);
       showCenterDialog(
         PublicDialog(
           title: TrWords.msgTitleError.tr(),
           subTitle: TrWords.msgLoginRequired.tr(),
           activeBtnText: TrWords.cOk.tr(),
-          onActiveBtnPressed: onTap ?? () => context.go(Routes.signIn.path),
+          onActiveBtnPressed:
+              onTap ??
+              () async {
+                await session.clearSession(revokeRemotely: false);
+                if (context.mounted) context.go(Routes.signIn.path);
+              },
         ),
         context,
         isCancelable: false,
       );
+    case ConnectionErrorResponse() when !response.timedOut:
+      // No connection: the dedicated "Internet yo‘q" dialog, whose button retries.
+      NoInternetDialog.show(context, onRetry: onRetry ?? onTap);
     case ConnectionErrorResponse():
-      showCenterDialog(
-        PublicDialog(
-          title: TrWords.msgTitleError.tr(),
-          subTitle: TrWords.msgConnection.tr(),
-          unActiveBtnText: onRetry == null ? null : TrWords.cClose.tr(),
-          activeBtnText: onRetry == null ? TrWords.cOk.tr() : TrWords.cRetry.tr(),
-          onActiveBtnPressed: onRetry ?? onTap,
-        ),
-        context,
-      );
+      // A timeout opens no dialog: the screen that failed shows the "Javob kelmadi" error state with its retry button.
+      break;
     case MessageSuccessResponse():
       showCenterDialog(
         PublicDialog(
@@ -149,9 +161,11 @@ void showScreenResponse(BuildContext context, ScreenResponse response, {VoidCall
         ),
         context,
       );
+    case ServerErrorResponse():
+      // A server failure opens no dialog: the screen that failed shows the "Serverda xatolik" error state.
+      break;
     case ValidationErrorResponse():
     case ForbiddenResponse():
-    case ServerErrorResponse():
     case UnExpectedErrorResponse():
     case MessageErrorResponse():
       showCenterDialog(

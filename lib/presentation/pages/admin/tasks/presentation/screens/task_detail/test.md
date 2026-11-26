@@ -7,7 +7,7 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 ### `TasksRepository.getTask` — GET `tasks/{id}`
 
 - [ ] Success: `ECO-142` → 200 with the task with assignees, expenses, comments and log; the parsed model matches the payload.
-- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the session is cleared and the router returns to sign-in.
+- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the screen shows the “Sessiya tugadi” state (or the dialog) and the session stays until the user presses “Qayta kirish” (OK), which clears it and opens sign-in.
 - [ ] Unknown id → 404 → `MessageErrorResponse(statusCode: 404)` shown in the dialog.
 - [ ] Values: `ratio = totalDone / totalShare`; `isOverdue` only for open tasks past their deadline; the log is newest first.
 - [ ] Cached-first: reopening the screen shows the cached data immediately (no loading flicker), then the fresh data replaces it; a failed refresh keeps the cache and shows the error dialog.
@@ -15,7 +15,7 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 ### Actions — POST `tasks/{id}/comments`, `/progress`, `/approve`, `/return`, `/cancel`
 
 - [ ] Success: each action as the right role → 200 with the updated task; the parsed model matches the payload.
-- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the session is cleared and the router returns to sign-in.
+- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the screen shows the “Sessiya tugadi” state (or the dialog) and the session stays until the user presses “Qayta kirish” (OK), which clears it and opens sign-in.
 - [ ] Parameter error: an empty comment is rejected locally; `done` above the worker's share is clamped by the stepper → the backend `detail` text is shown verbatim in the shared dialog.
 - [ ] Values: progress moves a `fresh` task to `prog` and adds log lines; `cant=true` → `fail`; approve → `done`; return → `prog` (+2 days when extended); cancel → `canc`.
 - [ ] Values: approve/return create an inbox entry for every assignee; comments notify the other participants.

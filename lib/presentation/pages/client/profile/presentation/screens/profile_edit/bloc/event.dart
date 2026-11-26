@@ -6,26 +6,26 @@ sealed class ProfileEditEvent {
   const ProfileEditEvent();
 }
 
-/// The first name was edited.
-final class ProfileEditFirstChanged extends ProfileEditEvent {
-  /// New first name text.
+/// The name was edited.
+final class ProfileEditNameChanged extends ProfileEditEvent {
+  /// New name text.
   final String value;
 
   /// Stores [value].
-  const ProfileEditFirstChanged(this.value);
+  const ProfileEditNameChanged(this.value);
 }
 
-/// The last name was edited.
-final class ProfileEditLastChanged extends ProfileEditEvent {
-  /// New last name text.
+/// The phone number was edited.
+final class ProfileEditPhoneChanged extends ProfileEditEvent {
+  /// New phone text, as typed (grouped by the input formatter).
   final String value;
 
   /// Stores [value].
-  const ProfileEditLastChanged(this.value);
+  const ProfileEditPhoneChanged(this.value);
 }
 
-/// "Save" was pressed.
+/// "Saqlash" was pressed.
 final class ProfileEditSubmitted extends ProfileEditEvent {
-  /// Validates and saves the name.
+  /// Validates and saves the name and phone.
   const ProfileEditSubmitted();
 }

@@ -4,7 +4,7 @@ import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/domain/common/enums/status_tone.dart';
 
 import 'app_icon.dart';
-import 'btn.dart';
+import '../button/primary_button.dart';
 
 /// The shared "nothing here" / "it failed" panel. Used for empty lists and
 /// for a failed load with a retry button, so both read the same everywhere.
@@ -87,7 +87,7 @@ class EmptyView extends StatelessWidget {
             ],
             if (onRetry != null) ...[
               18.h.height,
-              Btn.unActive(
+              PrimaryButton.unActive(
                 text: TrWords.cRetry.tr(),
                 icon: AppIcons.refresh,
                 onPressed: onRetry,

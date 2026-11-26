@@ -27,6 +27,8 @@ class Priority(models.TextChoices):
 
 class Task(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    # Human-readable order code shown as `ECO-<number>`; assigned once, never reused.
+    number = models.PositiveIntegerField(unique=True, null=True, blank=True)
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
     creator = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="created_tasks")
@@ -43,15 +45,25 @@ class Task(models.Model):
     priority = models.CharField(max_length=8, choices=Priority.choices, default=Priority.MEDIUM)
     start_date = models.DateField(null=True, blank=True)
     due_date = models.DateField(null=True, blank=True)
+    due_time = models.TimeField(null=True, blank=True)  # the time slot a client picked for `due_date`
     completed_at = models.DateTimeField(null=True, blank=True)
     # Financial: what was agreed with the client. NOT revenue; payments live in apps.finance.
     agreed_value = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     currency = models.CharField(max_length=3, choices=Currency.choices, default=Currency.UZS)
     failure_reason = models.TextField(blank=True)
+    # Filled by the assigned worker when finishing: what the client paid, what it cost, and a short note.
+    # Profit is derived (`client_paid - expense_amount`), never stored.
+    client_paid = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    expense_amount = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    finish_note = models.TextField(blank=True)
+    # Currency of the two figures above; kept apart so it can never reinterpret `agreed_value`.
+    finish_currency = models.CharField(max_length=3, choices=Currency.choices, blank=True)
     # Who the work is for when there is no client account (typed in the task wizard), and where it happens.
     client_name = models.CharField(max_length=200, blank=True)
     client_is_org = models.BooleanField(default=False)
     address = models.CharField(max_length=300, blank=True)
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)  # optional map pin
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     remind_at = models.DateTimeField(null=True, blank=True)
     approved_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
@@ -77,6 +89,16 @@ class Task(models.Model):
                 name="task_due_after_start",
             ),
             models.CheckConstraint(condition=Q(status__in=[s.value for s in Status]), name="task_status_valid"),
+            models.CheckConstraint(
+                condition=Q(latitude__isnull=True, longitude__isnull=True)
+                | Q(latitude__isnull=False, longitude__isnull=False),
+                name="task_pin_both_or_none",
+            ),
+            models.CheckConstraint(
+                condition=(Q(client_paid__isnull=True) | Q(client_paid__gte=0))
+                & (Q(expense_amount__isnull=True) | Q(expense_amount__gte=0)),
+                name="task_finish_money_nonneg",
+            ),
             models.CheckConstraint(condition=Q(currency__in=[c.value for c in Currency]), name="task_currency_valid"),
             models.CheckConstraint(
                 condition=~Q(status="FAILED") | ~Q(failure_reason=""), name="task_failed_needs_reason"

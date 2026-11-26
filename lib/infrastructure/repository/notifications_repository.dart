@@ -38,13 +38,10 @@ class NotificationsRepository {
     ApiCache.invalidate();
   }
 
-  /// Re-reads only the unread counter (first page of the unread tab).
+  /// Re-reads only the unread counter: `GET notifications/unread-count/` → `{unread: n}` (no inbox rows are requested).
   Future<void> refreshUnread() async {
-    final response = await dioClient.get(
-      ApiLinks.notifications,
-      queryParameters: {'group': 'unread', 'page': 1, 'pageSize': 1},
-    );
-    unread.value = InboxPage.fromJson(response.data as Map<String, dynamic>).unread;
+    final response = await dioClient.get(ApiLinks.notificationsUnread);
+    unread.value = ((response.data as Map<String, dynamic>)['unread'] as num?)?.toInt() ?? 0;
   }
 
   /// Releases the notifier when the app root is torn down.

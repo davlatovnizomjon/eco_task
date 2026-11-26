@@ -132,14 +132,14 @@ class _TeamViewState extends State<_TeamView> {
                         },
                         onLoadMore: () => bloc.add(const TeamMoreRequested()),
                         isLoadingMore: state.isLoadingMore,
-                        placeholder: state.status.isError
-                            ? EmptyView(
-                                title: TrWords.cLoadFailed.tr(),
-                                message: TrWords.cLoadFailedDesc.tr(),
-                                icon: AppIcons.alert,
-                                onRetry: () => bloc.add(const TeamStarted()),
-                              )
-                            : _empty(),
+                        isError: state.status.isError,
+                        errorPlaceholder: EmptyView(
+                          title: TrWords.cLoadFailed.tr(),
+                          message: TrWords.cLoadFailedDesc.tr(),
+                          icon: AppIcons.alert,
+                          onRetry: () => bloc.add(const TeamStarted()),
+                        ),
+                        emptyPlaceholder: _empty(),
                         children: [
                           for (final (i, u) in people.indexed)
                             ListRow(

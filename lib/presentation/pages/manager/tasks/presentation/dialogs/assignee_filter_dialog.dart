@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/helpers/dialog_helpers.dart';
 import 'package:eco_task/presentation/public/widgets/app_loader.dart';
-import 'package:eco_task/presentation/public/widgets/btn.dart';
+import 'package:eco_task/presentation/public/button/primary_button.dart';
 import 'package:eco_task/presentation/public/widgets/empty_view.dart';
 import 'package:eco_task/presentation/public/widgets/role_pill.dart';
 import 'package:eco_task/presentation/public/widgets/search_field.dart';
@@ -126,12 +126,16 @@ class _AssigneeFilterDialogState extends State<AssigneeFilterDialog> {
             children: [
               Expanded(
                 flex: 10,
-                child: Btn.unActive(text: TrWords.cCancel.tr(), height: 52.h, onPressed: () => Navigator.pop(context)),
+                child: PrimaryButton.unActive(
+                  text: TrWords.cCancel.tr(),
+                  height: 52.h,
+                  onPressed: () => Navigator.pop(context),
+                ),
               ),
               10.w.width,
               Expanded(
                 flex: 16,
-                child: Btn(
+                child: PrimaryButton(
                   text: TrWords.fltSelect.tr(),
                   height: 52.h,
                   onPressed: () => Navigator.pop(context, _picked),

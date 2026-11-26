@@ -43,3 +43,7 @@ class TermsView(LegalDocumentView):
 
 class PrivacyView(LegalDocumentView):
     kind = DocumentKind.PRIVACY
+
+
+class AboutView(LegalDocumentView):
+    kind = DocumentKind.ABOUT

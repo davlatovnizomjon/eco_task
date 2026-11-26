@@ -5,7 +5,7 @@ import 'package:eco_task/helpers/dialog_helpers.dart';
 import 'package:eco_task/utils/formatters/date_formatter.dart';
 
 import '../widgets/app_icon.dart';
-import '../widgets/btn.dart';
+import '../button/primary_button.dart';
 import '../widgets/card_widget.dart';
 
 /// Bottom sheet that picks a date range on a month grid: the first tap sets the start, the second the end (taps
@@ -140,12 +140,16 @@ class _DateRangeDialogState extends State<DateRangeDialog> {
           children: [
             Expanded(
               flex: 10,
-              child: Btn.unActive(text: TrWords.cCancel.tr(), height: 52.h, onPressed: () => Navigator.pop(context)),
+              child: PrimaryButton.unActive(
+                text: TrWords.cCancel.tr(),
+                height: 52.h,
+                onPressed: () => Navigator.pop(context),
+              ),
             ),
             10.w.width,
             Expanded(
               flex: 16,
-              child: Btn(
+              child: PrimaryButton(
                 text: TrWords.fltSelect.tr(),
                 height: 52.h,
                 onPressed: _from == null

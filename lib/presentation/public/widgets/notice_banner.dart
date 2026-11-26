@@ -20,6 +20,9 @@ class NoticeBanner extends StatelessWidget {
   /// Optional widget under the text (e.g. a link button).
   final Widget? action;
 
+  /// Optional bold headline above [text].
+  final String? title;
+
   /// Builds the banner.
   const NoticeBanner({
     super.key,
@@ -27,6 +30,7 @@ class NoticeBanner extends StatelessWidget {
     this.tone = StatusTone.warn,
     this.icon = AppIcons.info,
     this.action,
+    this.title,
   });
 
   @override
@@ -43,6 +47,13 @@ class NoticeBanner extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (title != null) ...[
+                  Text(
+                    title!,
+                    style: theme.textStyle.copyWith(fontSize: 15.sp, height: 20 / 15, fontWeight: FontWeight.w700),
+                  ),
+                  2.h.height,
+                ],
                 Text(
                   text,
                   maxLines: 4,

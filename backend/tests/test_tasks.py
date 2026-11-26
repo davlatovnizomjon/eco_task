@@ -110,9 +110,12 @@ def test_foreign_user_cannot_modify_via_id_guess(owner, worker, worker2):
     assert api_as(worker2).post(f"{URL}{t}/comments/", {"body": "hi"}, format="json").status_code == 404
 
 
-def test_money_hidden_from_workers_and_assistants_visible_to_client(owner, assistant, worker, client_user):
+def test_money_visible_to_task_workers_and_client_hidden_from_assistants_and_strangers(
+    owner, assistant, worker, worker2, client_user
+):
     t = make_task(owner, [worker.pk], client=client_user.pk, agreed_value="900.00")
-    assert "agreed_value" not in api_as(worker).get(f"{URL}{t}/").data
+    assert api_as(worker).get(f"{URL}{t}/").data["agreed_value"] == "900.00"
+    assert api_as(worker2).get(f"{URL}{t}/").status_code == 404  # not on the task: cannot even open it
     assert "agreed_value" not in api_as(assistant).get(f"{URL}{t}/").data
     assert api_as(client_user).get(f"{URL}{t}/").data["agreed_value"] == "900.00"
     assert api_as(owner).get(f"{URL}{t}/").data["agreed_value"] == "900.00"
@@ -213,7 +216,8 @@ def test_unassigned_worker_cannot_progress_and_client_cannot_start(owner, worker
 
 def test_client_cancels_own_open_task_only(owner, client_user, worker):
     t = create(client_user).data["id"]
-    assert move(client_user, t, "CANCELED").status_code == 200
+    assert move(client_user, t, "CANCELED").status_code == 400  # a client must say why
+    assert move(client_user, t, "CANCELED", reason="Changed my mind").status_code == 200
     t2 = make_task(owner, [worker.pk], client=client_user.pk)
     move(worker, t2, "IN_PROGRESS")
     assert move(client_user, t2, "CANCELED").status_code == 403
@@ -293,10 +297,40 @@ def test_staff_can_edit_the_new_fields_but_workers_cannot(owner, worker):
     assert api_as(worker).patch(f"{URL}{task_id}/", {"address": "x"}, format="json").status_code == 403
 
 
-def test_currency_is_hidden_with_the_price_from_workers(owner, worker):
+def test_task_worker_sees_the_price_and_currency(owner, assistant, worker):
     task_id = make_task(owner, [worker.pk], agreed_value="500", currency="USD")
     data = api_as(worker).get(f"{URL}{task_id}/").data
-    assert "agreed_value" not in data and "currency" not in data
+    assert data["agreed_value"] == "500.00" and data["currency"] == "USD"
+    assert "agreed_value" not in api_as(assistant).get(f"{URL}{task_id}/").data
+
+
+def test_worker_submits_the_finish_figures_and_profit_is_derived(owner, worker):
+    task_id = make_task(owner, [worker.pk], agreed_value="300", currency="USD")
+    assert move(worker, task_id, "IN_PROGRESS").status_code == 200
+    figures = {"client_paid": "200", "expense_amount": "100", "finish_note": "2 ta ko'chat", "finish_currency": "UZS"}
+    r = move(worker, task_id, "REVIEW", **figures)
+    assert r.status_code == 200, r.data
+    assert r.data["client_paid"] == "200.00" and r.data["expense_amount"] == "100.00"
+    assert r.data["profit"] == "100.00" and r.data["finish_note"] == "2 ta ko'chat"
+    # The currency of the figures never rewrites the agreed price.
+    assert r.data["finish_currency"] == "UZS"
+    assert r.data["currency"] == "USD" and r.data["agreed_value"] == "300.00"
+    # Approving keeps what the worker entered.
+    approved = move(owner, task_id, "COMPLETED")
+    assert approved.status_code == 200 and approved.data["profit"] == "100.00"
+
+
+def test_finish_figures_are_rejected_on_other_moves_and_negative_values(owner, worker):
+    task_id = make_task(owner, [worker.pk])
+    assert move(worker, task_id, "IN_PROGRESS", client_paid="5").status_code == 400
+    assert move(worker, task_id, "IN_PROGRESS").status_code == 200
+    assert move(worker, task_id, "REVIEW", client_paid="-1").status_code == 400
+    assert not Task.objects.filter(pk=task_id).exclude(client_paid=None).exists()
+
+
+def test_profit_is_empty_until_the_client_payment_is_known(owner, worker):
+    task_id = make_task(owner, [worker.pk], agreed_value="10")
+    assert api_as(worker).get(f"{URL}{task_id}/").data["profit"] is None
 
 
 def test_owner_and_assistant_delete_any_task_and_it_is_audited(owner, assistant, worker):

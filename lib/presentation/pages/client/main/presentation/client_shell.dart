@@ -1,72 +1,106 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:eco_task/constants/constants.dart';
-import 'package:eco_task/infrastructure/repository/chat_repository.dart';
+import 'package:eco_task/helpers/response_helper.dart';
+import 'package:eco_task/infrastructure/dto/models/app_user.dart';
 import 'package:eco_task/infrastructure/repository/notifications_repository.dart';
-import 'package:eco_task/presentation/pages/client/chat/chat.dart';
-import 'package:eco_task/presentation/pages/client/notifications/notifications.dart';
+import 'package:eco_task/infrastructure/repository/session_repository.dart';
 import 'package:eco_task/presentation/pages/client/profile/profile.dart';
-import 'package:eco_task/presentation/pages/client/tasks/tasks.dart';
-import 'package:eco_task/presentation/public/widgets/floating_tab_bar.dart';
-import 'package:eco_task/presentation/public/widgets/incoming_call_listener.dart';
-import 'package:eco_task/presentation/routes/entity/routes.dart';
-import 'package:eco_task/presentation/routes/home_tab.dart';
+import 'package:eco_task/presentation/pages/client/main/presentation/screens/main_orders/main_orders.dart';
+import 'package:eco_task/presentation/public/dialogs/dispatcher_sheet/dispatcher_sheet.dart';
 
 import '../bloc/bloc.dart';
+import 'widgets/client_drawer.dart';
+import 'widgets/main_header.dart';
 
-/// Provides [MainBloc] (unread badge refresh). Signed-in UI of the client role: orders, notifications, chat and profile
-/// kept alive under a floating bottom tab bar; the "Buyurtma" slot opens the new-order wizard instead of a section.
+/// Signed-in UI of the client: one home page (header and the active orders with the "Buyurtma berish" button) with a left
+/// menu. Provides [MainBloc] (unread badge, account refresh) and [ProfileBloc] (dispatcher contacts, sign-out).
 class ClientShell extends StatelessWidget {
   /// Builds the client shell.
   const ClientShell({super.key});
 
-  /// Index of the "new order" slot of the tab bar (it has no section of its own).
-  static const _createSlot = 3;
+  @override
+  Widget build(BuildContext context) {
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (ctx) => MainBloc(
+            repository: RepositoryProvider.of<NotificationsRepository>(ctx),
+            session: RepositoryProvider.of<SessionRepository>(ctx),
+          )..add(const MainStarted()),
+        ),
+        BlocProvider(create: (ctx) => ProfileBloc(session: RepositoryProvider.of<SessionRepository>(ctx))),
+      ],
+      child: const _MainView(),
+    );
+  }
+}
+
+/// The home page: reads the account reactively, so a changed name or phone shows in the header and the menu at once.
+class _MainView extends StatefulWidget {
+  /// Builds the view.
+  const _MainView();
+
+  @override
+  State<_MainView> createState() => _MainViewState();
+}
+
+/// Owns the reload counter that restarts the whole home page once the connection is back.
+class _MainViewState extends State<_MainView> {
+  /// Bumped to rebuild the order list from scratch (a new bloc, a new request).
+  int _generation = 0;
+
+  /// Reloads the whole home page: the unread counter and — through a new key — the order list. Called when the
+  /// "Internet yo‘q" dialog confirms that the server is reachable again.
+  void _reload() {
+    context.read<MainBloc>().add(const MainStarted());
+    setState(() => _generation++);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final chatUnread = RepositoryProvider.of<ChatRepository>(context).unread;
-    final inboxUnread = RepositoryProvider.of<NotificationsRepository>(context).unread;
-    return IncomingCallListener(
-      child: BlocProvider(
-        create: (ctx) =>
-            MainBloc(repository: RepositoryProvider.of<NotificationsRepository>(ctx))..add(const MainStarted()),
-        child: ValueListenableBuilder<int>(
-          valueListenable: homeTab,
-          builder: (context, selected, _) {
-            const sections = <Widget>[
-              TasksScreen(),
-              NotificationsScreen(tab: true),
-              ChatsScreen(),
-              SizedBox.shrink(),
-              ClientProfileScreen(),
-            ];
-            final index = selected == _createSlot ? 0 : selected.clamp(0, sections.length - 1);
-            return Scaffold(
-              backgroundColor: theme.background,
-              body: Stack(
-                children: [
-                  Positioned.fill(
-                    child: IndexedStack(index: index, children: sections),
-                  ),
-                  FloatingTabBar(
-                    selected: index,
-                    onSelected: (i) => i == _createSlot ? context.push(Routes.taskNew.path) : homeTab.value = i,
-                    items: [
-                      TabBarItem(icon: AppIcons.tasks, label: TrWords.clOrders.tr()),
-                      TabBarItem(icon: AppIcons.bell, label: TrWords.clTabNotifs.tr(), badge: inboxUnread),
-                      TabBarItem(icon: AppIcons.msg, label: TrWords.navChat.tr(), badge: chatUnread),
-                      TabBarItem(icon: AppIcons.plus, label: TrWords.clTabCreate.tr(), cta: true),
-                      TabBarItem(icon: AppIcons.user, label: TrWords.navProfile.tr()),
-                    ],
-                  ),
-                ],
-              ),
-            );
+    final session = RepositoryProvider.of<SessionRepository>(context);
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<MainBloc, MainState>(
+          listenWhen: (prev, cur) => cur.response != null,
+          // The home page opens a dialog only for "no internet"; any other failure of this background request is silent.
+          listener: (context, state) {
+            if (isNoInternet(state.response)) showScreenResponse(context, state.response!, onRetry: _reload);
           },
         ),
+        BlocListener<ProfileBloc, ProfileState>(
+          listenWhen: (prev, cur) => cur.response != null,
+          listener: (context, state) => showScreenResponse(context, state.response!),
+        ),
+      ],
+      child: ValueListenableBuilder(
+        valueListenable: session.user,
+        builder: (context, auth, _) {
+          // The session is cleared (sign-out, "Qayta kirish") a moment before the router leaves this page: keep the page background (not black) until then.
+          if (auth == null) return ColoredBox(color: theme.background);
+          final AppUser me = auth.user;
+          return Scaffold(
+            backgroundColor: theme.background,
+            drawer: const ClientDrawer(),
+            body: Column(
+              children: [
+                Builder(
+                  builder: (context) => MainHeader(
+                    me: me,
+                    onMenu: () => Scaffold.of(context).openDrawer(),
+                    onDispatcher: () => DispatcherSheet.show(context),
+                  ),
+                ),
+                // A new key per reload builds a fresh order list (a new bloc, a new request).
+                Expanded(
+                  child: MainOrdersScreen(key: ValueKey(_generation), onRetry: _reload),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

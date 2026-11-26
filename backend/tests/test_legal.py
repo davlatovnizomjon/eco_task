@@ -61,3 +61,20 @@ def test_every_app_language_has_both_documents_published_by_the_migrations():
     r = APIClient().get(TERMS_URL, HTTP_ACCEPT_LANGUAGE="ru")
     assert r.data["title"] == "Условия использования"
     assert r.data["message"].startswith("1. ")
+
+
+@pytest.mark.parametrize(
+    "path, title",
+    [("/legal/terms/", "Foydalanish shartlari"), ("/legal/privacy/", "Maxfiylik siyosati")],
+)
+def test_web_pages_are_public_html_with_the_uzbek_title(path, title):
+    r = APIClient().get(path)
+    assert r.status_code == 200
+    assert r["Content-Type"].startswith("text/html")
+    assert f"<h1>{title}</h1>" in r.content.decode()
+
+
+def test_web_pages_link_to_each_other():
+    html = APIClient().get("/legal/terms/").content.decode()
+    assert 'href="/legal/privacy/"' in html and 'aria-current="page"' in html
+

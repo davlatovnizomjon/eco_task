@@ -12,7 +12,7 @@ import 'package:eco_task/infrastructure/repository/team_repository.dart';
 import 'package:eco_task/presentation/public/dialogs/public_dialog.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/presentation/public/widgets/bottom_action_bar.dart';
-import 'package:eco_task/presentation/public/widgets/btn.dart';
+import 'package:eco_task/presentation/public/button/primary_button.dart';
 import 'package:eco_task/presentation/public/widgets/dialog_icon.dart';
 import 'package:eco_task/presentation/public/widgets/inner_bar.dart';
 import 'package:eco_task/presentation/public/widgets/smart_loading.dart';
@@ -71,7 +71,7 @@ class _TaskFormView extends StatelessWidget {
           12.h.height,
           Builder(
             builder: (context) =>
-                Btn(text: TrWords.fltSelect.tr(), height: 52.h, onPressed: () => Navigator.pop(context)),
+                PrimaryButton(text: TrWords.fltSelect.tr(), height: 52.h, onPressed: () => Navigator.pop(context)),
           ),
         ],
       ),
@@ -110,7 +110,7 @@ class _TaskFormView extends StatelessWidget {
         return Scaffold(
           backgroundColor: theme.background,
           bottomNavigationBar: BottomActionBar(
-            child: Btn(
+            child: PrimaryButton(
               text: TrWords.formSave.tr(),
               height: 52.h,
               isLoading: state.status.isLoading && state.title.isNotEmpty,

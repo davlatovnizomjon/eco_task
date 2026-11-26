@@ -12,6 +12,9 @@ class ConversationState extends Equatable {
   /// One-shot feedback for the listener to present; reset by the next emit.
   final ScreenResponse? response;
 
+  /// Why the last load failed (kept until the next failure); the error state describes it. Null before any failure.
+  final ScreenResponse? failure;
+
   /// The conversation (header data); null until loaded.
   final ConversationModel? conversation;
 
@@ -46,6 +49,7 @@ class ConversationState extends Equatable {
   const ConversationState({
     this.status = ScreenStatus.initial,
     this.response,
+    this.failure,
     this.conversation,
     this.messages = const [],
     this.hasMore = false,
@@ -63,6 +67,7 @@ class ConversationState extends Equatable {
   ConversationState copyWith({
     ScreenStatus? status,
     Object? response = _absent,
+    ScreenResponse? failure,
     ConversationModel? conversation,
     List<ChatMessage>? messages,
     bool? hasMore,
@@ -76,6 +81,7 @@ class ConversationState extends Equatable {
   }) => ConversationState(
     status: status ?? this.status,
     response: identical(response, _absent) ? null : response as ScreenResponse?,
+    failure: failure ?? this.failure,
     conversation: conversation ?? this.conversation,
     messages: messages ?? this.messages,
     hasMore: hasMore ?? this.hasMore,
@@ -92,6 +98,7 @@ class ConversationState extends Equatable {
   List<Object?> get props => [
     status,
     response,
+    failure,
     conversation,
     messages,
     hasMore,

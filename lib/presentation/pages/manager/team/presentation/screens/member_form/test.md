@@ -7,7 +7,7 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 ### `TeamRepository.addUser` — POST `users`
 
 - [ ] Success: a staff and a client payload with a generated temporary password → 200 with the created `AppUser`; the parsed model matches the payload.
-- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the session is cleared and the router returns to sign-in.
+- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the screen shows the “Sessiya tugadi” state (or the dialog) and the session stays until the user presses “Qayta kirish” (OK), which clears it and opens sign-in.
 - [ ] Taken login → 409 `detail` “login is taken” shown in the dialog.
 - [ ] Parameter error: empty name or login, or a phone that is not `+998` with 9 digits, is rejected locally → the backend `detail` text is shown verbatim in the shared dialog.
 - [ ] Values: the new account can sign in with `login` and the shown temporary password and lands on the matching home.

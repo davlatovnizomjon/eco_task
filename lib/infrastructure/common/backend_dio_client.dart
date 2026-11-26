@@ -53,7 +53,9 @@ class BackendDioClient extends DioClient {
           _ => await _login(body),
         };
       case 'account':
-        result = seg.length == 1 ? await _updateAccount(body) : await _changePassword(body);
+        result = seg.length > 1
+            ? await _changePassword(body)
+            : (method == 'GET' ? BackendMapper.user(await _raw('auth/me/')) : await _updateAccount(body));
       case 'tasks':
         result = await _tasks(method, seg, body, query);
       case 'users':
@@ -114,11 +116,23 @@ class BackendDioClient extends DioClient {
   /// `PATCH account` → backend `PATCH users/{me}/` with `full_name` and `username`.
   Future<Object?> _updateAccount(Map<String, dynamic> body) async {
     final me = session.user.value!.user.id;
-    final data = await _raw(
-      'users/$me/',
-      method: 'PATCH',
-      data: {if (body['name'] != null) 'full_name': body['name'], if (body['login'] != null) 'username': body['login']},
-    );
+    // Name, phone and photo are the caller's own business (`auth/me/`, open to every role); the login is an account
+    // change only staff may make through `users/{me}/`.
+    var data = const <String, dynamic>{};
+    if (body['name'] != null || body['phone'] != null || body['avatarUrl'] != null) {
+      data = await _raw(
+        'auth/me/',
+        method: 'PATCH',
+        data: {
+          if (body['name'] != null) 'full_name': body['name'],
+          if (body['phone'] != null) 'phone': body['phone'],
+          if (body['avatarUrl'] != null) 'avatar_url': body['avatarUrl'],
+        },
+      ) as Map<String, dynamic>;
+    }
+    if (body['login'] != null) {
+      data = await _raw('users/$me/', method: 'PATCH', data: {'username': body['login']}) as Map<String, dynamic>;
+    }
     return BackendMapper.user(data);
   }
 
@@ -153,7 +167,7 @@ class BackendDioClient extends DioClient {
     if (seg.length > 3 || seg[2] == 'expenses' || seg[2] == 'pay') throw _unsupported();
     switch (seg[2]) {
       case 'cancel':
-        await _move(id, 'CANCELED');
+        await _move(id, 'CANCELED', reason: '${body['reason'] ?? ''}');
       case 'fail':
         await _move(id, 'FAILED', reason: '${body['reason'] ?? ''}');
       case 'progress':
@@ -262,6 +276,9 @@ class BackendDioClient extends DioClient {
       // A client may only fill the fields of an order (never priority or client details).
       if (!isClient) 'priority': '${draft['priority']}'.toUpperCase(),
       'due_date': BackendMapper.date(DateTime.parse('${draft['due']}')),
+      'due_time': draft['hasTime'] == true ? BackendMapper.time(DateTime.parse('${draft['due']}')) : null,
+      'latitude': draft['latitude'] == null ? null : (draft['latitude'] as num).toStringAsFixed(6),
+      'longitude': draft['longitude'] == null ? null : (draft['longitude'] as num).toStringAsFixed(6),
       // The owner prices a task and a client gives the budget of their own order; sending the field as an assistant
       // would be a 403.
       if (reward > 0 && (session.role == UserRole.owner || isClient)) ...{
@@ -395,6 +412,9 @@ class BackendDioClient extends DioClient {
     if (seg.length > 1 && seg[1] == 'devices') {
       await _raw('notifications/devices/', method: method, data: body);
       return const <String, dynamic>{};
+    }
+    if (seg.length > 1 && seg[1] == 'unread-count') {
+      return _raw('notifications/unread-count/');
     }
     if (method == 'POST') {
       final id = int.tryParse('${body['id']}');

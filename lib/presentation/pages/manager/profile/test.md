@@ -4,7 +4,7 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 
 ## 1. API Test
 
-### `SupportRepository.getContact` — GET `support/`
+### Dispatcher sheet — GET `support/` (shared `public/dialogs/dispatcher_sheet`, its own bloc; sent each time the sheet opens)
 
 - [ ] Success: 200 → `phone` and `telegram` are parsed into `SupportContact`; the help sheet shows them.
 - [ ] Not configured: 404 → `SupportContact.none`; the sheet shows “Dispetcher kontaktlari hali kiritilmagan.” and no rows.

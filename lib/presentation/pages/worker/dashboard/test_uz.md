@@ -8,7 +8,7 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 
 - [ ] Muvaffaqiyat: xodim sifatidagi so‘rov → 200, hisoblagichlar, `dueToday` va `team` bilan; tahlil qilingan model javobga mos keladi.
 - [ ] Qiymatlar: `pendingNew` + `pendingClient` hali boshlanmagan vazifalar soniga teng va ularni mijoz yaratgan-yaratmaganiga qarab ajratadi.
-- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; sessiya tozalanadi va router kirish ekraniga qaytaradi.
+- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; ekranda “Sessiya tugadi” holati (yoki oyna) ko‘rinadi, sessiya foydalanuvchi “Qayta kirish” (OK) ni bosmaguncha qoladi; bosilganda tozalanadi va kirish ochiladi.
 - [ ] Qiymatlar: `dueToday` muddat bo‘yicha saralangan va faqat bugun yoki undan oldin muddati tugaydigan ochiq vazifalarni o‘z ichiga oladi.
 - [ ] Shu yuklanishning qo‘shimcha chaqiruvlari: `GET reports?period=week` (haftalik karta), `GET tasks?who=<me>&status=new,prog` (mening vazifalarim to‘plami), xodimlar va mijozlar uchun `GET users` (sonlar, `total`); bitta chaqiruv muvaffaqiyatsiz bo‘lsa kesh saqlanadi va xato dialogi ko‘rsatiladi.
 - [ ] Keshdan oldin: ekranni qayta ochganda kesh xulosasi darhol ko‘rinadi (yuklanish miltillashisiz), keyin yangi ma’lumot almashtiradi.

@@ -17,7 +17,7 @@ Screens
  │   ├─ ManagerShell (manager/main): the same floating bottom tab bar and five sections as the admin (its own copy of every
  │   │   feature); every other screen is pushed
  │   ├─ WorkerShell (worker/main): the same floating bottom tab bar as the admin — dashboard/ (Asosiy), tasks/ (Vazifa), chat/, reports/ (Statistika), profile/
- │   └─ ClientShell (client/main): floating bottom tab bar — tasks/ (Buyurtmalar), notifications/ (Xabarlar), chat/, the "Buyurtma" slot (opens '/tasks/new', no section) and profile/
+ │   └─ ClientShell (client/main): ONE home page, no tab bar — header (avatar, greeting, dispatcher sheet, menu), the active orders (main/…/main_orders) and the "Buyurtma berish" button; the left menu opens Profil, Arxiv, Bildirishnomalar, Maxfiylik siyosati (web page) and Biz haqimizda, and signs out
  Screens served per role (same paths, each role's own implementation):
  ├─ Admin: '/reports/:kind' (StatsScreen, reports/…/stats) '/my-tasks/:id' (MyTaskScreen, dashboard/…/my_task) '/my-tasks/:id/notes' (TaskNotesScreen) '/chat/new' '/chat/group' '/chat/:id' '/chat/:id/info' (ChatInfoScreen) '/chat/:id/edit' (GroupEditScreen) '/call/:id' (CallScreen; `new?conversation=&kind=` starts one, an id shows a ringing/live call) '/tasks/:id/chat' '/today' '/rating' '/clients' '/profile/edit'
  │   '/profile/login' '/tasks/new' '/tasks/:id' '/tasks/:id/edit'
@@ -26,8 +26,8 @@ Screens
  │   '/profile/login' '/tasks/new' '/tasks/:id' '/tasks/:id/edit'
  │   '/team' (all / staff tabs) '/team/new' (staff role only) '/team/:id' '/team/:id/tasks' '/notifications' — the theme is a bottom sheet of the profile tab
  ├─ Worker: the admin's own-task/chat/call/notification screens only — '/tasks/:id' and '/my-tasks/:id' (both MyTaskScreen) '/my-tasks/:id/notes' '/today' '/chat/new' '/chat/group' '/chat/:id' '/chat/:id/info' '/chat/:id/edit' '/call/:id' '/tasks/:id/chat' '/profile/edit' '/profile/login' '/notifications'; the fourth tab is "Statistika" (StatsScreen, kind `mine`)
- └─ Client: '/chat/:id' '/chat/:id/info' '/call/:id' '/tasks/new' (3-step order wizard) '/tasks/:id' (order details) '/tasks/:id/edit' '/profile/edit' '/profile/login' '/notifications' (also the second tab)
+ └─ Client: '/tasks/new' (one-page order form) '/tasks/:id' (order details) '/tasks/:id/edit' (new orders only) '/tasks/:id/chat' (order chat) '/archive' (ArchiveScreen, archive/) '/notifications' '/profile/edit' '/about'
 
 Sheets and dialogs are not routes: `TasksFilterDialog`, `AssigneeFilterDialog`, `TaskAssigneesDialog`, `DueDateDialog`, `RoleFilterSheet`,
-`ThemeSheet`, `TaskFailSheet`, `MapsSheet`, `MessageActionsSheet`, `MemberPickerSheet`, `SupportSheet` (admin and manager, feature-local); `TaskProgressDialog`, `TaskCommentDialog` (worker, feature-local);
-`RejectDialog`, `PublicDialog`, `ConfirmDialog`, `ActionMenu`, `PhotoViewer`, `DocumentViewer`, `DateRangeDialog` (`public/dialogs/`).
+`ThemeSheet`, `TaskFailSheet`, `AddressSheet`, `ResponsibleSheet`, `CancelSheet`, `NotificationSheet` (client, feature-local), `MapsSheet`, `MessageActionsSheet`, `MemberPickerSheet` (admin and manager, feature-local); `TaskProgressDialog`, `TaskCommentDialog` (worker, feature-local);
+`DispatcherSheet` (own bloc; used by all four roles and the maintenance screen), `RejectDialog`, `PublicDialog`, `ConfirmDialog`, `ActionMenu`, `PhotoViewer`, `DocumentViewer`, `DateRangeDialog` (`public/dialogs/`).

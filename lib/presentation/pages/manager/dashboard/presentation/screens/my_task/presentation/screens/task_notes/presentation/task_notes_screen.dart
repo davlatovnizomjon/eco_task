@@ -94,7 +94,7 @@ class _TaskNotesViewState extends State<_TaskNotesView> {
                           bloc.add(const TaskNotesStarted());
                           await bloc.stream.firstWhere((s) => !s.refreshing);
                         },
-                        placeholder: EmptyView(title: TrWords.mtNoNotes.tr(), icon: AppIcons.edit),
+                        emptyPlaceholder: EmptyView(title: TrWords.mtNoNotes.tr(), icon: AppIcons.edit),
                         children: [
                           for (final (i, note) in state.notes.indexed)
                             Dismissible(

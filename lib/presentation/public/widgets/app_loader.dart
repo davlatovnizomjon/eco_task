@@ -24,10 +24,14 @@ class AppLoader extends StatelessWidget {
     if (Platform.isIOS) {
       return CupertinoActivityIndicator(radius: size / 2, color: color);
     }
+
     return SizedBox(
       width: size,
       height: size,
-      child: CircularProgressIndicator(strokeWidth: 2.5, valueColor: AlwaysStoppedAnimation<Color>(color ?? theme.primary)),
+      child: CircularProgressIndicator(
+        strokeWidth: 2.5,
+        valueColor: AlwaysStoppedAnimation<Color>(color ?? theme.primary),
+      ),
     );
   }
 }

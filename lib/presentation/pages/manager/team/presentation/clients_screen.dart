@@ -17,7 +17,7 @@ import 'package:eco_task/presentation/public/widgets/refresh_list.dart';
 import 'package:eco_task/presentation/public/widgets/search_field.dart';
 import 'package:eco_task/presentation/public/widgets/underline_tabs.dart';
 import 'package:eco_task/presentation/public/widgets/smart_loading.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
 import 'package:eco_task/utils/formatters/phone_formatter.dart';
 

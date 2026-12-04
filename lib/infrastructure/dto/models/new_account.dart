@@ -29,6 +29,9 @@ class NewAccount {
   /// Free note about the client.
   final String note;
 
+  /// What a staff member does; empty for clients.
+  final String specialty;
+
   /// Builds the payload from its parts.
   const NewAccount({
     required this.login,
@@ -40,6 +43,7 @@ class NewAccount {
     this.isOrg = false,
     this.contactPerson = '',
     this.note = '',
+    this.specialty = '',
   });
 
   /// Request body of `POST users`.
@@ -52,6 +56,7 @@ class NewAccount {
     'isOrg': isOrg,
     'contactPerson': contactPerson,
     'note': note,
+    'specialty': specialty,
     'password': password,
   };
 }

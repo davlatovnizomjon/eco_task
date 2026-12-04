@@ -14,14 +14,14 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 
 ## 2. Mobile/Web Integration Test
 
-- [ ] The tab lists six cards (Moliya, Vazifalar statistikasi, Mening statistikam, Mijozlar, Xodimlar, Menejerlar); each opens its statistics screen (`/reports/:kind`) and back returns to the tab.
-- [ ] Run on a real or emulated device with `AppConfig.useMockData = true` and again against the live API.
+- [ ] The tab is the report page (boards 4.1–4.5): the income card, the task split and the monthly chart; its numbers have their own plan in `overview/test.md`, the download sheet in `presentation/dialogs/export_sheet/test.md`. The “Bajarilmagan vazifalar narxi” row opens the tasks tab.
+- [ ] The old six statistics cards are no longer reachable from the tab (their screens stay in `presentation/screens/stats`).
 
 ## 3. UI Test
 
-- [ ] Board 4.1: large “Hisobot” title and six equal-height full-width cards with a 48 px tile, title, hint and a chevron; the last card clears the floating tab bar.
-- [ ] No overflow at 320 px and 768 px; light and dark themes; uz, uz-Cyrl and ru without missing keys.
+- [ ] Board 4.1: the large “Hisobot” title with a download action, a gradient income card (amount, currency chip, profit and expense cards), the “Vazifalar” card and the chart filling the rest above the floating tab bar. Board 4.2: the so‘m view shows amounts like `612,4 mln`.
+- [ ] No overflow at 320 px; light and dark themes; uz, ru and en without missing keys.
 
 ## 4. Logical/Business Test
 
-- [ ] Every card's title and hint come from `StatsKind`; the cards open the matching kind.
+- [ ] The rating screen still loads its numbers through this feature's `ReportsBloc`.

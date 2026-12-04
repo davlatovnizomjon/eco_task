@@ -18,22 +18,16 @@ final class TaskDetailRefreshed extends TaskDetailEvent {
   const TaskDetailRefreshed();
 }
 
-/// The boss approved the submitted result.
+/// The boss confirmed a client's new order.
 final class TaskDetailApproved extends TaskDetailEvent {
-  /// Approves the task; the screen closes afterwards.
+  /// Confirms the order; the screen closes afterwards.
   const TaskDetailApproved();
 }
 
-/// The boss returned the task for rework.
-final class TaskDetailReturned extends TaskDetailEvent {
-  /// Why the task is returned.
-  final String reason;
-
-  /// True to push the deadline back by two days.
-  final bool extend;
-
-  /// Carries the rework request.
-  const TaskDetailReturned({required this.reason, required this.extend});
+/// The boss declined a client's new order.
+final class TaskDetailRejected extends TaskDetailEvent {
+  /// Cancels the order; the screen closes afterwards.
+  const TaskDetailRejected();
 }
 
 /// The delete confirmation was accepted.

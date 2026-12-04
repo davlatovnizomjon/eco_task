@@ -13,7 +13,7 @@ import 'package:eco_task/domain/common/enums/user_role.dart';
 import 'package:eco_task/infrastructure/dto/models/app_user.dart';
 import 'package:eco_task/presentation/public/dialogs/action_menu.dart';
 import 'package:eco_task/presentation/public/dialogs/confirm_dialog.dart';
-import 'package:eco_task/presentation/public/toast/toast_helpers.dart';
+import 'package:eco_task/presentation/public/toast/toast.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/presentation/public/widgets/card_widget.dart';
 import 'package:eco_task/presentation/public/widgets/empty_view.dart';
@@ -24,7 +24,7 @@ import 'package:eco_task/presentation/public/widgets/role_pill.dart';
 import 'package:eco_task/presentation/public/widgets/section_head.dart';
 import 'package:eco_task/presentation/public/widgets/smart_loading.dart';
 import 'package:eco_task/presentation/public/widgets/tone_circle.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
 import 'package:eco_task/utils/formatters/date_formatter.dart';
 import 'package:eco_task/utils/formatters/phone_formatter.dart';
@@ -100,12 +100,10 @@ class _EmployeeView extends StatelessWidget {
       listener: (context, state) {
         if (state.response != null) showScreenResponse(context, state.response!);
         if (state.removed != null) {
-          showTopToast(
+          showToast(
             context,
-            icon: AppIcons.check,
-            tone: StatusTone.primary,
-            title: (state.removed! ? TrWords.teamDeleted : TrWords.teamDeactivated).tr(),
-            message: '',
+            (state.removed! ? TrWords.teamDeleted : TrWords.teamDeactivated).tr(),
+            kind: ToastKind.success,
           );
           context.pop();
         }

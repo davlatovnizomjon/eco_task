@@ -213,7 +213,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
   Future<void> _onSocket(ConversationSocketEvent event, Emitter<ConversationState> emit) async {
     switch (event.event) {
       case ChatLinkChanged(:final connected):
-        emit(state.copyWith(connected: connected));
+        emit(state.copyWith(connected: connected, offline: !connected));
         if (connected && _linkedOnce && state.status.isSuccess) await _resync(emit);
         if (connected) _linkedOnce = true;
       case ChatMessageArrived(:final message):
@@ -294,7 +294,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     emit(
       state.copyWith(
         conversation: state.conversation?.copyWith(
-          pinned: message == null ? null : message.copyWith(sender: sender ?? message.sender),
+          pinned: message?.copyWith(sender: sender ?? message.sender),
           clearPinned: message == null,
         ),
       ),

@@ -39,3 +39,4 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 - [ ] Tasdiqlash yoki o‘chirish ekranni yopadi va ro‘yxatlar buni aks ettiradi; natijani qaytarish ekranni yangilangan vazifa bilan ochiq qoldiradi; o‘chirish avval tasdiqlashni talab qiladi.
 - [ ] Narx vazifaning o‘z valyutasida yoziladi (`uzs` → “so‘m”, aks holda “$”); mijozsiz vazifada mijoz qatori yashiriladi, jismoniy shaxs uchun u “Mijoz” deb nomlanadi.
 - [ ] «⋯» menyusi istalgan vazifa uchun «Tahrirlash» va «O‘chirish» ni taklif qiladi (egasi va menejer istalgan vazifani o‘chira oladi).
+- [ ] “Tekshiruvda” turgan mijoz buyurtmasi: odamlar bloki yo‘q; pastda “Rad etish” (tasdiqlash oynasi, keyin bekor qilish) va “Tasdiqlash” (→ “Yangi”). Vazifalar ro‘yxatida “Tekshiruvda” bo‘limi bor. Natijani tasdiqlash va qayta ishlashga qaytarish yo‘q.

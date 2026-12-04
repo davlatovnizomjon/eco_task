@@ -1,24 +1,24 @@
-# Sozlama oynalari: ko‘rinish (admin) — Test rejasi
+# Sozlamalar tabi (admin) — taxtalar 5.1, 5.10
 
-AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga tushirilmaydi.
+Sun’iy intellekt bajarishi uchun reja; foydalanuvchi so‘ramaguncha hech narsa ishga tushirilmaydi.
 
-## 1. API Test
+## 1. API test
 
-- [ ] Tarmoq endpointlari yo‘q: bu funksiya faqat mahalliy holatni o‘qiydi/yozadi (2–4-bo‘limlarga qarang).
+### `CompanyRepository.getSettings` / `saveSettings` — GET va PATCH `legal/settings/`
+
+- [ ] GET har qanday kirgan odamga `auto_accept_orders` va `default_currency` (`USD` yoki `UZS`) ni beradi; PATCH faqat egaga ruxsat (boshqalarga 403).
 
 ## 2. Mobil/Web integratsiya testi
 
-- [ ] Tanlov `LocalStore` orqali saqlanadi va ilova qayta ochilganda tiklanadi: mavzu rejimi va bildirishnoma tugmasi.
-- [ ] Haqiqiy yoki emulyatsiya qilingan Android/iOS qurilmada `AppConfig.useMockData = true` bilan va yana jonli API bilan ishga tushiring.
+- [ ] “Foydalanuvchilar” xodimlar va mijozlar ro‘yxatini ochadi; “E’lon yuborish” e’lon formasini; “Biz haqimizda”, “Foydalanish shartlari” va “Maxfiylik siyosati” o‘z tahrirlagichlarini ochadi.
+- [ ] “Avtomatik qabul qilish” tugmasi darrov saqlanadi, server rad etsa xato toasti bilan orqaga qaytadi. Yoqilgan bo‘lsa, mijozning yangi buyurtmasi tasdiqsiz ochiq (“Yangi”) bo‘ladi.
+- [ ] “Valyuta” qator ostida ikki bandli menyu ochadi (`$`, so‘m); tanlov saqlanadi va yangi vazifa shu valyutada boshlanadi.
 
 ## 3. UI test
 
-- [ ] Kichik telefon (320 px) va planshet (768 px) kengligida toshib ketish yoki kesilish yo‘q; uzun nomlar va tarjima qilingan matnlar ko‘p nuqta bilan qisqartiriladi.
-- [ ] Yorug‘ va qorong‘i mavzular to‘g‘ri o‘qiladi; profilda mavzuni almashtirish bu ekranni holatini yo‘qotmasdan qayta chizadi.
-- [ ] O‘zbek lotin, o‘zbek kirill va rus tillari yetishmayotgan kalitlarsiz va maket buzilishisiz ko‘rinadi.
-- [ ] Dizayn bu ekranning `Eco Tasks — mobile app` taxtasiga yorug‘ va qorong‘i mavzuda 1:1 mos keladi (o‘lchamlar, ranglar, radiuslar, ikonkalar).
-- [ ] Ikkala oyna ham profil qatorlaridan tutqich, sarlavha va yopish amali bilan ochiladi; faol variant qalin va yashil belgi bilan.
-- [ ] Qorong‘i mavzuni tanlash butun ilovani, jumladan oyna ostida ochiq ekranlarni ham darhol qayta chizadi.
+- [ ] Katta “Sozlamalar” sarlavhasi va kichik yozuvlar ostida uchta karta (Foydalanuvchilar, Ish jarayoni, Kompaniya); qisqa sahifa aylanmaydi; oxirgi karta suzuvchi tab panelidan yuqorida.
+- [ ] Bu yerda turgan hisob amallari (ko‘rinish, login va parol, til, chiqish) yon menyuga ko‘chirilgan.
 
 ## 4. Mantiqiy/biznes test
 
+- [ ] Ko‘rinish varaqasi umumiy `SettingsRepository`ni o‘qiydi va yozadi; uning blok yo‘q.

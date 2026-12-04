@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import 'package:eco_task/domain/common/enums/user_role.dart';
@@ -6,6 +8,7 @@ import '../common/api_links.dart';
 import '../common/api_cache.dart';
 import '../dto/models/app_user.dart';
 import '../dto/models/auth_user.dart';
+import '../services/private_image_cache.dart';
 import '../services/secure_store.dart';
 
 import 'package:eco_task/infrastructure/common/dio_client.dart';
@@ -49,18 +52,13 @@ class SessionRepository {
     user.value = parsed;
   }
 
-  /// Saves the signed-in person's [name] and, when given, [login], [phone] and [avatarUrl]; the stored session and the
-  /// `user` notifier follow.
-  Future<void> updateAccount({required String name, String? login, String? phone, String? avatarUrl}) async {
+  /// Saves whichever of the signed-in person's [name], [login], [phone], [avatarUrl] or an uploaded photo by its
+  /// file id [avatarId]; the stored session and the `user` notifier follow.
+  Future<void> updateAccount({String? name, String? login, String? phone, String? avatarUrl, int? avatarId}) async {
     final response = await dioClient.request(
       ApiLinks.account,
       method: 'PATCH',
-      data: {
-        'name': name,
-        if (login != null) 'login': login,
-        if (phone != null) 'phone': phone,
-        if (avatarUrl != null) 'avatarUrl': avatarUrl,
-      },
+      data: {'name': ?name, 'login': ?login, 'phone': ?phone, 'avatarUrl': ?avatarUrl, 'avatarId': ?avatarId},
     );
     await _publish(AppUser.fromJson(response.data as Map<String, dynamic>));
   }
@@ -125,6 +123,7 @@ class SessionRepository {
     }
     await _store.clear();
     ApiCache.invalidate();
+    unawaited(PrivateImageCache.clear());
     user.value = null;
   }
 

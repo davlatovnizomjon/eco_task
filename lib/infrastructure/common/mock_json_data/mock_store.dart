@@ -1,4 +1,3 @@
-import 'package:eco_task/domain/common/enums/expense_kind.dart';
 import 'package:eco_task/domain/common/enums/expense_status.dart';
 import 'package:eco_task/domain/common/enums/log_kind.dart';
 import 'package:eco_task/domain/common/enums/notification_kind.dart';
@@ -11,7 +10,6 @@ import 'package:eco_task/infrastructure/dto/models/comment_model.dart';
 import 'package:eco_task/infrastructure/dto/models/expense_model.dart';
 import 'package:eco_task/infrastructure/dto/models/log_entry.dart';
 import 'package:eco_task/infrastructure/dto/models/notification_model.dart';
-import 'package:eco_task/infrastructure/dto/models/permissions_model.dart';
 import 'package:eco_task/infrastructure/dto/models/person_stat.dart';
 import 'package:eco_task/infrastructure/dto/models/request_model.dart';
 import 'package:eco_task/infrastructure/dto/models/task_assignee.dart';
@@ -57,9 +55,6 @@ class MockStore {
   /// All inbox entries of all accounts.
   final List<NotificationModel> _inbox = MockSeed.notifications();
 
-  /// Permission switches per staff id, created on first read.
-  final Map<String, PermissionsModel> _permissions = {};
-
   /// Next numeric part of a new task id.
   int _taskSeq = 153;
 
@@ -102,7 +97,8 @@ class MockStore {
       case UserRole.assistant:
         return [..._tasks];
       case UserRole.worker:
-        return _tasks.where((t) => t.involves(me.id)).toList();
+        // Their own tasks and the open ones nobody has taken.
+        return _tasks.where((t) => t.involves(me.id) || (t.status == TaskStatus.fresh && t.assignees.isEmpty)).toList();
       case UserRole.client:
         return _tasks.where((t) => t.createdBy.id == me.id).toList();
     }
@@ -220,6 +216,7 @@ class MockStore {
       isOrg: body['isOrg'] as bool?,
       contactPerson: body['contactPerson'] as String?,
       note: body['note'] as String?,
+      specialty: body['specialty'] as String?,
     );
     return user(id);
   }
@@ -245,6 +242,7 @@ class MockStore {
       isOrg: body['isOrg'] == true,
       contactPerson: '${body['contactPerson'] ?? ''}',
       note: '${body['note'] ?? ''}',
+      specialty: '${body['specialty'] ?? ''}',
       color: _users.length % 6,
     );
     _users.add(created);
@@ -266,7 +264,9 @@ class MockStore {
       team: me.team,
       color: me.color,
       activeCount: me.activeCount,
-      avatarUrl: '${body['avatarUrl'] ?? me.avatarUrl}',
+      avatarUrl: body['avatarId'] != null
+          ? '/api/v1/files/${body['avatarId']}/'
+          : '${body['avatarUrl'] ?? me.avatarUrl}',
       isVerified: me.isVerified,
     );
     _users[i] = updated;
@@ -278,34 +278,6 @@ class MockStore {
     if (_passwords[me.id] != '${body['oldPassword']}') throw const MockFailure(400, 'Joriy parol noto‘g‘ri.');
     _passwords[me.id] = '${body['newPassword']}';
     return {'token': 'mock-token-${me.id}'};
-  }
-
-  /// Permission switches of staff [id].
-  Map<String, dynamic> permissions(String id) {
-    final u = _user(id);
-    return (_permissions[id] ??= PermissionsModel(
-      userId: id,
-      role: u.role,
-      flags: const {
-        'create': true,
-        'reward': true,
-        'approve': true,
-        'editOthers': false,
-        'approveExpense': true,
-        'viewPayments': false,
-      },
-    )).toJson();
-  }
-
-  /// Stores new `{role, flags}` for staff [id].
-  Map<String, dynamic> savePermissions(String id, Map<String, dynamic> body) {
-    final current = PermissionsModel.fromJson(permissions(id));
-    final next = current.copyWith(
-      role: UserRole.fromJson(body['role']),
-      flags: {for (final e in ((body['flags'] as Map?) ?? const {}).entries) '${e.key}': e.value == true},
-    );
-    _permissions[id] = next;
-    return next.toJson();
   }
 
   // ─── Tasks ────────────────────────────────────────────────────────────────
@@ -337,8 +309,9 @@ class MockStore {
         if (query['to'] != null && day.compareTo('${query['to']}') > 0) return false;
       }
       if (q.isNotEmpty &&
-          !('${t.id} ${t.title} ${t.assigneeIds.map((a) => _user(a).name).join(' ')}').toLowerCase().contains(q))
+          !('${t.id} ${t.title} ${t.assigneeIds.map((a) => _user(a).name).join(' ')}').toLowerCase().contains(q)) {
         return false;
+      }
       return true;
     }).toList();
     list.sort(switch ('${query['sort']}') {
@@ -349,23 +322,13 @@ class MockStore {
     return _page([for (final t in list) t.toJson()], query);
   }
 
-  /// Tasks whose deadline falls into `month=YYYY-MM`, for the calendar.
-  List<Map<String, dynamic>> calendar(AppUser me, Map<String, dynamic> query) {
-    final parts = '${query['month']}'.split('-');
-    final year = int.tryParse(parts.first) ?? DateTime.now().year;
-    final month = parts.length > 1 ? int.tryParse(parts[1]) ?? DateTime.now().month : DateTime.now().month;
-    return [
-      for (final t in _visible(me))
-        if (t.due.year == year && t.due.month == month) t.toJson(),
-    ];
-  }
-
   /// One task, or 404.
   Map<String, dynamic> task(String id) => _task(id).toJson();
 
   /// Creates a task from `{title, due, priority, reward, description, expected, assignees}`.
   Map<String, dynamic> createTask(AppUser me, Map<String, dynamic> body) {
     final task = TaskModel(
+      clientId: '${body['clientId'] ?? ''}',
       id: 'ECO-${_taskSeq++}',
       title: '${body['title']}',
       due: DateTime.parse('${body['due']}'),
@@ -384,6 +347,8 @@ class MockStore {
       latitude: (body['latitude'] as num?)?.toDouble(),
       longitude: (body['longitude'] as num?)?.toDouble(),
       createdAt: DateTime.now(),
+      // A client's order waits for the company's confirmation.
+      status: me.role == UserRole.client ? TaskStatus.rev : TaskStatus.fresh,
       log: [_log(LogKind.created, me)],
     );
     _tasks.insert(0, task);
@@ -402,6 +367,10 @@ class MockStore {
       description: '${body['description'] ?? ''}',
       expected: '${body['expected'] ?? ''}',
       attachments: _files(body, keep: t.attachments),
+      client: '${body['client'] ?? ''}',
+      clientId: '${body['clientId'] ?? ''}',
+      address: '${body['address'] ?? ''}',
+      currency: '${body['currency'] ?? t.currency}',
       assignees: [
         for (final a in incoming) TaskAssignee(user: a.user, share: a.share, done: t.assigneeOf(a.userId)?.done ?? 0),
       ],
@@ -417,24 +386,6 @@ class MockStore {
       (t) => t.copyWith(status: TaskStatus.canc, cancelReason: reason, log: [_log(LogKind.canceled, me), ...t.log]),
     ).toJson();
   }
-
-  /// Records `{done, cant, note}` progress of [me] on a task.
-  Map<String, dynamic> progress(AppUser me, String id, Map<String, dynamic> body) => _update(id, (t) {
-    final done = _int(body['done'], 0);
-    final cant = body['cant'] == true;
-    final note = '${body['note'] ?? ''}'.trim();
-    final first = t.status == TaskStatus.fresh;
-    return t.copyWith(
-      status: cant ? TaskStatus.fail : (first ? TaskStatus.prog : t.status),
-      assignees: [for (final a in t.assignees) a.userId == me.id ? a.withDone(done) : a],
-      comments: note.isEmpty ? null : [...t.comments, CommentModel(user: me.ref, text: note, at: DateTime.now())],
-      log: [
-        _log(LogKind.progress, me, ['$done']),
-        if (first) _log(LogKind.started, me),
-        ...t.log,
-      ],
-    );
-  }).toJson();
 
   /// Adds `{text}` as a comment of [me] and tells the other participants.
   Map<String, dynamic> addComment(AppUser me, String id, Map<String, dynamic> body) => _update(id, (t) {
@@ -453,38 +404,14 @@ class MockStore {
     );
   }).toJson();
 
-  /// Adds the expense `{amount, kind, note, hasReceipt}` of [me] to a task.
-  Map<String, dynamic> addExpense(AppUser me, String id, Map<String, dynamic> body) => _update(id, (t) {
-    final amount = _int(body['amount'], 0);
-    final kind = ExpenseKind.fromJson(body['kind']);
-    final note = '${body['note'] ?? ''}'.trim();
-    final expense = ExpenseModel(
-      id: 'e${DateTime.now().microsecondsSinceEpoch}',
-      user: me.ref,
-      note: note.isEmpty ? kind.name : note,
-      amount: amount,
-      kind: kind,
-      hasReceipt: body['hasReceipt'] == true,
-      at: DateTime.now(),
-    );
-    _notify(NotificationKind.expense, _bossIds, t: [_money(amount)], b: [expense.note, t.id]);
-    return t.copyWith(
-      expenses: [...t.expenses, expense],
-      log: [
-        _log(LogKind.expense, me, [_money(amount)]),
-        ...t.log,
-      ],
-    );
-  }).toJson();
-
-  /// Submits `{text}` as the result of a task for review.
+  /// Completes a task with `{text}` as its result.
   Map<String, dynamic> submit(AppUser me, String id, Map<String, dynamic> body) => _update(id, (t) {
     _notify(NotificationKind.review, _bossIds, b: [me.firstName, t.title]);
     return t.copyWith(
-      status: TaskStatus.rev,
+      status: TaskStatus.done,
       result: '${body['text'] ?? ''}',
       submittedAt: DateTime.now(),
-      log: [_log(LogKind.submitted, me), ...t.log],
+      log: [_log(LogKind.done, me), ...t.log],
     );
   }).toJson();
 
@@ -514,20 +441,22 @@ class MockStore {
     return t.copyWith(status: TaskStatus.done, log: [_log(LogKind.done, me), ...t.log]);
   }).toJson();
 
-  /// Returns a task for rework with `{reason, extend}`.
-  Map<String, dynamic> returnTask(AppUser me, String id, Map<String, dynamic> body) => _update(id, (t) {
-    _notify(NotificationKind.returned, t.assigneeIds, b: [t.title, '${body['reason'] ?? ''}']);
-    return t.copyWith(
+  /// Confirms a client's new order.
+  Map<String, dynamic> confirm(AppUser me, String id) =>
+      _update(id, (t) => t.copyWith(status: TaskStatus.fresh, log: [_log(LogKind.confirmed, me), ...t.log])).toJson();
+
+  /// [me] takes a free task and starts it.
+  Map<String, dynamic> take(AppUser me, String id) => _update(
+    id,
+    (t) => t.copyWith(
       status: TaskStatus.prog,
-      due: body['extend'] == true ? t.due.add(const Duration(days: 2)) : null,
-      log: [_log(LogKind.returned, me), ...t.log],
-    );
-  }).toJson();
-
-  /// Marks the reward of a task as paid out.
-  Map<String, dynamic> payReward(String id) => _update(id, (t) => t.copyWith(isPaid: true)).toJson();
-
-  // ─── Expenses ─────────────────────────────────────────────────────────────
+      assignees: [
+        ...t.assignees,
+        TaskAssignee(user: me.ref, share: 0, done: 0),
+      ],
+      log: [_log(LogKind.started, me), ...t.log],
+    ),
+  ).toJson();
 
   /// Rows of the expenses list matching `filter` (`pending|approved|rejected|paid`).
   List<(TaskModel, ExpenseModel)> _expenseRows(AppUser me, String? filter) {
@@ -544,62 +473,6 @@ class MockStore {
           if (match(e)) (t, e),
     ]..sort((a, b) => b.$2.at.compareTo(a.$2.at));
   }
-
-  /// Paged expense rows for the `filter` tab.
-  Map<String, dynamic> expenses(AppUser me, Map<String, dynamic> query) => _page([
-    for (final (t, e) in _expenseRows(me, query['filter'] as String?))
-      {'taskId': t.id, 'taskTitle': t.title, 'expense': e.toJson()},
-  ], query);
-
-  /// Money totals and per-filter counters of the boss's scope.
-  Map<String, dynamic> expensesSummary(AppUser me) {
-    final all = _expenseRows(me, null);
-    final rewardsPaid = _visible(me).where((t) => t.isPaid).fold(0, (sum, t) => sum + t.reward);
-    int count(String f) => _expenseRows(me, f).length;
-    return {
-      'entered': all.fold(0, (s, r) => s + r.$2.amount),
-      'approved': all.fold(0, (s, r) => s + (r.$2.status == ExpenseStatus.approved ? r.$2.approvedAmount : 0)),
-      'rejected': all.fold(0, (s, r) => s + (r.$2.status == ExpenseStatus.rejected ? r.$2.amount : 0)),
-      'paidOut': all.fold(0, (s, r) => s + (r.$2.isPaid ? r.$2.approvedAmount : 0)) + rewardsPaid,
-      'counts': {
-        'pending': count('pending'),
-        'approved': count('approved'),
-        'rejected': count('rejected'),
-        'paid': count('paid'),
-      },
-    };
-  }
-
-  /// Approves expense [expenseId] for `amount`, or rejects it when `amount` is absent.
-  Map<String, dynamic> reviewExpense(String taskId, String expenseId, Map<String, dynamic> body) =>
-      _update(taskId, (t) {
-        final amount = body['amount'] == null ? null : _int(body['amount'], 0);
-        final target = t.expenses.firstWhere(
-          (e) => e.id == expenseId,
-          orElse: () => throw const MockFailure(404, 'Xarajat topilmadi.'),
-        );
-        if (amount != null && (amount <= 0 || amount > target.amount))
-          throw const MockFailure(400, 'Tasdiqlanadigan summa noto‘g‘ri.');
-        if (amount != null)
-          _notify(NotificationKind.expenseApproved, [target.user.id], t: [_money(amount)], b: [_money(target.amount)]);
-        return t.copyWith(
-          expenses: [
-            for (final e in t.expenses)
-              e.id == expenseId
-                  ? e.copyWith(
-                      status: amount == null ? ExpenseStatus.rejected : ExpenseStatus.approved,
-                      approvedAmount: amount ?? 0,
-                    )
-                  : e,
-          ],
-        );
-      }).toJson();
-
-  /// Marks expense [expenseId] as paid out.
-  Map<String, dynamic> payExpense(String taskId, String expenseId) => _update(
-    taskId,
-    (t) => t.copyWith(expenses: [for (final e in t.expenses) e.id == expenseId ? e.copyWith(isPaid: true) : e]),
-  ).toJson();
 
   // ─── Inbox ────────────────────────────────────────────────────────────────
 
@@ -647,6 +520,41 @@ class MockStore {
     );
   }
 
+  /// Numbers of the report tab: money of the finished tasks in one currency, the task split and finished tasks per month.
+  Map<String, dynamic> overview(AppUser me, Map<String, dynamic> query) {
+    final currency = '${query['currency'] ?? 'USD'}'.toLowerCase();
+    final now = DateTime.now();
+    final year = int.tryParse('${query['year']}') ?? now.year;
+    final tasks = _visible(me);
+    final done = tasks.where((t) => t.status == TaskStatus.done).toList();
+    final paid = done.where((t) => (t.finishCurrency.isEmpty ? t.currency : t.finishCurrency) == currency);
+    final income = paid.fold<num>(0, (a, t) => a + (t.clientPaid ?? 0));
+    final expense = paid.fold<num>(0, (a, t) => a + (t.expense ?? 0));
+    final unfinished = tasks.where(
+      (t) => t.currency == currency && t.status != TaskStatus.done && t.status != TaskStatus.canc,
+    );
+    return {
+      'currency': currency.toUpperCase(),
+      'income': income,
+      'expense': expense,
+      'profit': income - expense,
+      'tasks': {
+        'total': tasks.length,
+        'done': done.length,
+        'active': tasks.where((t) => t.status.isOpen || t.status == TaskStatus.rev).length,
+        'canceled': tasks.where((t) => t.status == TaskStatus.canc || t.status == TaskStatus.fail).length,
+      },
+      'unfinished_value': unfinished.fold<num>(0, (a, t) => a + t.reward),
+      'year': year,
+      'first_year': now.year,
+      'current_year': now.year,
+      'monthly': [
+        for (var m = 1; m <= 12; m++)
+          done.where((t) => (t.submittedAt ?? t.due).year == year && (t.submittedAt ?? t.due).month == m).length,
+      ],
+    };
+  }
+
   /// Numbers of the boss dashboard.
   Map<String, dynamic> dashboard(AppUser me) {
     final tasks = _visible(me);
@@ -663,13 +571,50 @@ class MockStore {
       for (final u in _users)
         if (u.role == UserRole.client) u.id,
     };
+    int count(Set<TaskStatus> statuses) => tasks.where((t) => statuses.contains(t.status)).length;
+
+    /// (tasks due in the week starting [first], percent of them done); canceled and failed work is not counted.
+    (int, int) share(DateTime first) {
+      final end = first.add(const Duration(days: 7));
+      final rows = tasks.where(
+        (t) =>
+            !t.due.isBefore(first) && t.due.isBefore(end) && t.status != TaskStatus.canc && t.status != TaskStatus.fail,
+      );
+      if (rows.isEmpty) return (0, 0);
+      return (rows.length, (rows.where((t) => t.status == TaskStatus.done).length * 100 / rows.length).round());
+    }
+
+    final monday = DateTime(today.year, today.month, today.day - (today.weekday - 1));
+    final week = share(monday);
+    final previous = share(monday.subtract(const Duration(days: 7)));
     return {
+      'total': tasks.length,
+      'inProgress': count({TaskStatus.prog, TaskStatus.rev}),
+      'completed': count({TaskStatus.done}),
+      'canceled': count({TaskStatus.canc, TaskStatus.fail}),
+      'weekTotal': week.$1,
+      'weekPercent': week.$2,
+      'weekDelta': previous.$1 > 0 && week.$1 > 0 ? week.$2 - previous.$2 : 0,
       'inReview': tasks.where((t) => t.status == TaskStatus.rev).length,
       'overdue': tasks.where((t) => t.isOverdue).length,
       'pendingExpenses': _expenseRows(me, 'pending').length,
       'pendingNew': fresh.where((t) => !clientIds.contains(t.createdBy.id)).length,
       'pendingClient': fresh.where((t) => clientIds.contains(t.createdBy.id)).length,
       'dueToday': [for (final t in due.take(3)) t.toJson()],
+      // The admin's own open tasks: made by them, no client, nobody assigned.
+      'mine': [
+        for (final t
+            in (tasks
+                    .where(
+                      (t) => t.createdBy.id == me.id && t.clientId.isEmpty && t.assignees.isEmpty && t.status.isOpen,
+                    )
+                    .toList()
+                  ..sort((a, b) => a.due.compareTo(b.due)))
+                .take(3))
+          t.toJson(),
+      ],
+      'staffCount': _users.where((u) => u.role != UserRole.client).length,
+      'clientCount': _users.where((u) => u.role == UserRole.client).length,
       'team': [for (final w in _scopeWorkers(me).take(4)) _stat(w, tasks).toJson()],
     };
   }
@@ -799,20 +744,6 @@ class MockStore {
         'bars': chart,
         'facts': [86, offset == 0 ? scale : 0, 2.1],
       },
-    };
-  }
-
-  /// Numbers of the profile screen for [me].
-  Map<String, dynamic> profileSummary(AppUser me) {
-    final tasks = _visible(me);
-    final done = tasks.where((t) => t.status == TaskStatus.done).toList();
-    return {
-      'activeTasks': tasks.where((t) => t.status.isOpen || t.status == TaskStatus.rev).length,
-      'doneTasks': done.length,
-      'monthReward': done.fold(0, (s, t) => s + t.reward),
-      'paidReward': done.where((t) => t.isPaid).fold(0, (s, t) => s + t.reward),
-      'pendingExpenses': me.role.isBoss ? _expenseRows(me, 'pending').length : 0,
-      'teamSize': me.role.isBoss ? _scopeWorkers(me).length : 0,
     };
   }
 }

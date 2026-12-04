@@ -1,189 +1,167 @@
 part of 'bloc.dart';
 
-/// Sentinel that lets `copyWith` tell "leave this field alone" apart from
-/// "set it to null".
+/// Sentinel that lets `copyWith` tell "leave this field alone" apart from "set it to null".
 const _absent = Object();
 
 /// Everything the task form renders itself from.
 class TaskFormState extends Equatable {
-  /// `loading` while people/task load or the save runs; `success` otherwise.
+  /// `loading` while the task loads (edit) or the save runs; `success` otherwise.
   final ScreenStatus status;
 
   /// One-shot feedback for the listener to present; reset by the next emit.
   final ScreenResponse? response;
 
-  /// People who can be assigned (from the staff directory).
-  final List<AppUser> candidates;
+  /// Why the last load failed (kept until the next failure); the error state describes it. Null before any failure.
+  final ScreenResponse? failure;
+
+  /// Account id of the picked client; empty when none.
+  final String clientId;
+
+  /// Name of the client; empty for an internal task.
+  final String clientName;
+
+  /// Employees picked for the task.
+  final List<UserRef> staff;
+
+  /// Priority kept while editing (the form does not show it).
+  final TaskPriority priority;
 
   /// Raw title text.
   final String title;
 
-  /// People currently assigned.
-  final List<UserRef> assignees;
-
-  /// True when each assignee gets their own quota.
-  final bool split;
-
-  /// Raw quota text per assignee id.
-  final Map<String, String> shares;
-
-  /// Chosen deadline.
-  final DateTime due;
-
-  /// Chosen priority.
-  final TaskPriority priority;
-
-  /// Raw reward text (thousands-formatted).
-  final String reward;
-
   /// Raw description text.
   final String description;
 
-  /// Raw expected-result text.
-  final String expected;
-
-  /// Flipped on the first submit attempt; until then no field turns red.
-  final bool showErrors;
-
-  /// One-shot: the task was saved and the screen should close.
-  final bool saved;
-
-  /// Builds the initial state; [due] is the default deadline.
-  /// Wizard step shown, 0..4 (create mode only).
-  final int step;
-
-  /// True when the client is an organization.
-  final bool clientIsOrg;
-
-  /// Organization or client name; empty for an internal task.
-  final String client;
-
-  /// Address the work happens at.
+  /// Raw address text.
   final String address;
+
+  /// Day and time picked; null until they pick one.
+  final DateTime? due;
+
+  /// Raw price text (thousands-formatted).
+  final String reward;
 
   /// Currency of the price: `uzs` or `usd`.
   final String currency;
 
-  /// Files already uploaded for this task (photos and documents), in upload order.
+  /// Photos already uploaded for this task, in upload task.
   final List<FileAttachment> attachments;
 
-  /// True while a picked file is being uploaded.
+  /// True while a picked photo is being uploaded.
   final bool uploading;
 
+  /// Flipped on the first submit attempt; until then no field turns red.
+  final bool showErrors;
+
+  /// True while the save request runs (the send button spins and the fields lock).
+  final bool sending;
+
+  /// One-shot: the task was saved and the screen should close.
+  final bool saved;
+
+  /// Builds the initial state.
   const TaskFormState({
-    required this.due,
     this.status = ScreenStatus.initial,
     this.response,
-    this.candidates = const [],
+    this.failure,
     this.title = '',
-    this.assignees = const [],
-    this.split = false,
-    this.shares = const {},
     this.priority = TaskPriority.medium,
-    this.reward = '',
+    this.staff = const [],
+    this.clientName = '',
+    this.clientId = '',
     this.description = '',
-    this.expected = '',
-    this.showErrors = false,
-    this.saved = false,
-    this.step = 0,
-    this.clientIsOrg = false,
-    this.client = '',
     this.address = '',
+    this.due,
+    this.reward = '',
     this.currency = 'uzs',
     this.attachments = const [],
     this.uploading = false,
+    this.showErrors = false,
+    this.sending = false,
+    this.saved = false,
   });
 
   /// Validation message for the title, independent of [showErrors].
-  String? get titleError => title.trim().isEmpty ? TrWords.formNeedsName.tr() : null;
+  String? get titleError => title.trim().isEmpty ? TrWords.clNeedsName.tr() : null;
 
-  /// Validation message for the assignees, independent of [showErrors].
-  String? get assigneesError => assignees.isEmpty ? TrWords.formNeedsWho.tr() : null;
+  /// Validation message for the address, independent of [showErrors].
+  String? get addressError => null;
+
+  /// Validation message for the date, independent of [showErrors].
+  String? get dueError => due == null ? TrWords.coNeedsWhen.tr() : null;
+
+  /// First reason the form cannot be sent yet, or null when it can.
+  String? get firstError => titleError ?? addressError ?? dueError;
 
   /// Title error the FIELD should display — nothing before the first submit.
-  /// Why the current wizard step cannot be left yet, or null when it can.
-  String? get stepError => switch (step) {
-    0 => clientIsOrg && client.trim().isEmpty ? TrWords.wzNeedOrg.tr() : null,
-    1 => titleError,
-    3 => assigneesError,
-    _ => null,
-  };
-
   String? get visibleTitleError => showErrors ? titleError : null;
 
-  /// Assignee error the FIELD should display — nothing before the first submit.
-  String? get visibleAssigneesError => showErrors ? assigneesError : null;
+  /// Address error the FIELD should display — nothing before the first submit.
+  String? get visibleAddressError => showErrors ? addressError : null;
 
-  /// Copies the state; [response] and [saved] reset unless passed, so each
-  /// fires once per emit.
+  /// Date error the FIELD should display — nothing before the first submit.
+  String? get visibleDueError => showErrors ? dueError : null;
+
+  /// Copies the state; [response] and [saved] reset unless passed, so each fires once per emit.
   TaskFormState copyWith({
     ScreenStatus? status,
     Object? response = _absent,
-    List<AppUser>? candidates,
+    ScreenResponse? failure,
     String? title,
-    List<UserRef>? assignees,
-    bool? split,
-    Map<String, String>? shares,
-    DateTime? due,
     TaskPriority? priority,
-    String? reward,
+    List<UserRef>? staff,
+    String? clientName,
+    String? clientId,
     String? description,
-    String? expected,
-    bool? showErrors,
-    bool saved = false,
-    int? step,
-    bool? clientIsOrg,
-    String? client,
     String? address,
+    DateTime? due,
+    String? reward,
     String? currency,
     List<FileAttachment>? attachments,
     bool? uploading,
+    bool? showErrors,
+    bool? sending,
+    bool saved = false,
   }) => TaskFormState(
     status: status ?? this.status,
     response: identical(response, _absent) ? null : response as ScreenResponse?,
-    candidates: candidates ?? this.candidates,
+    failure: failure ?? this.failure,
     title: title ?? this.title,
-    assignees: assignees ?? this.assignees,
-    split: split ?? this.split,
-    shares: shares ?? this.shares,
-    due: due ?? this.due,
     priority: priority ?? this.priority,
-    reward: reward ?? this.reward,
+    staff: staff ?? this.staff,
+    clientName: clientName ?? this.clientName,
+    clientId: clientId ?? this.clientId,
     description: description ?? this.description,
-    expected: expected ?? this.expected,
-    showErrors: showErrors ?? this.showErrors,
-    saved: saved,
-    step: step ?? this.step,
-    clientIsOrg: clientIsOrg ?? this.clientIsOrg,
-    client: client ?? this.client,
     address: address ?? this.address,
+    due: due ?? this.due,
+    reward: reward ?? this.reward,
     currency: currency ?? this.currency,
     attachments: attachments ?? this.attachments,
     uploading: uploading ?? this.uploading,
+    showErrors: showErrors ?? this.showErrors,
+    sending: sending ?? this.sending,
+    saved: saved,
   );
 
   @override
   List<Object?> get props => [
     status,
     response,
-    candidates,
+    failure,
     title,
-    assignees,
-    split,
-    shares,
-    due,
     priority,
-    reward,
+    staff,
+    clientName,
+    clientId,
     description,
-    expected,
-    showErrors,
-    saved,
-    step,
-    clientIsOrg,
-    client,
     address,
+    due,
+    reward,
     currency,
     attachments,
     uploading,
+    showErrors,
+    sending,
+    saved,
   ];
 }

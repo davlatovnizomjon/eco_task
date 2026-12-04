@@ -37,7 +37,7 @@ class LoginChangeBloc extends Bloc<LoginChangeEvent, LoginChangeState> {
     try {
       final login = state.login.trim().toLowerCase();
       if (login.isNotEmpty && login != initialLogin) {
-        await session.updateAccount(name: session.user.value!.user.name, login: login);
+        await session.updateAccount(login: login);
       }
       if (state.next.isNotEmpty) {
         await session.changePassword(oldPassword: state.current, newPassword: state.next);

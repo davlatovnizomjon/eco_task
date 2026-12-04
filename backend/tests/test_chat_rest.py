@@ -233,3 +233,42 @@ def test_group_rename_needs_manage_cap_and_direct_has_no_title(owner, assistant,
     assert api_as(owner).patch(f"{C}{gid}/", {"title": " "}, format="json").status_code == 400
     dm = open_dm(owner, worker).data["id"]
     assert api_as(owner).patch(f"{C}{dm}/", {"title": "x"}, format="json").status_code == 400
+
+
+def test_general_room_is_one_for_all_staff_and_closed_to_clients(owner, assistant, worker, client_user):
+    first = api_as(owner).post("/api/v1/conversations/", {"kind": "GENERAL"}, format="json")
+    assert first.status_code == 201, first.data
+    again = api_as(worker).post("/api/v1/conversations/", {"kind": "GENERAL"}, format="json")
+    assert again.data["id"] == first.data["id"]
+    assert {m["id"] for m in first.data["members"]} == {owner.pk, assistant.pk, worker.pk}
+    url = f"/api/v1/conversations/{first.data['id']}/messages/"
+    assert api_as(worker).post(url, {"body": "Omborda tayyor"}, format="json").status_code == 201
+    assert api_as(assistant).get(url).data["results"][0]["body"] == "Omborda tayyor"
+    assert api_as(owner).get(url, {"q": "ombor"}).data["results"]
+    assert not api_as(owner).get(url, {"q": "yo'q so'z"}).data["results"]
+    assert not api_as(owner).get(url, {"media": "1"}).data["results"]
+    assert api_as(client_user).post("/api/v1/conversations/", {"kind": "GENERAL"}, format="json").status_code == 403
+    assert api_as(client_user).get(url).status_code == 404
+
+
+def test_location_message(owner, worker):
+    conv = open_dm(owner, worker).data["id"]
+    shared = api_as(owner).post(
+        f"{C}{conv}/messages/",
+        {"body": "", "latitude": "41.311081", "longitude": "69.240562", "place": "Yunusobod"},
+        format="json",
+    )
+    assert shared.status_code == 201
+    assert shared.data["location"] == {"latitude": 41.311081, "longitude": 69.240562, "place": "Yunusobod"}
+    # The peer reads it back with the history, and a plain message carries no location.
+    rows = api_as(worker).get(f"{C}{conv}/messages/").data["results"]
+    assert rows[0]["location"]["place"] == "Yunusobod"
+    assert send(owner, conv, "plain").data["location"] is None
+
+
+def test_location_needs_both_coordinates_in_range(owner, worker):
+    conv = open_dm(owner, worker).data["id"]
+    post = lambda **kw: api_as(owner).post(f"{C}{conv}/messages/", {"body": "", **kw}, format="json")  # noqa: E731
+    assert post(latitude="41.3").status_code == 400
+    assert post(latitude="91", longitude="10").status_code == 400
+    assert post(latitude="41.3", longitude="181").status_code == 400

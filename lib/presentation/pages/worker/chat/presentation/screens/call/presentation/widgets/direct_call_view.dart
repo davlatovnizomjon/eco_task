@@ -6,7 +6,7 @@ import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/domain/common/enums/call_status.dart';
 import 'package:eco_task/infrastructure/services/call_media.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 import 'package:eco_task/utils/formatters/duration_formatter.dart';
 
 import '../../bloc/bloc.dart';

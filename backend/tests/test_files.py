@@ -4,6 +4,7 @@ import shutil
 import pytest
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
+from rest_framework.test import APIClient
 
 from apps.audit.models import AuditLog
 from apps.files.models import Attachment
@@ -233,9 +234,10 @@ def test_user_with_history_is_deactivated_not_deleted(owner, worker):
     assert boss2.is_active is False
 
 
-def test_only_owner_deletes_users_and_the_last_owner_stays(owner, assistant, worker):
-    assert api_as(assistant).delete(f"/api/v1/users/{worker.pk}/").status_code == 403
-    assert api_as(worker).delete(f"/api/v1/users/{worker.pk}/").status_code == 404
+def test_assistant_deletes_workers_but_not_owners_and_workers_delete_nobody(owner, assistant, worker, worker2):
+    assert api_as(worker).delete(f"/api/v1/users/{worker2.pk}/").status_code in (403, 404)
+    assert api_as(assistant).delete(f"/api/v1/users/{owner.pk}/").status_code in (403, 404)
+    assert api_as(assistant).delete(f"/api/v1/users/{worker.pk}/").status_code == 200
 
 
 def test_organization_contact_person_and_note(owner):
@@ -248,3 +250,25 @@ def test_organization_contact_person_and_note(owner):
     assert r.status_code == 201 and r.data["contact_person"] == "Dilshod Aka" and r.data["note"] == "Doimiy mijoz"
     patched = api_as(owner).patch(f"/api/v1/users/{r.data['id']}/", {"note": "VIP"}, format="json")
     assert patched.data["note"] == "VIP" and io.BytesIO is not None
+
+
+def test_own_uploaded_image_becomes_a_public_profile_photo(client_user):
+    photo = upload(client_user).data
+    r = api_as(client_user).patch("/api/v1/auth/me/", {"avatar_id": photo["id"]}, format="json")
+    url = r.data["avatar_url"]
+    assert r.status_code == 200 and url.startswith("http://testserver/api/v1/avatars/")
+    path = url.removeprefix("http://testserver")
+    assert APIClient().get(path).status_code == 200  # no token needed
+    # The private route does not open up, and a replaced photo stops being public.
+    assert APIClient().get(photo["url"]).status_code == 401
+    second = upload(client_user).data["id"]
+    api_as(client_user).patch("/api/v1/auth/me/", {"avatar_id": second}, format="json")
+    assert APIClient().get(path).status_code == 404
+
+
+def test_foreign_or_non_image_file_is_refused_as_a_profile_photo(client_user, client2):
+    foreign = upload(client2).data["id"]
+    document = upload(client_user, b"hello", "a.txt", "text/plain").data["id"]
+    for pk in (foreign, document):
+        r = api_as(client_user).patch("/api/v1/auth/me/", {"avatar_id": pk}, format="json")
+        assert r.status_code == 400 and r.data["error"]["code"] == "avatar_invalid"

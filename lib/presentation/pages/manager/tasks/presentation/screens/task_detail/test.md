@@ -39,3 +39,4 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 - [ ] Approving or deleting closes the screen and the lists reflect it; returning a result keeps the screen open on the refreshed task; deleting needs the confirmation first.
 - [ ] The price is written in the task's own currency (`uzs` → “so‘m”, otherwise “$”); a task without a client hides the client row, one for a private person labels it “Mijoz”.
 - [ ] The "⋯" menu offers "Tahrirlash" and "O‘chirish" for any task (owner and manager may delete any task).
+- [ ] A client order “Tekshiruvda”: no people block; the bottom bar has “Rad etish” (confirm dialog, then cancel) and “Tasdiqlash” (→ “Yangi”). The task list has a “Tekshiruvda” tab. There is no result approval or return for rework.

@@ -12,7 +12,7 @@ import 'package:eco_task/presentation/public/widgets/bottom_action_bar.dart';
 import 'package:eco_task/presentation/public/button/primary_button.dart';
 import 'package:eco_task/presentation/public/widgets/inner_bar.dart';
 import 'package:eco_task/presentation/public/widgets/input_box.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
 
 import '../bloc/bloc.dart';

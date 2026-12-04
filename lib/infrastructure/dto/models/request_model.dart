@@ -90,20 +90,4 @@ class RequestModel {
     'createdAt': createdAt.toIso8601String(),
     'comments': [for (final c in comments) c.toJson()],
   };
-
-  /// Copy with a new [comments] list.
-  RequestModel withComments(List<CommentModel> value) => RequestModel(
-    id: id,
-    client: client,
-    title: title,
-    createdAt: createdAt,
-    detail: detail,
-    kind: kind,
-    address: address,
-    slot: slot,
-    status: status,
-    date: date,
-    assignee: assignee,
-    comments: value,
-  );
 }

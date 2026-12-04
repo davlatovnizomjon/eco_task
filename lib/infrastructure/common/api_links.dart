@@ -69,9 +69,6 @@ class ApiLinks {
   /// `GET` — paged, filtered task list of the signed-in scope; `POST` creates.
   static const tasks = 'tasks';
 
-  /// `GET` — tasks of one month for the calendar (not paged).
-  static const calendar = 'tasks/calendar';
-
   /// `GET` — one task with expenses, comments and log; `PUT` edits it.
   static String task(String id) => 'tasks/$id';
 
@@ -83,9 +80,6 @@ class ApiLinks {
 
   /// Marks a task as failed with a reason.
   static String taskFail(String id) => 'tasks/$id/fail';
-
-  /// Reports progress on a task.
-  static String taskProgress(String id) => 'tasks/$id/progress';
 
   /// `POST` multipart — uploads one file.
   static const files = 'files/';
@@ -106,11 +100,7 @@ class ApiLinks {
   static String get meSocket => '$wsBase/ws/me/';
 
   /// `POST` — adds a comment.
-
   static String taskComments(String id) => 'tasks/$id/comments';
-
-  /// `POST` — a worker adds an expense.
-  static String taskExpenses(String id) => 'tasks/$id/expenses';
 
   /// `POST` — a worker submits the result for review.
   static String taskSubmit(String id) => 'tasks/$id/submit';
@@ -118,32 +108,17 @@ class ApiLinks {
   /// `POST` — the boss approves the submitted result.
   static String taskApprove(String id) => 'tasks/$id/approve';
 
-  /// `POST` — the boss returns the task for rework.
-  static String taskReturn(String id) => 'tasks/$id/return';
+  /// `POST` — the company confirms a client's new order (review → open).
+  static String taskConfirm(String id) => 'tasks/$id/confirm';
 
-  /// `POST` — marks the task reward as paid out.
-  static String taskPay(String id) => 'tasks/$id/pay';
-
-  /// `GET` — paged expenses list with a status filter.
-  static const expenses = 'expenses';
-
-  /// `GET` — money totals and filter counters of the expenses screen.
-  static const expensesSummary = 'expenses/summary';
-
-  /// `POST` — approves (with `amount`) or rejects one expense.
-  static String expenseReview(String taskId, String expenseId) => 'tasks/$taskId/expenses/$expenseId/review';
-
-  /// `POST` — marks an approved expense as paid out.
-  static String expensePay(String taskId, String expenseId) => 'tasks/$taskId/expenses/$expenseId/pay';
+  /// `POST` — a worker takes a free open task (open → in progress).
+  static String taskTake(String id) => 'tasks/$id/take';
 
   /// `GET` — paged staff or client directory; `POST` opens a new account.
   static const users = 'users';
 
   /// `GET` — one account.
   static String user(String id) => 'users/$id';
-
-  /// `GET`/`PUT` — role and permission switches of a staff member.
-  static String permissions(String id) => 'users/$id/permissions';
 
   /// `GET` — paged inbox of the signed-in user.
   static const notifications = 'notifications';
@@ -169,8 +144,11 @@ class ApiLinks {
   /// `POST` — prepares the downloadable file of one statistics screen.
   static const statsExport = 'reports/export';
 
-  /// `GET` — numbers of the profile screen.
-  static const profileSummary = 'profile/summary';
+  /// `GET` — the report tab's numbers (`currency`, `year`).
+  static const reportOverview = 'reports/overview';
+
+  /// `GET` — the Excel file of one report kind (`kind` = staff, clients, finance, tasks or all).
+  static const reportFile = 'reports/export-file';
 
   /// `PATCH` — edits the signed-in person's `{name, login}`; returns the updated account.
   static const account = 'account';

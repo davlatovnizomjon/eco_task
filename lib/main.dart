@@ -1,9 +1,8 @@
 import 'dart:async';
 
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
 import 'constants/app_config.dart';
@@ -14,10 +13,10 @@ import 'infrastructure/common/mock_dio_client.dart';
 import 'infrastructure/common/mock_json_data/mock_chat_connection.dart';
 import 'infrastructure/common/mock_json_data/mock_store.dart';
 import 'infrastructure/repository/about_repository.dart';
+import 'infrastructure/repository/company_repository.dart';
 import 'infrastructure/repository/app_update_repository.dart';
 import 'infrastructure/repository/call_repository.dart';
 import 'infrastructure/repository/chat_repository.dart';
-import 'infrastructure/repository/expenses_repository.dart';
 import 'infrastructure/repository/files_repository.dart';
 import 'infrastructure/repository/notifications_repository.dart';
 import 'infrastructure/repository/reports_repository.dart';
@@ -54,7 +53,7 @@ Future<void> main() async {
 
   runApp(
     EasyLocalization(
-      supportedLocales: const [Locale('uz')],
+      supportedLocales: const [Locale('uz'), Locale('ru'), Locale('en')],
       fallbackLocale: const Locale('uz'),
       path: 'assets/translations',
       child: EcoTasksApp(session: session, settings: SettingsRepository(local), loginLock: LoginLockRepository(local)),
@@ -87,9 +86,6 @@ class _EcoTasksAppState extends State<EcoTasksApp> with WidgetsBindingObserver {
   /// Data source of tasks; shared by every feature that reads or writes them.
   late final TasksRepository _tasks;
 
-  /// Data source of expenses.
-  late final ExpensesRepository _expenses;
-
   /// Data source of the staff and client directory.
   late final TeamRepository _team;
 
@@ -117,6 +113,9 @@ class _EcoTasksAppState extends State<EcoTasksApp> with WidgetsBindingObserver {
   /// Source of the client's "About us" page.
   late final AboutRepository _about;
 
+  /// The owner's company switches, texts and announcements.
+  late final CompanyRepository _company;
+
   /// Push notifications (Firebase Cloud Messaging); null in mock mode.
   PushService? _push;
 
@@ -126,11 +125,24 @@ class _EcoTasksAppState extends State<EcoTasksApp> with WidgetsBindingObserver {
   /// Palette last applied to the global theme, to detect changes.
   bool? _dark;
 
+  /// Language last applied, to repaint every screen when the person switches it.
+  Locale? _locale;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    /// The language now chosen (this call registers a dependency on it).
+    final locale = context.locale;
+    DioClient.language = locale.languageCode;
+    if (_locale != null && _locale != locale) WidgetsBinding.instance.addPostFrameCallback((_) => _rebuildAll());
+    _locale = locale;
+  }
+
   @override
   void initState() {
     super.initState();
     _tasks = TasksRepository();
-    _expenses = ExpensesRepository();
     _team = TeamRepository();
     _notifications = NotificationsRepository();
     _reports = ReportsRepository();
@@ -138,6 +150,7 @@ class _EcoTasksAppState extends State<EcoTasksApp> with WidgetsBindingObserver {
     _support = SupportRepository();
     _files = FilesRepository();
     _about = AboutRepository();
+    _company = CompanyRepository();
     _chat = ChatRepository(
       connector: AppConfig.useMockData
           ? (id) =>
@@ -217,7 +230,6 @@ class _EcoTasksAppState extends State<EcoTasksApp> with WidgetsBindingObserver {
         RepositoryProvider.value(value: widget.settings),
         RepositoryProvider.value(value: widget.loginLock),
         RepositoryProvider.value(value: _tasks),
-        RepositoryProvider.value(value: _expenses),
         RepositoryProvider.value(value: _team),
         RepositoryProvider.value(value: _notifications),
         RepositoryProvider.value(value: _reports),
@@ -227,6 +239,7 @@ class _EcoTasksAppState extends State<EcoTasksApp> with WidgetsBindingObserver {
         RepositoryProvider.value(value: _support),
         RepositoryProvider.value(value: _files),
         RepositoryProvider.value(value: _about),
+        RepositoryProvider.value(value: _company),
       ],
       child: ValueListenableBuilder<AppSettings>(
         valueListenable: widget.settings.settings,
@@ -255,7 +268,11 @@ class _EcoTasksAppState extends State<EcoTasksApp> with WidgetsBindingObserver {
                   return MediaQuery.withClampedTextScaling(
                     minScaleFactor: 1,
                     maxScaleFactor: settings.bigText ? 1.3 : 1,
-                    child: UpdateGate(child: child!),
+                    // Default status-bar style of every page; a page lying on a picture overrides it with its own region.
+                    child: AnnotatedRegion<SystemUiOverlayStyle>(
+                      value: theme.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+                      child: UpdateGate(child: child!),
+                    ),
                   );
                 },
               );

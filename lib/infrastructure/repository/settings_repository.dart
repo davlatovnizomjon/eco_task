@@ -22,12 +22,6 @@ class AppSettings {
   /// True when overdue tasks are reminded daily.
   final bool daily;
 
-  /// Keys of notification switches turned off.
-  final Set<String> off;
-
-  /// Enabled reminder offsets (`m15`, `h1`, `d1`).
-  final Set<String> remind;
-
   /// Builds a snapshot from its parts.
   const AppSettings({
     required this.themeMode,
@@ -36,30 +30,18 @@ class AppSettings {
     required this.quiet,
     required this.morning,
     required this.daily,
-    required this.off,
-    required this.remind,
   });
 
   /// Copy with the given fields replaced.
-  AppSettings copyWith({
-    ThemeMode? themeMode,
-    bool? permOn,
-    bool? bigText,
-    bool? quiet,
-    bool? morning,
-    bool? daily,
-    Set<String>? off,
-    Set<String>? remind,
-  }) => AppSettings(
-    themeMode: themeMode ?? this.themeMode,
-    permOn: permOn ?? this.permOn,
-    bigText: bigText ?? this.bigText,
-    quiet: quiet ?? this.quiet,
-    morning: morning ?? this.morning,
-    daily: daily ?? this.daily,
-    off: off ?? this.off,
-    remind: remind ?? this.remind,
-  );
+  AppSettings copyWith({ThemeMode? themeMode, bool? permOn, bool? bigText, bool? quiet, bool? morning, bool? daily}) =>
+      AppSettings(
+        themeMode: themeMode ?? this.themeMode,
+        permOn: permOn ?? this.permOn,
+        bigText: bigText ?? this.bigText,
+        quiet: quiet ?? this.quiet,
+        morning: morning ?? this.morning,
+        daily: daily ?? this.daily,
+      );
 }
 
 /// Owns the device settings (theme, notification switches).
@@ -83,8 +65,6 @@ class SettingsRepository {
           quiet: local.quiet,
           morning: local.morning,
           daily: local.daily,
-          off: local.off.toSet(),
-          remind: local.remind.toSet(),
         ),
       );
 
@@ -101,22 +81,6 @@ class SettingsRepository {
   Future<void> setNotificationsAllowed({required bool allowed}) async {
     await _local.setPermOn(allowed);
     settings.value = value.copyWith(permOn: allowed);
-  }
-
-  /// Flips one notification switch (`newTask`, `status`, `comment`, ...).
-  Future<void> toggleNotification(String key) async {
-    final next = {...value.off};
-    if (!next.remove(key)) next.add(key);
-    await _local.setOff(next.toList());
-    settings.value = value.copyWith(off: next);
-  }
-
-  /// Flips one reminder offset (`m15`, `h1`, `d1`).
-  Future<void> toggleReminder(String key) async {
-    final next = {...value.remind};
-    if (!next.remove(key)) next.add(key);
-    await _local.setRemind(next.toList());
-    settings.value = value.copyWith(remind: next);
   }
 
   /// Stores and publishes the "bigger text" switch.

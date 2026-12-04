@@ -29,6 +29,13 @@ def reply_summary(parent: Message | None) -> dict | None:
     }
 
 
+def location_summary(message) -> dict | None:
+    """The shared place of a location message as `{latitude, longitude, place}`; None for any other message."""
+    if message.deleted_at or message.latitude is None or message.longitude is None:
+        return None
+    return {"latitude": float(message.latitude), "longitude": float(message.longitude), "place": message.place}
+
+
 class MessageSerializer(serializers.ModelSerializer):
     sender = UserBriefSerializer(read_only=True)
     body = serializers.SerializerMethodField()
@@ -36,12 +43,13 @@ class MessageSerializer(serializers.ModelSerializer):
     reactions = serializers.SerializerMethodField()
     attachment = serializers.SerializerMethodField()
     reply_to = serializers.SerializerMethodField()
+    location = serializers.SerializerMethodField()
 
     class Meta:
         model = Message
         fields = [
             "id", "conversation", "sender", "body", "client_msg_id", "created_at", "edited_at", "deleted", "reactions",
-            "attachment", "reply_to",
+            "attachment", "reply_to", "location",
         ]  # fmt: skip
         read_only_fields = fields
 
@@ -62,16 +70,24 @@ class MessageSerializer(serializers.ModelSerializer):
     def get_reply_to(self, message) -> dict | None:
         return reply_summary(message.reply_to)
 
+    def get_location(self, message) -> dict | None:
+        return location_summary(message)
+
 
 class MessageInputSerializer(serializers.Serializer):
     body = serializers.CharField(max_length=4000, required=False, allow_blank=True)
     client_msg_id = serializers.CharField(max_length=64, required=False, allow_blank=True)
     reply_to = serializers.IntegerField(min_value=1, required=False, allow_null=True)
     attachment_id = serializers.IntegerField(min_value=1, required=False, allow_null=True)
+    latitude = serializers.DecimalField(max_digits=9, decimal_places=6, min_value=-90, max_value=90, required=False)
+    longitude = serializers.DecimalField(max_digits=9, decimal_places=6, min_value=-180, max_value=180, required=False)
+    place = serializers.CharField(max_length=255, required=False, allow_blank=True)
 
     def validate(self, attrs):
-        if not attrs.get("body", "").strip() and not attrs.get("attachment_id"):
-            raise serializers.ValidationError({"body": "A message needs text or an attachment."})
+        if ("latitude" in attrs) != ("longitude" in attrs):
+            raise serializers.ValidationError({"longitude": "Send both coordinates or none."})
+        if not attrs.get("body", "").strip() and not attrs.get("attachment_id") and "latitude" not in attrs:
+            raise serializers.ValidationError({"body": "A message needs text, an attachment or a place."})
         return attrs
 
 
@@ -101,8 +117,8 @@ class ConversationCreateSerializer(serializers.Serializer):
     member_ids = serializers.ListField(child=serializers.IntegerField(), required=False, max_length=100)
 
     def validate(self, attrs):
-        need = {"DIRECT": "user", "TASK": "task", "GROUP": "title"}[attrs["kind"]]
-        if need not in attrs:
+        need = {"DIRECT": "user", "TASK": "task", "GROUP": "title", "GENERAL": None}[attrs["kind"]]
+        if need and need not in attrs:
             raise serializers.ValidationError({need: "This field is required for this kind."})
         return attrs
 

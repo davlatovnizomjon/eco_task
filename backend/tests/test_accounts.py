@@ -33,7 +33,12 @@ def test_inactive_user_has_no_capability(owner):
 def test_login_success_and_secrets_not_returned(owner):
     r = APIClient().post("/api/v1/auth/login/", {"username": "owner", "password": PASSWORD}, format="json")
     assert r.status_code == 200 and r.data["token"]
-    assert set(r.data["user"]) == {"id", "full_name", "role", "is_verified"}  # nothing else about the account is sent at sign-in
+    assert set(r.data["user"]) == {
+        "id",
+        "full_name",
+        "role",
+        "is_verified",
+    }  # nothing else about the account is sent at sign-in
     assert AuthToken.objects.get().key_hash != r.data["token"]  # only the digest is stored
 
 
@@ -111,16 +116,16 @@ def test_lock_is_per_username_and_unknown_names_are_counted_alike(owner, worker)
 
 
 @pytest.mark.parametrize(
-    "language,title",
+    "language,message",
     [
-        ("uz", "Login yoki parol noto‘g‘ri"),
-        ("uz-Cyrl", "Логин ёки парол нотўғри"),
-        ("ru-RU,ru;q=0.9", "Неверный логин или пароль"),
+        ("uz", "Login yoki parol noto‘g‘ri."),
+        ("uz-Cyrl", "Логин ёки парол нотўғри."),
+        ("ru-RU,ru;q=0.9", "Неверный логин или пароль."),
     ],
 )
-def test_error_texts_follow_the_accept_language_header(owner, language, title):
+def test_error_texts_follow_the_accept_language_header(owner, language, message):
     error = _login(HTTP_ACCEPT_LANGUAGE=language).data["error"]
-    assert error["title"] == title and error["message"]
+    assert error["message"] == message and "title" not in error
 
 
 def test_locked_message_is_translated_and_says_the_minutes(owner):
@@ -128,7 +133,6 @@ def test_locked_message_is_translated_and_says_the_minutes(owner):
         _login()
     r = _login(HTTP_ACCEPT_LANGUAGE="ru")
     assert r.status_code == 429
-    assert r.data["error"]["title"] == "Вход временно заблокирован"
     assert r.data["error"]["message"] == "Слишком много неудачных попыток. Повторите через 5 мин."
 
 
@@ -522,3 +526,33 @@ def test_assistant_sees_client_account_data_but_no_money(owner, assistant, clien
     data = api_as(assistant).get(f"/api/v1/users/{client_user.pk}/").data
     assert data["address"] == "Sergeli" and data["is_org"] is True
     assert "agreed_value" not in data and "currency" not in data
+
+
+@pytest.mark.parametrize("name", ["", "A", "Al", "  Al  "])
+def test_own_name_shorter_than_three_characters_is_refused(client_user, name):
+    r = api_as(client_user).patch("/api/v1/auth/me/", {"full_name": name}, format="json")
+    assert r.status_code == 400 and r.data["error"]["code"] == "name_too_short"
+
+
+def test_own_name_of_three_characters_is_accepted(client_user):
+    r = api_as(client_user).patch("/api/v1/auth/me/", {"full_name": "Ali"}, format="json")
+    assert r.status_code == 200 and r.data["full_name"] == "Ali"
+
+
+def test_specialty_is_validated_and_saved(owner):
+    api = api_as(owner)
+    ok = api.post(
+        "/api/v1/users/",
+        {"username": "g1", "password": "S3cure-pass!x", "role": "WORKER", "full_name": "A B", "specialty": "Elektrik"},
+        format="json",
+    )
+    assert ok.status_code == 201 and ok.data["specialty"] == "Elektrik"
+    bad = api.post(
+        "/api/v1/users/",
+        {"username": "g2", "password": "S3cure-pass!x", "role": "WORKER", "specialty": "Pilot"},
+        format="json",
+    )
+    assert bad.status_code == 400
+    assert api.patch(f"/api/v1/users/{ok.data['id']}/", {"specialty": "Haydovchi"}, format="json").data[
+        "specialty"
+    ] == ("Haydovchi")

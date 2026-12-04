@@ -23,3 +23,4 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 
 - [ ] `isLoading: true` bo‘lsa, takroriy bosishda ham `onPressed` hech qachon chaqirilmaydi.
 - [ ] `trailingIcon` berilmasa, belgi ham, ortiqcha bo‘shliq ham chizilmaydi.
+- [ ] Har qanday o‘chiq tugma (asosiy, konturli, xavfli, matnli) kulrang fon va kulrang yozuvda, chegarasiz, bosilmaydi; yuklanayotgan tugma o‘z rangida qoladi.

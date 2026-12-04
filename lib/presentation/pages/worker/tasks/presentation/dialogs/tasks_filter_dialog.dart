@@ -7,11 +7,8 @@ import 'package:eco_task/domain/common/enums/task_status.dart';
 import 'package:eco_task/helpers/dialog_helpers.dart';
 import 'package:eco_task/infrastructure/dto/models/task_query.dart';
 import 'package:eco_task/presentation/public/dialogs/date_range_dialog.dart';
-import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/presentation/public/button/primary_button.dart';
-import 'package:eco_task/presentation/public/widgets/card_widget.dart';
 import 'package:eco_task/presentation/public/widgets/filter_pill.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
 import 'package:eco_task/utils/formatters/date_formatter.dart';
 
 import '../../bloc/bloc.dart';

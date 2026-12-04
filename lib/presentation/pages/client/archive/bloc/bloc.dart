@@ -12,17 +12,24 @@ import 'package:eco_task/infrastructure/repository/tasks_repository.dart';
 part 'event.dart';
 part 'state.dart';
 
-/// Drives the archive of closed orders: the client's orders with status done, fail, canceled (newest first), server-paged and served cache-first,
-/// with pull-to-refresh and load-more.
+/// Drives one tab of the order history: its closed orders (newest first), server-paged and served cache-first, with
+/// pull-to-refresh and load-more.
 class ArchiveBloc extends Bloc<ArchiveEvent, ArchiveState> {
   /// Data source of every order request; owned by the app root.
   final TasksRepository repository;
 
-  /// Which orders this list shows.
-  static const _query = TaskQuery(statuses: {TaskStatus.done, TaskStatus.fail, TaskStatus.canc}, sort: TaskSort.created);
+  /// Which orders each tab shows: all closed ones, the finished ones, the ones that did not happen (canceled or failed).
+  static const _queries = [
+    TaskQuery(statuses: {TaskStatus.done, TaskStatus.fail, TaskStatus.canc}, sort: TaskSort.created),
+    TaskQuery(statuses: {TaskStatus.done}, sort: TaskSort.created),
+    TaskQuery(statuses: {TaskStatus.fail, TaskStatus.canc}, sort: TaskSort.created),
+  ];
+
+  /// Which tab this list is: 0 all, 1 finished, 2 canceled. Every tab has its own bloc.
+  final int tab;
 
   /// Wires the handlers of the list.
-  ArchiveBloc({required this.repository}) : super(const ArchiveState()) {
+  ArchiveBloc({required this.repository, required this.tab}) : super(const ArchiveState()) {
     on<ArchiveStarted>((event, emit) => _fetch(emit, refreshing: false));
     on<ArchiveRefreshed>((event, emit) => _fetch(emit, refreshing: true));
     on<ArchiveMoreRequested>(_onMore);
@@ -31,7 +38,8 @@ class ArchiveBloc extends Bloc<ArchiveEvent, ArchiveState> {
   /// Loads page 1. A non-empty cache is emitted first as `success`, then replaced by the fresh page; an error keeps a
   /// non-empty cache on screen and, with nothing to show, turns into the error state.
   Future<void> _fetch(Emitter<ArchiveState> emit, {required bool refreshing}) async {
-    final cached = repository.cachedTasks(_query);
+    final query = _queries[tab];
+    final cached = repository.cachedTasks(query);
     emit(
       state.copyWith(
         refreshing: refreshing,
@@ -44,7 +52,7 @@ class ArchiveBloc extends Bloc<ArchiveEvent, ArchiveState> {
       ),
     );
     try {
-      final fresh = await repository.getTasks(_query);
+      final fresh = await repository.getTasks(query);
       emit(
         state.copyWith(
           status: ScreenStatus.success,
@@ -75,7 +83,7 @@ class ArchiveBloc extends Bloc<ArchiveEvent, ArchiveState> {
     if (state.isLoadingMore || state.status.isLoading || state.page >= state.lastPage) return;
     emit(state.copyWith(isLoadingMore: true));
     try {
-      final next = await repository.getTasks(_query, page: state.page + 1);
+      final next = await repository.getTasks(_queries[tab], page: state.page + 1);
       emit(
         state.copyWith(
           items: [...state.items, ...next.items],

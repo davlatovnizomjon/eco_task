@@ -20,7 +20,7 @@ late DioClient dioClient;
 ///
 /// The Django backend answers every error as `{"error": {"code", "message"}}`
 /// (`message` is a sentence in the `Accept-Language` language, or a field-to-messages map for validation errors).
-/// The older RFC 7807 shape (`{title, status, detail}`) is still understood, as
+/// The older RFC 7807 shape (`{status, detail}`) is still understood, as
 /// the mock backend emits it. The wording is written for humans, so it is
 /// surfaced verbatim rather than replaced with text invented here.
 class DioClient {
@@ -51,6 +51,8 @@ class DioClient {
         responseBody: kDebugMode,
         responseHeader: false,
         error: kDebugMode,
+        // A downloaded file is thousands of numbers when printed: this logger skips it, `bytes` sums it up instead.
+        filter: (_, args) => !(args.isResponse && args.hasUint8ListData),
       ),
     );
     return _dio = instance;
@@ -73,8 +75,18 @@ class DioClient {
         path,
         options: Options(responseType: ResponseType.bytes, headers: authHeaders()),
       );
-      return response.data ?? const [];
+      final data = response.data ?? const <int>[];
+      // The logger skips byte bodies, so the answer is reported here in one line: status, type and size.
+      if (kDebugMode) {
+        final type = response.headers.value(Headers.contentTypeHeader) ?? 'unknown type';
+        debugPrint(
+          '╔╣ Response ║ GET ║ Status: ${response.statusCode} ║ $path ║ $type ║ ${(data.length / 1024).toStringAsFixed(1)} KB',
+        );
+      }
+      return data;
     } on DioException catch (e) {
+      // The same for a failure, whose answer the logger skips too.
+      if (kDebugMode) debugPrint('╔╣ DioError ║ GET ║ Status: ${e.response?.statusCode ?? e.type.name} ║ $path');
       throw await mapError(e);
     }
   }
@@ -196,9 +208,7 @@ class DioClient {
     // A 401 from the sign-in call itself means "wrong credentials", not an
     // expired session, so the backend's wording is shown as a plain message.
     if (status == 401 && _loginPaths.contains(e.requestOptions.path)) {
-      return detail == null
-          ? const UnExpectedErrorResponse()
-          : MessageErrorResponse(detail, statusCode: status, title: _errorTitle(e.response?.data));
+      return detail == null ? const UnExpectedErrorResponse() : MessageErrorResponse(detail, statusCode: status);
     }
     // An expired session is only reported: the session is cleared when the user confirms ("Qayta kirish" / OK), so the
     // screen keeps showing the failure until then.
@@ -209,19 +219,7 @@ class DioClient {
     if (detail == null) return const UnExpectedErrorResponse();
     return status == 400
         ? ValidationErrorResponse(detail)
-        : MessageErrorResponse(
-            detail,
-            statusCode: status,
-            title: _errorTitle(e.response?.data),
-            retryAfter: _retryAfter(e.response?.data),
-          );
-  }
-
-  /// `error.title` of a Django error envelope, or null.
-  String? _errorTitle(Object? body) {
-    final envelope = body is Map ? body['error'] : null;
-    final title = envelope is Map ? envelope['title'] : null;
-    return title is String && title.trim().isNotEmpty ? title.trim() : null;
+        : MessageErrorResponse(detail, statusCode: status, retryAfter: _retryAfter(e.response?.data));
   }
 
   /// `error.retry_after` (seconds) of a Django error envelope, or null.
@@ -232,7 +230,7 @@ class DioClient {
   }
 
   /// Extracts the human-readable text out of an RFC 7807 body, falling back
-  /// to the field errors and finally to `title`. Returns null when the body
+  /// to the field errors. Returns null when the body
   /// carries no wording, so the caller can use the app's generic message.
   @protected
   String? problemDetail(Object? body) {
@@ -243,13 +241,8 @@ class DioClient {
       final value = body[key];
       if (value is String && value.trim().isNotEmpty) return value.trim();
     }
-    // A model-validation body carries no `detail` at all: its wording sits
-    // per field in `errors`, under a fixed English `title` — so the first
-    // field message is read before falling back to that title.
-    final fieldError = _firstFieldError(body['errors']);
-    if (fieldError != null) return fieldError;
-    final title = body['title'];
-    return title is String && title.trim().isNotEmpty ? title.trim() : null;
+    // A model-validation body carries no `detail` at all: its wording sits per field in `errors`.
+    return _firstFieldError(body['errors']);
   }
 
   /// Text of a Django `error.message`: a sentence, a list of sentences or a

@@ -20,14 +20,13 @@ import 'package:eco_task/presentation/public/widgets/large_title_header.dart';
 import 'package:eco_task/presentation/public/widgets/refresh_list.dart';
 import 'package:eco_task/presentation/public/widgets/search_field.dart';
 import 'package:eco_task/presentation/public/widgets/underline_tabs.dart';
-import 'package:eco_task/presentation/public/widgets/smart_loading.dart';
+import 'package:eco_task/presentation/public/widgets/task_card.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
 
 import '../bloc/bloc.dart';
 import 'dialogs/tasks_filter_dialog.dart';
-import 'widgets/task_list_row.dart';
 
-/// Manager tasks tab: large title with the "new" action, search + filter, six status tabs and the flat task list. Provides [TasksBloc] over the app-wide [TasksRepository].
+/// Manager tasks tab: large title with the "new" action, search + filter, six status tabs and the list of [TaskCard]s. Provides [TasksBloc] over the app-wide [TasksRepository].
 class TasksScreen extends StatelessWidget {
   /// Builds the tab.
   const TasksScreen({super.key});
@@ -68,7 +67,7 @@ class _TasksViewState extends State<_TasksView> {
     super.dispose();
   }
 
-  /// Index of the status tab that matches [query]: all, new, in progress, overdue, done, failed.
+  /// Index of the status tab that matches [query]: all, new, in progress, overdue, done, failed, in review.
   static int _tabOf(TaskQuery query) {
     if (query.overdueOnly) return 3;
     if (query.statuses.length != 1) return 0;
@@ -77,6 +76,7 @@ class _TasksViewState extends State<_TasksView> {
       TaskStatus.prog => 2,
       TaskStatus.done => 4,
       TaskStatus.fail => 5,
+      TaskStatus.rev => 6,
       _ => 0,
     };
   }
@@ -160,6 +160,7 @@ class _TasksViewState extends State<_TasksView> {
                       TrWords.dashOverdue.tr(),
                       TrWords.tlDoneTab.tr(),
                       TrWords.tlFailTab.tr(),
+                      TrWords.stRev.tr(),
                     ],
                     selected: _tabOf(query),
                     onChanged: (i) => bloc.add(
@@ -170,6 +171,7 @@ class _TasksViewState extends State<_TasksView> {
                             2 => {TaskStatus.prog},
                             4 => {TaskStatus.done},
                             5 => {TaskStatus.fail},
+                            6 => {TaskStatus.rev},
                             _ => <TaskStatus>{},
                           },
                           overdueOnly: i == 3,
@@ -181,11 +183,10 @@ class _TasksViewState extends State<_TasksView> {
               ),
             ),
             Expanded(
-              child: state.status.isLoading
-                  ? const Padding(padding: EdgeInsets.all(16), child: SmartLoading())
+              child: state.items.isEmpty && (state.status.isLoading || state.status == ScreenStatus.initial)
+                  ? const TaskCardSkeleton()
                   : RefreshList(
-                      padding: EdgeInsets.fromLTRB(16.w, 2.h, 16.w, FloatingTabBar.inset(context)),
-                      gap: 0,
+                      padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, FloatingTabBar.inset(context)),
                       onRefresh: () async {
                         bloc.add(const TasksRefreshed());
                         await bloc.stream.firstWhere((s) => !s.refreshing);
@@ -201,10 +202,10 @@ class _TasksViewState extends State<_TasksView> {
                       ),
                       emptyPlaceholder: _empty(_tabOf(query)),
                       children: [
-                        for (final (i, task) in state.items.indexed)
-                          TaskListRow(
+                        for (final task in state.items)
+                          TaskCard(
+                            key: ValueKey(task.id),
                             task: task,
-                            first: i == 0,
                             onTap: () => context.push(Routes.taskDetail.of(task.id)),
                           ),
                       ],

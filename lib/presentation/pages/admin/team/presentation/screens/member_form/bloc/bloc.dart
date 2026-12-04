@@ -7,44 +7,44 @@ import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/domain/common/enums/screen_status.dart';
 import 'package:eco_task/domain/common/enums/user_role.dart';
 import 'package:eco_task/helpers/response_helper.dart';
+import 'package:eco_task/infrastructure/dto/models/app_user.dart';
 import 'package:eco_task/infrastructure/dto/models/new_account.dart';
 import 'package:eco_task/infrastructure/repository/team_repository.dart';
 import 'package:eco_task/utils/formatters/phone_formatter.dart';
-import 'package:eco_task/infrastructure/dto/models/app_user.dart';
 
 part 'event.dart';
 part 'state.dart';
 
-/// Drives the "open an account" form for staff or clients: keeps every typed
-/// value, generates the temporary password, validates on submit and creates the
-/// account through [TeamRepository].
+/// Drives the account form (boards 5.4–5.7, 5.14): opens a new staff or client account, or edits and deletes an
+/// existing one. A new account signs in with its phone number; a temporary password is generated for it.
 class MemberFormBloc extends Bloc<MemberFormEvent, MemberFormState> {
-  /// Data source of account creation; owned by the app root.
+  /// Data source of the accounts; owned by the app root.
   final TeamRepository repository;
 
-  /// True when a client account is being opened, false for staff.
+  /// True for a client account, false for staff.
   final bool client;
-
-  /// Team a new staff member joins (the boss's own team).
-  final String team;
 
   /// Id of the account being edited; null when opening a new one.
   final String? editId;
 
   /// Wires the handlers of the form.
-  MemberFormBloc({required this.repository, required this.client, required this.team, this.editId})
+  MemberFormBloc({required this.repository, required this.client, this.editId})
     : super(MemberFormState(password: _generate())) {
-    on<MemberFormNameChanged>((event, emit) => emit(state.copyWith(name: event.value)));
-    on<MemberFormPhoneChanged>((event, emit) => emit(state.copyWith(phone: event.value)));
-    on<MemberFormLoginChanged>((event, emit) => emit(state.copyWith(login: event.value)));
-    on<MemberFormPasswordRegenerated>((event, emit) => emit(state.copyWith(password: _generate())));
+    on<MemberFormChanged>(
+      (event, emit) =>
+          emit(state.copyWith(first: event.first, last: event.last, phone: event.phone, address: event.address)),
+    );
     on<MemberFormRoleChanged>((event, emit) => emit(state.copyWith(role: event.value)));
-    on<MemberFormOrgChanged>((event, emit) => emit(state.copyWith(isOrg: event.isOrg)));
-    on<MemberFormAddressChanged>((event, emit) => emit(state.copyWith(address: event.value)));
-    on<MemberFormContactChanged>((event, emit) => emit(state.copyWith(contactPerson: event.value)));
-    on<MemberFormNoteChanged>((event, emit) => emit(state.copyWith(note: event.value)));
+    on<MemberFormSpecialtyChanged>((event, emit) => emit(state.copyWith(specialty: event.value)));
     on<MemberFormStarted>(_onStarted);
     on<MemberFormSubmitted>(_onSubmitted);
+    on<MemberFormDeleted>(_onDeleted);
+  }
+
+  /// A random 4-digit + 1-letter temporary password.
+  static String _generate() {
+    final random = Random();
+    return '${1000 + random.nextInt(9000)}${String.fromCharCode(97 + random.nextInt(26))}${random.nextInt(90) + 10}';
   }
 
   /// Loads the account being edited and fills the form with it.
@@ -52,16 +52,17 @@ class MemberFormBloc extends Bloc<MemberFormEvent, MemberFormState> {
     emit(state.copyWith(status: ScreenStatus.loading));
     try {
       final user = await repository.getUser(editId!);
+      final words = user.name.trim().split(RegExp(r'\s+'));
       emit(
         state.copyWith(
           status: ScreenStatus.initial,
           seed: user,
-          name: user.name,
+          first: words.first,
+          last: words.skip(1).join(' '),
           phone: user.phone,
+          role: user.role == UserRole.assistant ? UserRole.assistant : UserRole.worker,
+          specialty: user.specialty,
           address: user.team,
-          isOrg: user.isOrg,
-          contactPerson: user.contactPerson,
-          note: user.note,
         ),
       );
     } catch (e) {
@@ -71,47 +72,35 @@ class MemberFormBloc extends Bloc<MemberFormEvent, MemberFormState> {
     }
   }
 
-  /// A random 4-digit + 1-letter temporary password.
-  static String _generate() {
-    final random = Random();
-    return '${1000 + random.nextInt(9000)}${String.fromCharCode(97 + random.nextInt(26))}';
-  }
-
-  /// Validates, then opens the account. A failed validation emits the FIRST
-  /// invalid field's message and flips `showErrors`; nothing is sent.
+  /// Validates, then saves. A failed validation shows the first invalid field's message and flips `showErrors`.
   Future<void> _onSubmitted(MemberFormSubmitted event, Emitter<MemberFormState> emit) async {
-    final invalid = state.nameError ?? state.loginError ?? state.phoneError;
+    final invalid = state.firstError ?? state.phoneError;
     if (invalid != null) {
       emit(state.copyWith(showErrors: true, response: MessageErrorResponse(invalid)));
       return;
     }
     emit(state.copyWith(status: ScreenStatus.loading, showErrors: true));
+    final name = '${state.first.trim()} ${state.last.trim()}'.trim();
+    final phone = PhoneFormatter.apiValue(state.phone);
     try {
       if (editId != null) {
-        final isOrg = client && state.isOrg;
         final saved = await repository.updateUser(editId!, {
-          'name': state.name.trim(),
-          'phone': PhoneFormatter.apiValue(state.phone),
-          if (client) ...{
-            'team': state.address.trim(),
-            'isOrg': isOrg,
-            'contactPerson': isOrg ? state.contactPerson.trim() : '',
-            'note': state.note.trim(),
-          },
+          'name': name,
+          'phone': phone,
+          if (client) 'team': state.address.trim() else ...{'role': state.role.name, 'specialty': state.specialty},
         });
         emit(state.copyWith(status: ScreenStatus.success, created: saved));
         return;
       }
       final created = await repository.addUser(
         NewAccount(
-          login: state.login.trim().toLowerCase(),
-          name: state.name.trim(),
-          phone: PhoneFormatter.apiValue(state.phone),
+          // The phone's digits are the sign-in login of the new account.
+          login: phone.replaceAll(RegExp(r'\D'), ''),
+          name: name,
+          phone: phone,
           role: client ? UserRole.client : state.role,
-          team: client ? state.address.trim() : team,
-          isOrg: client && state.isOrg,
-          contactPerson: client && state.isOrg ? state.contactPerson.trim() : '',
-          note: client ? state.note.trim() : '',
+          team: client ? state.address.trim() : '',
+          specialty: client ? '' : state.specialty,
           password: state.password,
         ),
       );
@@ -123,6 +112,16 @@ class MemberFormBloc extends Bloc<MemberFormEvent, MemberFormState> {
           response: e is ScreenResponse ? e : const UnExpectedErrorResponse(),
         ),
       );
+    }
+  }
+
+  /// Deletes the account being edited.
+  Future<void> _onDeleted(MemberFormDeleted event, Emitter<MemberFormState> emit) async {
+    try {
+      await repository.deleteUser(editId!);
+      emit(state.copyWith(deleted: true));
+    } catch (e) {
+      emit(state.copyWith(response: e is ScreenResponse ? e : const UnExpectedErrorResponse()));
     }
   }
 }

@@ -37,7 +37,4 @@ class PersonStat {
     'lateDays': lateDays,
     'onTime': onTime,
   };
-
-  /// True when at least one task of this worker is overdue.
-  bool get hasLate => lateDays > 0;
 }

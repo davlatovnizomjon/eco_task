@@ -8,7 +8,7 @@ import '../button/primary_button.dart';
 
 /// The shared "nothing here" / "it failed" panel. Used for empty lists and
 /// for a failed load with a retry button, so both read the same everywhere.
-/// Scrollable on its own so pull-to-refresh works even on an empty screen.
+/// It stands STILL: dragging never moves it. As an empty list it has no pull-to-refresh; as a failed load it does.
 class EmptyView extends StatelessWidget {
   /// Headline of the panel.
   final String title;
@@ -40,61 +40,66 @@ class EmptyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(24.w, 40.h, 24.w, 24.h),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (tone == null)
-              Container(
-                width: 72.w,
-                height: 72.w,
-                decoration: BoxDecoration(color: theme.primaryTint, shape: BoxShape.circle),
-                alignment: Alignment.center,
-                child: AppIcon(icon ?? AppIcons.board, size: 30.sp, color: theme.primaryDark),
-              )
-            else
-              Container(
-                width: 64.w,
-                height: 64.w,
-                decoration: BoxDecoration(color: tone!.bgColor, borderRadius: 20.circular),
-                alignment: Alignment.center,
-                child: AppIcon(icon ?? AppIcons.board, size: 30.sp, color: tone!.color),
-              ),
-            16.h.height,
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: tone == null
-                  ? theme.cardTitle
-                  : theme.textStyle.copyWith(fontSize: 19.sp, height: 25 / 19, fontWeight: FontWeight.w700),
-            ),
-            if (message.isNotEmpty) ...[
-              6.h.height,
+    return ScrollConfiguration(
+      // No stretch or glow at the edges either.
+      behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
+      child: Center(
+        child: SingleChildScrollView(
+          // Clamped: the content stays put, but the drag is still reported to a pull-to-refresh above.
+          physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
+          padding: EdgeInsets.fromLTRB(24.w, 40.h, 24.w, 24.h),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (tone == null)
+                Container(
+                  width: 72.w,
+                  height: 72.w,
+                  decoration: BoxDecoration(color: theme.primaryTint, shape: BoxShape.circle),
+                  alignment: Alignment.center,
+                  child: AppIcon(icon ?? AppIcons.board, size: 30.sp, color: theme.primaryDark),
+                )
+              else
+                Container(
+                  width: 64.w,
+                  height: 64.w,
+                  decoration: BoxDecoration(color: tone!.bgColor, borderRadius: 20.circular),
+                  alignment: Alignment.center,
+                  child: AppIcon(icon ?? AppIcons.board, size: 30.sp, color: tone!.color),
+                ),
+              16.h.height,
               Text(
-                message,
+                title,
                 textAlign: TextAlign.center,
-                maxLines: 4,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: tone == null
-                    ? theme.cardSubtitle.copyWith(height: 1.4)
-                    : theme.cardSubtitle.copyWith(fontSize: 15.sp, height: 21 / 15),
+                    ? theme.cardTitle
+                    : theme.textStyle.copyWith(fontSize: 19.sp, height: 25 / 19, fontWeight: FontWeight.w700),
               ),
+              if (message.isNotEmpty) ...[
+                6.h.height,
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: tone == null
+                      ? theme.cardSubtitle.copyWith(height: 1.4)
+                      : theme.cardSubtitle.copyWith(fontSize: 15.sp, height: 21 / 15),
+                ),
+              ],
+              if (onRetry != null) ...[
+                18.h.height,
+                PrimaryButton.unActive(
+                  text: TrWords.cRetry.tr(),
+                  icon: AppIcons.refresh,
+                  onPressed: onRetry,
+                  margin: EdgeInsets.symmetric(horizontal: 40.w),
+                ),
+              ],
             ],
-            if (onRetry != null) ...[
-              18.h.height,
-              PrimaryButton.unActive(
-                text: TrWords.cRetry.tr(),
-                icon: AppIcons.refresh,
-                onPressed: onRetry,
-                margin: EdgeInsets.symmetric(horizontal: 40.w),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );

@@ -6,5 +6,4 @@ library;
 export 'bloc/bloc.dart';
 export 'presentation/screens/task_detail/task_detail.dart';
 export 'presentation/screens/task_form/task_form.dart';
-export 'presentation/screens/today/today.dart';
 export 'presentation/tasks_screen.dart';

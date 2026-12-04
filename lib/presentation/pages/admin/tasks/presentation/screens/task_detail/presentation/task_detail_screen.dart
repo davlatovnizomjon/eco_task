@@ -1,40 +1,41 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:eco_task/constants/constants.dart';
-import 'package:eco_task/presentation/public/widgets/auth_image.dart';
+import 'package:eco_task/domain/common/enums/log_kind.dart';
 import 'package:eco_task/domain/common/enums/screen_status.dart';
+import 'package:eco_task/domain/common/enums/status_tone.dart';
 import 'package:eco_task/domain/common/enums/task_status.dart';
-import 'package:eco_task/helpers/dialog_helpers.dart';
 import 'package:eco_task/helpers/response_helper.dart';
 import 'package:eco_task/infrastructure/dto/models/task_model.dart';
 import 'package:eco_task/infrastructure/repository/tasks_repository.dart';
-import 'package:eco_task/presentation/public/dialogs/action_menu.dart';
-import 'package:eco_task/presentation/public/dialogs/confirm_dialog.dart';
-import 'package:eco_task/presentation/public/dialogs/photo_viewer.dart';
-import 'package:eco_task/presentation/public/dialogs/reject_dialog.dart';
-import 'package:eco_task/presentation/public/widgets/app_icon.dart';
-import 'package:eco_task/presentation/public/widgets/bottom_action_bar.dart';
 import 'package:eco_task/presentation/public/button/primary_button.dart';
+import 'package:eco_task/presentation/public/dialogs/action_menu.dart';
+import 'package:eco_task/presentation/public/errors/error_state.dart';
+import 'package:eco_task/presentation/public/toast/toast.dart';
+import 'package:eco_task/presentation/public/widgets/app_icon.dart';
+import 'package:eco_task/presentation/public/widgets/app_loader.dart';
 import 'package:eco_task/presentation/public/widgets/card_widget.dart';
-import 'package:eco_task/presentation/public/widgets/detail_row.dart';
-import 'package:eco_task/presentation/public/widgets/empty_view.dart';
+import 'package:eco_task/presentation/public/widgets/header_action.dart';
 import 'package:eco_task/presentation/public/widgets/inner_bar.dart';
-import 'package:eco_task/presentation/public/widgets/refresh_list.dart';
-import 'package:eco_task/presentation/public/widgets/smart_loading.dart';
-import 'package:eco_task/presentation/public/widgets/status_chip.dart';
+import 'package:eco_task/presentation/public/widgets/task_card.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
-import 'package:eco_task/utils/formatters/date_formatter.dart';
 import 'package:eco_task/utils/formatters/money_formatter.dart';
 
 import '../bloc/bloc.dart';
-import 'dialogs/task_assignees_dialog.dart';
-import 'widgets/assignee_line.dart';
+import 'dialogs/address_sheet.dart';
+import 'dialogs/cancel_sheet.dart';
+import 'widgets/cancel_reason_card.dart';
+import 'widgets/client_card.dart';
+import 'widgets/money_card.dart';
+import 'widgets/task_facts_card.dart';
+import 'widgets/task_head_card.dart';
+import 'widgets/team_card.dart';
 
-/// Details of one task for the admin: title and description, the facts card (status, client, deadline, address,
-/// price, creator, created), photos and the assignees with their roles. The "⋯" menu edits or deletes the task; a
-/// result waiting for a decision adds the reject / approve bar. Provides [TaskDetailBloc].
+/// Admin's task details: head, facts, the finishing figures, the client, the cancel reason and the team, with the
+/// chat and edit/assign/approve buttons for open tasks. Provides [TaskDetailBloc].
 class TaskDetailScreen extends StatelessWidget {
   /// Id of the task to show.
   final String taskId;
@@ -58,125 +59,184 @@ class _TaskDetailView extends StatelessWidget {
   /// Builds the view.
   const _TaskDetailView();
 
-  /// Assignees listed on the screen before the "N more" link.
-  static const _shown = 3;
+  /// Copies a short summary of [task] to the clipboard and says so in a toast.
+  Future<void> _share(BuildContext context, TaskModel task) async {
+    final lines = [
+      '${task.code} · ${task.title}',
+      if (task.address.isNotEmpty) task.address,
+      TaskCard.whenOf(task),
+      if (task.reward > 0) MoneyFormatter.amount(task.reward, task.currency),
+    ];
+    await Clipboard.setData(ClipboardData(text: lines.join('\n')));
+    if (!context.mounted) return;
+    showToast(context, '${TrWords.coCopied.tr()}: ${task.code}', kind: ToastKind.success);
+  }
 
-  /// Opens the "⋯" menu: edit, delete.
-  void _menu(BuildContext context, TaskModel task) {
-    /// Bloc of this screen, captured before the menu's own route is pushed.
+  /// Opens the edit form (with the staff sheet already open when [pickStaff]) and reloads afterwards.
+  Future<void> _edit(BuildContext context, TaskModel task, {bool pickStaff = false}) async {
     final bloc = context.read<TaskDetailBloc>();
+    await context.push('${Routes.taskEdit.of(task.id)}${pickStaff ? '?pick=staff' : ''}');
+    bloc.add(const TaskDetailRefreshed());
+  }
+
+  /// The "⋯" menu of an open task: edit, share, cancel.
+  void _menu(BuildContext context, TaskModel task) {
     ActionMenu.show(context, [
+      (icon: AppIcons.edit, label: TrWords.coEdit.tr(), danger: false, onTap: () => _edit(context, task)),
+      (icon: AppIcons.share, label: TrWords.coShare.tr(), danger: false, onTap: () => _share(context, task)),
       (
-        icon: AppIcons.edit,
-        label: TrWords.cEdit.tr(),
-        danger: false,
-        onTap: () async {
-          await context.push(Routes.taskEdit.of(task.id));
-          bloc.add(const TaskDetailRefreshed());
-        },
-      ),
-      (
-        icon: AppIcons.trash,
-        label: TrWords.mtDelete.tr(),
+        icon: AppIcons.ban,
+        label: TrWords.admCancelTask.tr(),
         danger: true,
-        onTap: () => ConfirmDialog.show(
-          context,
-          icon: AppIcons.trash,
-          title: TrWords.mtDelT.tr(),
-          message: TrWords.mtDelD.tr(),
-          confirmText: TrWords.mtDelete.tr(),
-          onConfirm: () async {
-            bloc.add(const TaskDetailDeleted());
-            await bloc.stream.firstWhere((s) => !s.busy);
-          },
-        ),
+        onTap: () => CancelSheet.show(context, task.code),
       ),
     ]);
   }
 
+  /// Chat square and the main action of an open task.
+  Widget _actions(BuildContext context, TaskDetailState state, TaskModel task) {
+    final unassigned = task.assignees.isEmpty;
+    final review = task.status == TaskStatus.rev;
+    // A client's new order has one step: confirm it. No chat and nobody to assign until then.
+    if (review) {
+      return PrimaryButton(
+        text: TrWords.admApprove.tr(),
+        icon: AppIcons.checkc,
+        height: 52.h,
+        isLoading: state.busy,
+        onPressed: state.busy ? null : () => context.read<TaskDetailBloc>().add(const TaskDetailApproved()),
+      );
+    }
+    return Row(
+      children: [
+        SizedBox(
+          width: 56.w,
+          child: PrimaryButton.unActive(
+            text: '',
+            icon: AppIcons.msg,
+            height: 52.h,
+            onPressed: () => context.push(Routes.taskChat.of(task.id)),
+          ),
+        ),
+        10.w.width,
+        Expanded(
+          child: unassigned
+              ? PrimaryButton(
+                  text: TrWords.admAssign.tr(),
+                  icon: AppIcons.user,
+                  height: 52.h,
+                  onPressed: () => _edit(context, task, pickStaff: true),
+                )
+              : PrimaryButton.unActive(
+                  text: TrWords.coEdit.tr(),
+                  icon: AppIcons.edit,
+                  height: 52.h,
+                  onPressed: () => _edit(context, task),
+                ),
+        ),
+      ],
+    );
+  }
+
+  /// The dashed "nobody is assigned yet" card; a tap assigns.
+  Widget _noStaff(BuildContext context, TaskModel task) => CardWidget(
+    onTap: () => _edit(context, task, pickStaff: true),
+    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+    decoration: theme.panelDecor.copyWith(borderRadius: 18.circular),
+    child: Row(
+      children: [
+        AppIcon.tile(AppIcons.user, tone: StatusTone.warn, size: 36),
+        12.w.width,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(TrWords.admNoStaff.tr(), style: theme.textStyle.copyWith(fontWeight: FontWeight.w600)),
+              Text(TrWords.admNoStaffD.tr(), style: theme.cardSubtitle),
+            ],
+          ),
+        ),
+        AppIcon(AppIcons.right, size: 18.sp, color: theme.grayText),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<TaskDetailBloc, TaskDetailState>(
-      listenWhen: (prev, cur) => cur.response != null || cur.closeScreen,
-      listener: (context, state) {
-        if (state.response != null) showScreenResponse(context, state.response!);
-        if (state.closeScreen) context.pop();
-      },
+      listenWhen: (prev, cur) => cur.response != null,
+      listener: (context, state) => showScreenResponse(context, state.response!),
       builder: (context, state) {
-        /// Bloc of this screen.
         final bloc = context.read<TaskDetailBloc>();
-
-        /// Loaded task; null while the first load runs or after it failed.
         final task = state.task;
+        final open =
+            task != null &&
+            (task.status == TaskStatus.fresh || task.status == TaskStatus.prog || task.status == TaskStatus.rev);
         return Scaffold(
           backgroundColor: theme.background,
           body: Column(
             children: [
               InnerBar(
-                title: TrWords.tdTitle.tr(),
+                title: task?.code ?? '',
                 actions: [
-                  if (task != null)
-                    IconButton(
-                      onPressed: () => _menu(context, task),
-                      icon: AppIcon(AppIcons.more, size: 26.sp, color: theme.primary),
+                  if (open)
+                    Semantics(
+                      button: true,
+                      label: TrWords.coMenuA11yOrder.tr(),
+                      child: HeaderAction(icon: AppIcons.dotsV, color: theme.text, onTap: () => _menu(context, task)),
                     ),
                 ],
               ),
               Expanded(
                 child: task == null
                     ? (state.status.isError
-                          ? EmptyView(
-                              title: TrWords.cLoadFailed.tr(),
-                              message: TrWords.cLoadFailedDesc.tr(),
-                              icon: AppIcons.alert,
-                              onRetry: () => bloc.add(const TaskDetailStarted()),
-                            )
-                          : const Padding(padding: EdgeInsets.all(16), child: SmartLoading(count: 3)))
-                    : RefreshList(
-                        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
-                        gap: 22,
-                        onRefresh: () async {
-                          bloc.add(const TaskDetailRefreshed());
-                          await bloc.stream.firstWhere((s) => !s.refreshing);
-                        },
+                          ? ErrorState.of(state.failure, onRetry: () => bloc.add(const TaskDetailStarted()))
+                          : const Center(child: AppLoader()))
+                    // No pull-to-refresh: the page loads on opening and after every edit, cancel or confirm.
+                    : ListView(
+                        // Without `primary` a page that fits the screen does not move at all.
+                        primary: false,
+                        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 14.h),
                         children: [
-                          _head(task),
-                          _facts(task),
-                          if (task.files > 0) _photos(context, task),
-                          _people(context, task),
+                          TaskHeadCard(task: task),
+                          14.h.height,
+                          TaskFactsCard(task: task, onAddress: () => AddressSheet.show(context, task)),
+                          if (task.clientPaid != null && task.status != TaskStatus.canc) ...[
+                            14.h.height,
+                            MoneyCard(task: task),
+                          ],
+                          if (task.client.isNotEmpty) ...[14.h.height, ClientCard(task: task)],
+                          if (task.status == TaskStatus.canc && task.cancelReason.isNotEmpty) ...[
+                            14.h.height,
+                            CancelReasonCard(
+                              reason: task.cancelReason,
+                              at: task.log.where((l) => l.kind == LogKind.canceled).firstOrNull?.at,
+                            ),
+                          ],
+                          if (task.assignees.isNotEmpty &&
+                              task.status != TaskStatus.canc &&
+                              task.status != TaskStatus.rev) ...[
+                            14.h.height,
+                            TeamCard(people: task.assignees),
+                          ],
+                          if (task.assignees.isEmpty && open && task.status != TaskStatus.rev) ...[
+                            14.h.height,
+                            _noStaff(context, task),
+                          ],
                         ],
                       ),
               ),
-              if (task != null && task.status == TaskStatus.rev)
-                BottomActionBar(
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: PrimaryButton.danger(
-                          text: TrWords.cReject.tr(),
-                          icon: AppIcons.x,
-                          onPressed: () => showBottomDialog(
-                            RejectDialog(
-                              assigneeName: task.assignees.isEmpty ? '' : task.assignees.first.user.firstName,
-                              onSubmit: (reason, extend) =>
-                                  bloc.add(TaskDetailReturned(reason: reason, extend: extend)),
-                            ),
-                            context,
-                            title: TrWords.revRejectTitle.tr(),
-                          ),
-                        ),
-                      ),
-                      8.w.width,
-                      Expanded(
-                        child: PrimaryButton(
-                          text: TrWords.cApprove.tr(),
-                          icon: AppIcons.check,
-                          isLoading: state.busy,
-                          onPressed: () => bloc.add(const TaskDetailApproved()),
-                        ),
-                      ),
-                    ],
+              if (open)
+                Padding(
+                  // 34 above the screen edge on iOS, as on the board; elsewhere the system navigation bar is added.
+                  padding: EdgeInsets.fromLTRB(
+                    16.w,
+                    0,
+                    16.w,
+                    34.h +
+                        (Theme.of(context).platform == TargetPlatform.iOS ? 0 : MediaQuery.of(context).padding.bottom),
                   ),
+                  child: _actions(context, state, task),
                 ),
             ],
           ),
@@ -184,144 +244,4 @@ class _TaskDetailView extends StatelessWidget {
       },
     );
   }
-
-  /// Title and description.
-  Widget _head(TaskModel task) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        task.title,
-        maxLines: 4,
-        overflow: TextOverflow.ellipsis,
-        style: theme.textStyle.copyWith(
-          fontSize: 22.sp,
-          height: 28 / 22,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.2,
-        ),
-      ),
-      if (task.description.isNotEmpty) ...[
-        10.h.height,
-        Text(
-          task.description,
-          maxLines: 12,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textStyle.copyWith(height: 22 / 15, fontWeight: FontWeight.w400, color: theme.textSecondary),
-        ),
-      ],
-    ],
-  );
-
-  /// Facts card: status, client, deadline, address, price, creator and creation date; rows without data are hidden.
-  Widget _facts(TaskModel task) => CardWidget(
-    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
-    decoration: theme.panelDecor,
-    child: Column(
-      children: [
-        DetailRow(
-          first: true,
-          icon: task.status.icon,
-          label: TrWords.tdStatus.tr(),
-          trailing: StatusChip.task(task.status),
-        ),
-        if (task.client.isNotEmpty)
-          DetailRow(
-            icon: task.clientIsOrg ? AppIcons.users : AppIcons.user,
-            label: (task.clientIsOrg ? TrWords.tdOrg : TrWords.tdClient).tr(),
-            value: task.client,
-            bold: true,
-          ),
-        DetailRow(
-          icon: AppIcons.cal,
-          label: TrWords.mtDue.tr(),
-          value: DateFormatter.dayShortTime(task.due),
-          bold: true,
-        ),
-        if (task.address.isNotEmpty) DetailRow(icon: AppIcons.pin, label: TrWords.mtAddress.tr(), value: task.address),
-        if (task.reward > 0)
-          DetailRow(
-            icon: AppIcons.coins,
-            label: TrWords.tdPrice.tr(),
-            value: MoneyFormatter.amount(task.reward, task.currency),
-            bold: true,
-          ),
-        DetailRow(icon: AppIcons.user, label: TrWords.tdCreator.tr(), value: task.createdBy.name),
-        if (task.createdAt != null)
-          DetailRow(
-            icon: AppIcons.clock,
-            label: TrWords.tdCreatedAt.tr(),
-            value: DateFormatter.dayShortTime(task.createdAt!),
-          ),
-      ],
-    ),
-  );
-
-  /// "Photos": a row of square thumbnails; a tap opens the viewer on that photo.
-  Widget _photos(BuildContext context, TaskModel task) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(TrWords.mtPhotos.tr(), style: theme.fieldLabel),
-      10.h.height,
-      SizedBox(
-        height: 72.w,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: task.files,
-          separatorBuilder: (_, _) => 8.w.width,
-          itemBuilder: (_, i) => GestureDetector(
-            onTap: () => PhotoViewer.show(context, count: task.files, initial: i, files: task.images),
-            child: SizedBox(
-              width: 72.w,
-              child: AuthImage(task.images[i].id, radius: 10.r),
-            ),
-          ),
-        ),
-      ),
-    ],
-  );
-
-  /// "Assignees": the first three with their role pills and the link to the whole list.
-  Widget _people(BuildContext context, TaskModel task) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(TrWords.tdAssignees.tr(), style: theme.fieldLabel),
-      10.h.height,
-      CardWidget(
-        padding: EdgeInsets.symmetric(horizontal: 14.w),
-        decoration: theme.panelDecor,
-        child: task.assignees.isEmpty
-            ? Container(
-                constraints: BoxConstraints(minHeight: 56.h),
-                alignment: Alignment.centerLeft,
-                child: Text(TrWords.tdNoAssignees.tr(), style: theme.cardSubtitle),
-              )
-            : Column(
-                children: [
-                  for (final (i, a) in task.assignees.take(_shown).indexed) AssigneeLine(assignee: a, first: i == 0),
-                  if (task.assignees.length > _shown)
-                    InkWell(
-                      onTap: () => TaskAssigneesDialog.show(context, task.assignees),
-                      child: Container(
-                        constraints: BoxConstraints(minHeight: 48.h),
-                        decoration: BoxDecoration(
-                          border: Border(top: BorderSide(color: theme.line)),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                TrWords.tdMorePeople.tr(args: ['${task.assignees.length - _shown}']),
-                                style: theme.textStyle.copyWith(fontWeight: FontWeight.w600, color: theme.primary),
-                              ),
-                            ),
-                            AppIcon(AppIcons.right, size: 18.sp, color: theme.primary),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-      ),
-    ],
-  );
 }

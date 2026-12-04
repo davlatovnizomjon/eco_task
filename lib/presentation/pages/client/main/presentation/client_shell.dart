@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/helpers/response_helper.dart';
@@ -8,14 +9,14 @@ import 'package:eco_task/infrastructure/repository/notifications_repository.dart
 import 'package:eco_task/infrastructure/repository/session_repository.dart';
 import 'package:eco_task/presentation/pages/client/profile/profile.dart';
 import 'package:eco_task/presentation/pages/client/main/presentation/screens/main_orders/main_orders.dart';
-import 'package:eco_task/presentation/public/dialogs/dispatcher_sheet/dispatcher_sheet.dart';
+import 'package:eco_task/presentation/routes/entity/routes.dart';
 
 import '../bloc/bloc.dart';
 import 'widgets/client_drawer.dart';
 import 'widgets/main_header.dart';
 
-/// Signed-in UI of the client: one home page (header and the active orders with the "Buyurtma berish" button) with a left
-/// menu. Provides [MainBloc] (unread badge, account refresh) and [ProfileBloc] (dispatcher contacts, sign-out).
+/// Signed-in UI of the client: one home page (header with the "+" new order button and the active orders) with a left
+/// menu. Provides [MainBloc] (unread badge, account refresh) and [ProfileBloc] (sign-out).
 class ClientShell extends StatelessWidget {
   /// Builds the client shell.
   const ClientShell({super.key});
@@ -58,6 +59,13 @@ class _MainViewState extends State<_MainView> {
     setState(() => _generation++);
   }
 
+  /// Opens the order form and reloads the page when it closes: an empty list has no pull-to-refresh, so this is how a
+  /// new order appears.
+  Future<void> _order() async {
+    await context.push(Routes.taskNew.path);
+    if (mounted) _reload();
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = RepositoryProvider.of<SessionRepository>(context);
@@ -87,11 +95,8 @@ class _MainViewState extends State<_MainView> {
             body: Column(
               children: [
                 Builder(
-                  builder: (context) => MainHeader(
-                    me: me,
-                    onMenu: () => Scaffold.of(context).openDrawer(),
-                    onDispatcher: () => DispatcherSheet.show(context),
-                  ),
+                  builder: (context) =>
+                      MainHeader(me: me, onMenu: () => Scaffold.of(context).openDrawer(), onOrder: _order),
                 ),
                 // A new key per reload builds a fresh order list (a new bloc, a new request).
                 Expanded(

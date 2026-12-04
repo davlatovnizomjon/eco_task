@@ -30,7 +30,7 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 - [ ] Light and dark themes both read correctly; switching the theme in the profile repaints this screen without losing its state.
 - [ ] Uzbek Latin, Uzbek Cyrillic and Russian all render without missing keys or layout breaks.
 - [ ] The design matches the `Eco Tasks — mobile app` board of this screen 1:1 (sizes, colors, radii, icons) in light and dark themes.
-- [ ] The list is flat (boards 2.1–2.1e): each row shows a status circle, the title, the first line of the description, a clock with `22-okt, 16:00` and the tinted status pill, the assignees' avatars at the right (three, then “+N”) and a chevron; an overdue open task shows an amber alarm circle and “N kun kechikdi” with no pill.
+- [ ] The list shows the shared `TaskCard`s (same as admin and client): code, status pill, one-line title, one-line address, date and the “Narxi” row (price or “Kelishilmagan”); no price row on a task whose money this person may not see.
 - [ ] The header has only the “+” action; the filter button shows a red dot on its corner while a deadline or assignee filter is active.
 - [ ] Empty states per tab (boards 2.1f–2.1k): the tile icon and tone, title and hint match the tab.
 - [ ] Filter sheets (boards 2.2–2.2e): selected chips are green; the two bottom buttons are 52 px high in a 1 : 1.6 split.

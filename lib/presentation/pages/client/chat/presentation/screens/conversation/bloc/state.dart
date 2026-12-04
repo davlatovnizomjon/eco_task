@@ -30,6 +30,9 @@ class ConversationState extends Equatable {
   /// True while the live link is up.
   final bool connected;
 
+  /// True after the live link was reported down; false while it is up or still being opened.
+  final bool offline;
+
   /// Ids of the participants that are online.
   final Set<String> online;
 
@@ -55,6 +58,7 @@ class ConversationState extends Equatable {
     this.hasMore = false,
     this.loadingOlder = false,
     this.connected = false,
+    this.offline = false,
     this.online = const {},
     this.peerRead = 0,
     this.revoked = false,
@@ -73,6 +77,7 @@ class ConversationState extends Equatable {
     bool? hasMore,
     bool? loadingOlder,
     bool? connected,
+    bool? offline,
     Set<String>? online,
     int? peerRead,
     bool? revoked,
@@ -87,6 +92,7 @@ class ConversationState extends Equatable {
     hasMore: hasMore ?? this.hasMore,
     loadingOlder: loadingOlder ?? this.loadingOlder,
     connected: connected ?? this.connected,
+    offline: offline ?? this.offline,
     online: online ?? this.online,
     peerRead: peerRead ?? this.peerRead,
     revoked: revoked ?? this.revoked,
@@ -104,6 +110,7 @@ class ConversationState extends Equatable {
     hasMore,
     loadingOlder,
     connected,
+    offline,
     online,
     peerRead,
     revoked,

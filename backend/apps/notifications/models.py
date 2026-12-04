@@ -3,11 +3,13 @@ from django.db import models
 
 
 class Notification(models.Model):
-    """Inbox entry. Never stores message bodies: it points at the conversation or task instead."""
+    """Inbox entry. Never stores chat message bodies: it points at the conversation or task instead."""
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")
     kind = models.CharField(max_length=32)
     title = models.CharField(max_length=200)
+    # Text of company announcements (`promo`, `app.update`); entries about tasks and chats carry none.
+    body = models.CharField(max_length=500, blank=True)
     task = models.ForeignKey("tasks.Task", null=True, blank=True, on_delete=models.CASCADE, related_name="+")
     conversation = models.ForeignKey(
         "chat.Conversation", null=True, blank=True, on_delete=models.CASCADE, related_name="+"

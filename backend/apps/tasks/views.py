@@ -5,11 +5,12 @@ from rest_framework.generics import get_object_or_404
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.errors import DomainError
 from apps.core.pagination import StandardPagination
 from apps.core.policies import Role
 
 from . import services
-from .access import visible_tasks
+from .access import can_discuss_task, involved_tasks, visible_tasks
 from .models import Task
 from .serializers import (
     AssigneesSerializer,
@@ -160,6 +161,8 @@ class TaskComments(APIView):
     def get(self, request, pk):
         task = get_task(request, pk)
         rows = task.comments.select_related("author")
+        if not involved_tasks(request.user).filter(pk=task.pk).exists():
+            rows = rows.none()  # a free task shows no discussion to a worker who has not taken it
         if request.user.role == Role.CLIENT:
             rows = rows.filter(is_internal=False)
         return Response(CommentSerializer(rows, many=True).data)
@@ -167,6 +170,8 @@ class TaskComments(APIView):
     @extend_schema(tags=["tasks"], request=CommentSerializer, responses={201: CommentSerializer})
     def post(self, request, pk):
         task = get_task(request, pk)
+        if not can_discuss_task(request.user, task.pk):
+            raise DomainError("Task not found.", "not_found", 404)
         data = CommentSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         comment = services.add_comment(

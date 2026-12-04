@@ -16,15 +16,15 @@ class VoiceRecorder {
   /// Path of the temporary file being written.
   String? _path;
 
-  /// True while a recording is running.
-  bool get recording => _startedAt != null;
-
   /// Starts recording; false when the microphone permission was refused.
   Future<bool> start() async {
     if (!await _recorder.hasPermission()) return false;
     final dir = await getTemporaryDirectory();
     _path = '${dir.path}/voice_${DateTime.now().microsecondsSinceEpoch}.m4a';
-    await _recorder.start(const RecordConfig(encoder: AudioEncoder.aacLc, bitRate: 64000, sampleRate: 44100), path: _path!);
+    await _recorder.start(
+      const RecordConfig(encoder: AudioEncoder.aacLc, bitRate: 64000, sampleRate: 44100),
+      path: _path!,
+    );
     _startedAt = DateTime.now();
     return true;
   }

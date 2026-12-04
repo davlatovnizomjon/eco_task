@@ -18,7 +18,7 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 
 - [ ] Dashboardni oching, yangilash uchun torting, avatar (profil tabini ochadi), qo‘ng‘iroqcha (bildirishnomalar), xodimlar va mijozlar kartalari, haftalik karta (hisobot tabini ochadi), «Reyting» havolasi, «Hammasi» havolasi, ikkala «Tasdiq kutmoqda» qatori (vazifalar tabini ochadi) va bo‘sh blokdagi har bir «+» (yangi vazifa formasini ochadi)ni bosing; har biri to‘g‘ri ekranga olib boradi.
 - [ ] Yangi kompaniyada uchta birinchi qadam qatori xodim formasini, mijoz formasini va yangi vazifa formasini ochadi.
-- [ ] «Mening vazifalarim» to‘plamini vertikal suring: old karta almashadi va o‘ngdagi nuqtalar unga ergashadi; kartani bosish tafsilotni ochadi.
+- [ ] «Mening vazifalarim» to‘plamini vertikal suring: old karta almashadi va o‘ngdagi nuqtalar unga ergashadi; kartani bosish tafsilotni ochadi. Old karta — umumiy `TaskCard`.
 - [ ] Haqiqiy yoki emulyatsiya qilingan Android/iOS qurilmada `AppConfig.useMockData = true` bilan va yana jonli API bilan ishga tushiring.
 
 ## 3. UI test

@@ -64,13 +64,7 @@ class _SheetView extends StatelessWidget {
       Navigator.pop(context);
       return;
     }
-    showTopToast(
-      context,
-      icon: AppIcons.alert,
-      tone: StatusTone.warn,
-      title: TrWords.cLoadFailed.tr(),
-      message: TrWords.coDispOpenFail.tr(),
-    );
+    showToast(context, TrWords.coDispOpenFail.tr(), kind: ToastKind.error);
   }
 
   /// The card (or the empty / retry text) for [state].

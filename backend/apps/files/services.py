@@ -61,6 +61,21 @@ def store_upload(owner: User, upload, duration_ms: int | None = None) -> Attachm
     return attachment
 
 
+# Where a profile photo is served without a token: by the random name of its stored file, never by id.
+PUBLIC_AVATAR_PREFIX = "/api/v1/avatars/"
+
+
+def public_avatar_path(attachment: Attachment) -> str:
+    return f"{PUBLIC_AVATAR_PREFIX}{os.path.basename(attachment.file.name)}"
+
+
+def current_avatar(name: str) -> Attachment | None:
+    """The image stored as `name`, but only while it is somebody's profile photo; any other file stays private."""
+    if not User.objects.filter(avatar_url__endswith=f"{PUBLIC_AVATAR_PREFIX}{name}").exists():
+        return None
+    return Attachment.objects.filter(file__endswith=f"/{name}", kind=Kind.IMAGE).first()
+
+
 def can_read(user: User, attachment: Attachment) -> bool:
     """Owner while unattached; otherwise whoever may see the thing it is attached to."""
     from apps.chat.models import Conversation, Message

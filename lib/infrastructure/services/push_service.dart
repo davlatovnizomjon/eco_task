@@ -70,7 +70,11 @@ class PushService {
       if (token == null) return;
       await dioClient.post(
         ApiLinks.notificationsDevices,
-        data: {'token': token, 'platform': defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android', 'language': language()},
+        data: {
+          'token': token,
+          'platform': defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android',
+          'language': language(),
+        },
       );
     } catch (e) {
       debugPrint('Push registration failed: $e');

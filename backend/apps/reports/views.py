@@ -17,6 +17,11 @@ class StatsQuerySerializer(serializers.Serializer):
     currency = serializers.ChoiceField(choices=["UZS", "USD"], required=False)
 
 
+class OverviewQuerySerializer(serializers.Serializer):
+    currency = serializers.ChoiceField(choices=["UZS", "USD"], required=False)
+    year = serializers.IntegerField(min_value=2000, max_value=2100, required=False)
+
+
 class StatsView(APIView):
     @extend_schema(
         tags=["reports"],
@@ -53,4 +58,36 @@ class DashboardView(APIView):
         due = list(visible_tasks(request.user).filter(pk__in=data["due_today"]).select_related("creator", "client"))
         due.sort(key=lambda t: data["due_today"].index(t.pk))
         data["due_today"] = TaskSerializer(due, many=True, context={"request": request}).data
+        mine = {t.pk: t for t in services.personal_tasks(request.user).filter(pk__in=data["mine"])}
+        ordered = [mine[pk] for pk in data["mine"] if pk in mine]
+        data["mine"] = TaskSerializer(ordered, many=True, context={"request": request}).data
         return Response(data)
+
+
+class OverviewView(APIView):
+    @extend_schema(
+        tags=["reports"],
+        parameters=[
+            OpenApiParameter("currency", str, description="UZS (default) or USD; money is never mixed."),
+            OpenApiParameter("year", int, description="Year of the monthly bars; the current one by default."),
+        ],
+        responses=dict,
+    )
+    def get(self, request):
+        q = OverviewQuerySerializer(data=request.query_params)
+        q.is_valid(raise_exception=True)
+        return Response(services.overview(request.user, **q.validated_data))
+
+
+class ExportFileView(APIView):
+    @extend_schema(
+        tags=["reports"],
+        parameters=[OpenApiParameter("kind", str, description="staff, clients, finance, tasks or all.")],
+        responses={200: bytes},
+    )
+    def get(self, request):
+        kind = request.query_params.get("kind", "all")
+        body = services.export_xlsx(request.user, kind)
+        response = HttpResponse(body, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        response["Content-Disposition"] = f'attachment; filename="{kind}.xlsx"'
+        return response

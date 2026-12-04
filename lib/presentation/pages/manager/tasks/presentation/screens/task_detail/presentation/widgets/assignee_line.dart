@@ -4,7 +4,7 @@ import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/domain/common/enums/user_role.dart';
 import 'package:eco_task/infrastructure/dto/models/task_assignee.dart';
 import 'package:eco_task/presentation/public/widgets/role_pill.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 
 /// One assignee: avatar, name and the role pill. Shared by the screen's card and the full-list sheet.
 class AssigneeLine extends StatelessWidget {

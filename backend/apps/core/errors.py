@@ -27,12 +27,8 @@ def exception_handler(exc, context):
     request = context.get("request")
     language = requested_language(request) if request is not None else "uz"
     if isinstance(exc, DomainError):
-        texts = localized(exc.code, language, exc.extra.get("retry_after"))
-        error = {
-            "code": exc.code,
-            **({"title": texts[0]} if texts else {}),
-            "message": texts[1] if texts else exc.detail,
-        }
+        message = localized(exc.code, language, exc.extra.get("retry_after"))
+        error = {"code": exc.code, "message": message or exc.detail}
         response = Response({"error": {**error, **exc.extra}}, status=exc.status)
         if "retry_after" in exc.extra:
             response["Retry-After"] = str(exc.extra["retry_after"])
@@ -45,12 +41,5 @@ def exception_handler(exc, context):
         return None
     code = str(getattr(getattr(exc, "detail", None), "code", None) or getattr(exc, "default_code", "error"))
     # Validation errors keep their field map; single-sentence errors get the translated texts when they exist.
-    texts = localized(code, language)
-    response.data = {
-        "error": {
-            "code": code,
-            **({"title": texts[0]} if texts else {}),
-            "message": texts[1] if texts else response.data,
-        }
-    }
+    response.data = {"error": {"code": code, "message": localized(code, language) or response.data}}
     return response

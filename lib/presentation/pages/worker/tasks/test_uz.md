@@ -30,7 +30,7 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 - [ ] Yorug‘ va qorong‘i mavzular to‘g‘ri o‘qiladi; profilda mavzuni almashtirish bu ekranni holatini yo‘qotmasdan qayta chizadi.
 - [ ] O‘zbek lotin, o‘zbek kirill va rus tillari yetishmayotgan kalitlarsiz va maket buzilishisiz ko‘rinadi.
 - [ ] Dizayn bu ekranning `Eco Tasks — mobile app` taxtasiga yorug‘ va qorong‘i mavzuda 1:1 mos keladi (o‘lchamlar, ranglar, radiuslar, ikonkalar).
-- [ ] Ro‘yxat tekis (2.1–2.1e taxtalar): har bir qator holat doirasi, nomi, tavsifning birinchi qatori, soat belgisi bilan `22-okt, 16:00` va rangli holat belgisi, o‘ngda ijrochilar avatarlari (uchta, keyin “+N”) va chevronni ko‘rsatadi; kechikkan ochiq vazifada amber budilnik doirasi va belgisiz “N kun kechikdi” chiqadi.
+- [ ] Ro‘yxatda umumiy `TaskCard`lar (admin va mijoz bilan bir xil): kod, holat belgisi, bir qatorli sarlavha, bir qatorli manzil, sana va “Narxi” qatori (narx yoki “Kelishilmagan”); puli ko‘rinmaydigan vazifada narx qatori yo‘q.
 - [ ] Sarlavhada faqat «+» amali bor; muddat yoki ijrochi filtri faol bo‘lsa filtr tugmasi burchagida qizil nuqta chiqadi.
 - [ ] Har bir tabning bo‘sh holati (2.1f–2.1k taxtalar): plitka ikonkasi va rangi, sarlavha va izoh tabga mos.
 - [ ] Filtr oynalari (2.2–2.2e taxtalar): tanlangan chiplar yashil; pastdagi ikki tugma 52 px balandlikda, 1 : 1.6 nisbatda.

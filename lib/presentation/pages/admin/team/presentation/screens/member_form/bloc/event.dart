@@ -6,93 +6,56 @@ sealed class MemberFormEvent {
   const MemberFormEvent();
 }
 
-/// The user typed in the name field.
-final class MemberFormNameChanged extends MemberFormEvent {
-  /// Raw field text.
-  final String value;
+/// A text field changed.
+final class MemberFormChanged extends MemberFormEvent {
+  /// New first name, or null to keep it.
+  final String? first;
 
-  /// Carries the new name.
-  const MemberFormNameChanged(this.value);
+  /// New last name, or null to keep it.
+  final String? last;
+
+  /// New (masked) phone text, or null to keep it.
+  final String? phone;
+
+  /// New address text, or null to keep it.
+  final String? address;
+
+  /// Builds the event.
+  const MemberFormChanged({this.first, this.last, this.phone, this.address});
 }
 
-/// The user typed in the phone field.
-final class MemberFormPhoneChanged extends MemberFormEvent {
-  /// Raw (masked) field text.
-  final String value;
-
-  /// Carries the new phone text.
-  const MemberFormPhoneChanged(this.value);
-}
-
-/// The user typed in the login field.
-final class MemberFormLoginChanged extends MemberFormEvent {
-  /// Raw field text.
-  final String value;
-
-  /// Carries the new login.
-  const MemberFormLoginChanged(this.value);
-}
-
-/// The user asked for a fresh temporary password.
-final class MemberFormPasswordRegenerated extends MemberFormEvent {
-  /// Generates a new random password.
-  const MemberFormPasswordRegenerated();
-}
-
-/// The user picked a staff role.
+/// The "Lavozim" segment changed (staff form).
 final class MemberFormRoleChanged extends MemberFormEvent {
-  /// The chosen role (worker or manager).
+  /// Chosen role: worker or manager.
   final UserRole value;
 
-  /// Carries the chosen role.
+  /// Builds the event.
   const MemberFormRoleChanged(this.value);
 }
 
-/// The client type switch was tapped.
-final class MemberFormOrgChanged extends MemberFormEvent {
-  /// True for an organization, false for a private person.
-  final bool isOrg;
-
-  /// Carries the picked type.
-  const MemberFormOrgChanged({required this.isOrg});
-}
-
-/// The user typed in the optional address field (clients).
-
-final class MemberFormAddressChanged extends MemberFormEvent {
-  /// Raw field text.
+/// A specialty was picked in its sheet (staff form).
+final class MemberFormSpecialtyChanged extends MemberFormEvent {
+  /// The chosen specialty.
   final String value;
 
-  /// Carries the new address.
-  const MemberFormAddressChanged(this.value);
+  /// Builds the event.
+  const MemberFormSpecialtyChanged(this.value);
 }
 
-/// The user pressed "open account".
+/// The edit form opened: load the account.
+final class MemberFormStarted extends MemberFormEvent {
+  /// Builds the event.
+  const MemberFormStarted();
+}
+
+/// "Saqlash" / "Qo‘shish" was pressed.
 final class MemberFormSubmitted extends MemberFormEvent {
-  /// Triggers validation and, if it passes, the create request.
+  /// Builds the event.
   const MemberFormSubmitted();
 }
 
-/// The user typed in the contact-person field (organization clients).
-final class MemberFormContactChanged extends MemberFormEvent {
-  /// New text.
-  final String value;
-
-  /// Carries the text.
-  const MemberFormContactChanged(this.value);
-}
-
-/// The user typed in the note field (clients).
-final class MemberFormNoteChanged extends MemberFormEvent {
-  /// New text.
-  final String value;
-
-  /// Carries the text.
-  const MemberFormNoteChanged(this.value);
-}
-
-/// Edit mode opened: load the account and fill the form with it.
-final class MemberFormStarted extends MemberFormEvent {
-  /// Fires the load.
-  const MemberFormStarted();
+/// The delete dialog was confirmed.
+final class MemberFormDeleted extends MemberFormEvent {
+  /// Builds the event.
+  const MemberFormDeleted();
 }

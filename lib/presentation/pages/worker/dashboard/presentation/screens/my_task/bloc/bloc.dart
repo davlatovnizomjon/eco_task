@@ -26,10 +26,21 @@ class MyTaskBloc extends Bloc<MyTaskEvent, MyTaskState> {
   MyTaskBloc({required this.repository, required this.chats, required this.taskId}) : super(const MyTaskState()) {
     on<MyTaskStarted>((event, emit) => _load(emit, refreshing: false));
     on<MyTaskRefreshed>((event, emit) => _load(emit, refreshing: true));
-    // A worker hands the result to the manager (review); only the manager marks a task done for good.
+    on<MyTaskTaken>(_onTaken);
+    // Finishing the work completes the task.
     on<MyTaskCompleted>((event, emit) => _act(emit, () => repository.submitResult(taskId, '')));
     on<MyTaskFailed>((event, emit) => _act(emit, () => repository.failTask(taskId, event.reason)));
     on<MyTaskChatOpened>(_onChat);
+  }
+
+  /// Takes a free task: it becomes the worker's and starts; the screen stays and shows the work buttons.
+  Future<void> _onTaken(MyTaskTaken event, Emitter<MyTaskState> emit) async {
+    emit(state.copyWith(busy: true));
+    try {
+      emit(state.copyWith(task: await repository.take(taskId), busy: false));
+    } catch (e) {
+      emit(state.copyWith(busy: false, response: e is ScreenResponse ? e : const UnExpectedErrorResponse()));
+    }
   }
 
   /// Opens (or finds) the direct chat with the task's creator and asks the screen to show it.

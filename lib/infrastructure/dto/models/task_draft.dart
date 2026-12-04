@@ -33,6 +33,9 @@ class TaskDraft {
   /// True when [client] is an organization.
   final bool clientIsOrg;
 
+  /// Account id of the client; empty when none was picked.
+  final String clientId;
+
   /// Place the work happens at.
   final String address;
 
@@ -58,6 +61,7 @@ class TaskDraft {
     this.description = '',
     this.expected = '',
     this.client = '',
+    this.clientId = '',
     this.clientIsOrg = false,
     this.address = '',
     this.currency = 'usd',
@@ -77,6 +81,7 @@ class TaskDraft {
     'expected': expected,
     'assignees': [for (final a in assignees) a.toJson()],
     'client': client,
+    'clientId': clientId,
     'clientIsOrg': clientIsOrg,
     'address': address,
     'currency': currency,

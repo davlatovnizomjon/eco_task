@@ -14,7 +14,7 @@ import 'package:eco_task/presentation/public/widgets/inner_bar.dart';
 import 'package:eco_task/presentation/public/widgets/refresh_list.dart';
 import 'package:eco_task/presentation/public/widgets/underline_tabs.dart';
 import 'package:eco_task/presentation/public/widgets/smart_loading.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
 
 /// Pushed ranking of employees by completed tasks. Reuses the reports feature's [ReportsBloc] and shows the people

@@ -1,6 +1,7 @@
 """Chat rules shared by REST and WebSocket paths. Access is decided here and nowhere else."""
 
 import logging
+from decimal import Decimal
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
@@ -13,12 +14,12 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.audit.services import record
 from apps.core.errors import DomainError
-from apps.core.policies import Cap, can, is_staff_role
+from apps.core.policies import Cap, Role, can, is_staff_role
 from apps.files.serializers import AttachmentSerializer
-from apps.tasks.access import can_view_task, visible_tasks
+from apps.tasks.access import can_discuss_task, involved_tasks
 
 from .models import Conversation, Kind, Membership, Message, MessageReaction
-from .serializers import reaction_summary, reply_summary
+from .serializers import location_summary, reaction_summary, reply_summary
 
 logger = logging.getLogger(__name__)
 
@@ -34,18 +35,31 @@ def user_group(user_id) -> str:
     return f"user.{user_id}"
 
 
+STAFF_ROOM_ROLES = (Role.OWNER, Role.ASSISTANT, Role.WORKER)
+
+
+def staff_room_users():
+    """Everyone who belongs to the general room: active company accounts, never clients."""
+    return User.objects.filter(role__in=STAFF_ROOM_ROLES, is_active=True)
+
+
 def can_access(user: User, conversation: Conversation) -> bool:
     if not user.is_authenticated or not user.is_active:
         return False
+    if conversation.kind == Kind.GENERAL:
+        return user.role in STAFF_ROOM_ROLES
     if conversation.kind == Kind.TASK:
-        return can_view_task(user, conversation.task_id)  # live check: unassigned workers lose access at once
+        return can_discuss_task(user, conversation.task_id)  # live check: unassigned workers lose access at once
     return Membership.objects.filter(conversation=conversation, user=user, left_at__isnull=True).exists()
 
 
 def accessible_conversations(user: User):
     member_of = Q(memberships__user=user, memberships__left_at__isnull=True, kind__in=[Kind.DIRECT, Kind.GROUP])
-    task_chats = Q(kind=Kind.TASK, task__in=visible_tasks(user).values("pk"))
-    return Conversation.objects.filter(member_of | task_chats).distinct()
+    task_chats = Q(kind=Kind.TASK, task__in=involved_tasks(user).values("pk"))
+    rooms = member_of | task_chats
+    if user.role in STAFF_ROOM_ROLES:
+        rooms |= Q(kind=Kind.GENERAL)
+    return Conversation.objects.filter(rooms).distinct()
 
 
 def get_conversation_for(user: User, pk) -> Conversation:
@@ -85,8 +99,18 @@ def create_group(actor: User, title: str, members: list[User]) -> Conversation:
 
 
 @transaction.atomic
+def open_general(actor: User) -> Conversation:
+    if actor.role not in STAFF_ROOM_ROLES:
+        raise DomainError("This chat is for the company staff.", "forbidden", 403)
+    conversation, _ = Conversation.objects.get_or_create(
+        kind=Kind.GENERAL, defaults={"created_by": actor, "title": "Umumiy chat"}
+    )
+    return conversation
+
+
+@transaction.atomic
 def open_task_chat(actor: User, task_id) -> Conversation:
-    if not can_view_task(actor, task_id):
+    if not can_discuss_task(actor, task_id):
         raise DomainError("Task not found.", "not_found", 404)
     conversation, _ = Conversation.objects.get_or_create(
         task_id=task_id, defaults={"kind": Kind.TASK, "created_by": actor}
@@ -150,14 +174,15 @@ def send_message(
     client_msg_id: str = "",
     reply_to_id: int | None = None,
     attachment_id: int | None = None,
+    location: tuple[Decimal, Decimal, str] | None = None,
 ) -> tuple[Message, bool]:
     """Persist first, broadcast second. Returns (message, created); a repeated client_msg_id returns the original.
 
-    A message carries text, an attachment (photo, document, voice note, video circle) or both, and may quote another
-    message of the same conversation."""
+    A message carries text, an attachment (photo, document, voice note, video circle) or a shared place
+    (`location` = latitude, longitude, address line), and may quote another message of the same conversation."""
     body = body.strip()
-    if (not body and not attachment_id) or len(body) > settings.CHAT_MAX_MESSAGE_CHARS:
-        raise DomainError("Message must be 1-%d characters." % settings.CHAT_MAX_MESSAGE_CHARS, "invalid_message", 400)
+    if (not body and not attachment_id and not location) or len(body) > settings.CHAT_MAX_MESSAGE_CHARS:
+        raise DomainError(f"Message must be 1-{settings.CHAT_MAX_MESSAGE_CHARS} characters.", "invalid_message", 400)
     if not can_access(user, conversation):
         raise DomainError("Conversation not found.", "not_found", 404)
     try:
@@ -169,6 +194,9 @@ def send_message(
                 client_msg_id=client_msg_id,
                 reply_to=_quoted(conversation, reply_to_id),
                 attachment=_adopt(user, attachment_id),
+                latitude=location[0] if location else None,
+                longitude=location[1] if location else None,
+                place=location[2] if location else "",
             )
     except IntegrityError:
         existing = Message.objects.filter(conversation=conversation, sender=user, client_msg_id=client_msg_id).first()
@@ -228,6 +256,7 @@ def serialize_message(message: Message) -> dict:
         if message.attachment and not message.deleted_at
         else None,
         "reply_to": reply_summary(message.reply_to),
+        "location": location_summary(message),
     }
 
 

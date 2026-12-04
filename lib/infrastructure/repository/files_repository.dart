@@ -22,7 +22,7 @@ class FilesRepository {
   }) async {
     final form = FormData.fromMap({
       'file': MultipartFile.fromBytes(bytes, filename: name, contentType: DioMediaType.parse(contentType)),
-      if (durationMs != null) 'duration_ms': durationMs,
+      'duration_ms': ?durationMs,
     });
     final response = await dioClient.post(ApiLinks.files, data: form);
     final file = FileAttachment.fromJson((response.data as Map).cast<String, dynamic>());

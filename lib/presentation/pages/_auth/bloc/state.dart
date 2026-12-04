@@ -4,7 +4,7 @@ part of 'bloc.dart';
 /// "set it to null".
 const _absent = Object();
 
-/// The toast the sign-in screen shows at its top.
+/// The toast the sign-in screen shows.
 enum AuthToast {
   /// No toast.
   none,
@@ -48,9 +48,6 @@ class AuthState extends Equatable {
   /// Toast to show.
   final AuthToast toast;
 
-  /// Backend headline of the wrong-credentials toast; null falls back to the app's own title.
-  final String? toastTitle;
-
   /// Backend sentence of the wrong-credentials toast.
   final String toastMessage;
 
@@ -68,7 +65,6 @@ class AuthState extends Equatable {
     this.lockedUntil,
     this.remaining = Duration.zero,
     this.toast = AuthToast.none,
-    this.toastTitle,
     this.toastMessage = '',
     this.toastSeq = 0,
   });
@@ -101,7 +97,6 @@ class AuthState extends Equatable {
     bool unlock = false,
     Duration? remaining,
     AuthToast? toast,
-    String? toastTitle,
     String? toastMessage,
     int? toastSeq,
   }) => AuthState(
@@ -114,7 +109,6 @@ class AuthState extends Equatable {
     lockedUntil: unlock ? null : (lockedUntil ?? this.lockedUntil),
     remaining: remaining ?? this.remaining,
     toast: toast ?? this.toast,
-    toastTitle: toastTitle ?? this.toastTitle,
     toastMessage: toastMessage ?? this.toastMessage,
     toastSeq: toastSeq ?? this.toastSeq,
   );
@@ -130,7 +124,6 @@ class AuthState extends Equatable {
     lockedUntil,
     remaining,
     toast,
-    toastTitle,
     toastMessage,
     toastSeq,
   ];

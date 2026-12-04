@@ -1,34 +1,21 @@
-# Hisob ochish: xodim yoki mijoz (admin) — Test rejasi
+# Hisob formasi (admin) — taxtalar 5.4–5.7, 5.14, 5.16, 5.5, 5.15
 
-AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga tushirilmaydi.
+Sun’iy intellekt bajarishi uchun reja; foydalanuvchi so‘ramaguncha hech narsa ishga tushirilmaydi.
 
-## 1. API Test
+## 1. API test
 
-### `TeamRepository.addUser` — POST `users`
-
-- [ ] Muvaffaqiyat: a staff and a client payload with a generated temporary password → 200, the created `AppUser` bilan; tahlil qilingan model javobga mos keladi.
-- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; ekranda “Sessiya tugadi” holati (yoki oyna) ko‘rinadi, sessiya foydalanuvchi “Qayta kirish” (OK) ni bosmaguncha qoladi; bosilganda tozalanadi va kirish ochiladi.
-- [ ] Band login → 409 `detail` «login band» dialogda ko‘rsatiladi.
-- [ ] Parametr xatosi: empty name or login, or a phone that is not `+998` with 9 digits, is rejected locally → backend `detail` matni umumiy dialogda o‘zgarishsiz ko‘rsatiladi.
-- [ ] Qiymatlar: yangi hisob `login` va ko‘rsatilgan vaqtinchalik parol bilan kira oladi va mos bosh sahifaga tushadi.
-- [ ] Mock/jonli tenglik: bir xil chaqiruvlar `MockDioClient` va jonli API (`AppConfig.useMockData`) bilan o‘tadi; modellar va xato shakllari bir xil.
+- [ ] Ochish: `POST users/` — `username` (telefon raqamlari), yaratilgan `password`, `role` (WORKER yoki ASSISTANT; mijoz uchun CLIENT), `full_name` (ism + familiya), `phone`, `specialty` (xodim; Bog‘bon, Haydovchi, Ishchi, Elektrik, Santexnik, Payvandchi dan biri; boshqa qiymat 400) yoki `address` (mijoz).
+- [ ] Tahrirlash: `GET users/{id}/`, keyin o‘zgargan maydonlar bilan `PATCH users/{id}/` (xodim ishchi va menejer o‘rtasida almashishi mumkin). O‘chirish: `DELETE users/{id}/` `deleted` yoki `deactivated` qaytaradi.
 
 ## 2. Mobil/Web integratsiya testi
 
-- [ ] Xodim formasini (ism, telefon, login, yangilash tugmali vaqtinchalik parol, rol radiosi) va mijoz formasini (ism, telefon, login, parol, manzil) oching; yuboring va login hamda parol bilan topshirish dialogini o‘qing.
-- [ ] Haqiqiy yoki emulyatsiya qilingan Android/iOS qurilmada `AppConfig.useMockData = true` bilan va yana jonli API bilan ishga tushiring.
+- [ ] Yangi hisob loginini (telefon raqamlari) va vaqtinchalik parolini dialogda ko‘rsatadi, keyin forma yopiladi va ro‘yxat yangilanadi. “Saqlash” yopadi va yangilaydi. “O‘chirish” avval so‘raydi (“Xodimni o‘chirasizmi?” / “Mijozni o‘chirasizmi?”), keyin o‘chiradi va yopadi.
 
 ## 3. UI test
 
-- [ ] Kichik telefon (320 px) va planshet (768 px) kengligida toshib ketish yoki kesilish yo‘q; uzun nomlar va tarjima qilingan matnlar ko‘p nuqta bilan qisqartiriladi.
-- [ ] Yorug‘ va qorong‘i mavzular to‘g‘ri o‘qiladi; profilda mavzuni almashtirish bu ekranni holatini yo‘qotmasdan qayta chizadi.
-- [ ] O‘zbek lotin, o‘zbek kirill va rus tillari yetishmayotgan kalitlarsiz va maket buzilishisiz ko‘rinadi.
-- [ ] Dizayn bu ekranning `Eco Tasks — mobile app` taxtasiga yorug‘ va qorong‘i mavzuda 1:1 mos keladi (o‘lchamlar, ranglar, radiuslar, ikonkalar).
-- [ ] Mahkamlangan pastki panel asosiy tugma ustida «Hisob ochilgach, login va parolni ulashasiz» maslahatini ko‘rsatadi; rol qatorlarida radio belgisi bor.
-- [ ] 1.23 / 1.25 taxtalar: xodim formasi “Xodim qo‘shish” — ism, telefon, login, parol va ikki qatorli rol ro‘yxati, “Saqlash” bilan saqlanadi; mijoz formasida “Jismoniy shaxs / Tashkilot” tablari bor (birinchi maydon “Tashkilot nomi” bo‘ladi), manzil va “Mijoz hisobini ochish” bilan tugaydi; tashkilot belgisi `isOrg` sifatida yuboriladi.
+- [ ] Xodim formasi: avatar, Ism, Familiya, Telefon raqam (+998 prefiksi, ochilganda “Shu raqam orqali ilovaga kiradi.” izohi), “Lavozim” segmenti (Xodim / Menejer) va yopish X li, oltita radio qatorli varaqa ochadigan “Mutaxassislik”. Mijoz formasi: shu ism va telefon maydonlari hamda “Manzil”. Tugmalar pastdan 34 px balandlikda: “Qo‘shish”, tahrirlashda “Saqlash” va uning ostida qizil “O‘chirish”.
+- [ ] Birinchi yuborishgacha hech narsa qizil emas; keyin birinchi noto‘g‘ri maydon xabari xato toastida chiqadi va maydon qizaradi.
 
 ## 4. Mantiqiy/biznes test
 
-- [ ] Bo‘sh ism yoki login va noto‘g‘ri telefon yuborishni to‘xtatadi, birinchi xato dialogda; band loginni API xabar qiladi.
-- [ ] Tashkilot tabida “Mas‘ul shaxs” (`contactPerson`), har bir mijozda “Izoh” (`note`) ham bor; ikkalasi `POST users` va `PATCH users/{id}` ga yuboriladi.
-- [ ] Tahrirlash rejimi (`/team/new?edit=<id>`): hisobni yuklaydi, ism, telefon, manzil, tashkilot belgisi, mas‘ul shaxs va izohni to‘ldiradi; login, parol va rol qatorlari yashirin; saqlaganda `true` bilan yopiladi.
+- [ ] Hisob rasmini bu yerdan o‘zgartirib bo‘lmaydi (backend faqat odamning o‘z rasmini o‘zgartirishiga ruxsat beradi).

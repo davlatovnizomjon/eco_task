@@ -30,6 +30,7 @@ class TaskSerializer(serializers.ModelSerializer):
     assignees = serializers.SerializerMethodField()
     attachments = serializers.SerializerMethodField()
     profit = serializers.SerializerMethodField()
+    client_phone = serializers.SerializerMethodField()
 
     class Meta:
         model = Task
@@ -39,9 +40,16 @@ class TaskSerializer(serializers.ModelSerializer):
             "client_name", "client_is_org", "address", "latitude", "longitude", "remind_at", "attachments",
             "approved_by",
             "approved_at", "version", "created_at", "updated_at", "client_paid", "expense_amount", "finish_note",
-            "finish_currency", "profit",
+            "finish_currency", "profit", "client_phone",
         ]  # fmt: skip
         read_only_fields = fields
+
+    @extend_schema_field(serializers.CharField())
+    def get_client_phone(self, task):
+        """The client account's number, for the staff who call them; hidden from workers."""
+        if task.client is None or self.context["request"].user.role == Role.WORKER:
+            return ""
+        return task.client.phone
 
     @extend_schema_field(serializers.DecimalField(max_digits=14, decimal_places=2, allow_null=True))
     def get_profit(self, task):
@@ -156,7 +164,7 @@ class TaskUpdateSerializer(TaskCreateSerializer):
 class TransitionSerializer(serializers.Serializer):
     to_status = serializers.ChoiceField(choices=Status.choices)
     reason = serializers.CharField(required=False, allow_blank=True, max_length=2000)
-    # The worker's finishing figures; accepted only when moving to REVIEW or COMPLETED.
+    # The worker's finishing figures; accepted only when moving to COMPLETED.
     client_paid = serializers.DecimalField(required=False, max_digits=14, decimal_places=2, min_value=0)
     expense_amount = serializers.DecimalField(required=False, max_digits=14, decimal_places=2, min_value=0)
     finish_note = serializers.CharField(required=False, allow_blank=True, max_length=2000)

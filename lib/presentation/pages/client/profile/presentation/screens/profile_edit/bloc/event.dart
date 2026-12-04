@@ -17,7 +17,7 @@ final class ProfileEditNameChanged extends ProfileEditEvent {
 
 /// The phone number was edited.
 final class ProfileEditPhoneChanged extends ProfileEditEvent {
-  /// New phone text, as typed (grouped by the input formatter).
+  /// New phone text, as typed: the part after the country code (grouped by the input formatter).
   final String value;
 
   /// Stores [value].
@@ -28,4 +28,13 @@ final class ProfileEditPhoneChanged extends ProfileEditEvent {
 final class ProfileEditSubmitted extends ProfileEditEvent {
   /// Validates and saves the name and phone.
   const ProfileEditSubmitted();
+}
+
+/// A new photo was chosen.
+final class ProfileEditPhotoPicked extends ProfileEditEvent {
+  /// The chosen picture.
+  final PickedFile photo;
+
+  /// Uploads [photo] and makes it the account's picture.
+  const ProfileEditPhotoPicked(this.photo);
 }

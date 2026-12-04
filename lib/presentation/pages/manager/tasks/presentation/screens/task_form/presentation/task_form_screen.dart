@@ -16,7 +16,7 @@ import 'package:eco_task/presentation/public/button/primary_button.dart';
 import 'package:eco_task/presentation/public/widgets/dialog_icon.dart';
 import 'package:eco_task/presentation/public/widgets/inner_bar.dart';
 import 'package:eco_task/presentation/public/widgets/smart_loading.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/avatar_stack.dart';
 
 import '../bloc/bloc.dart';
 import 'task_wizard_view.dart';

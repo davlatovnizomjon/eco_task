@@ -86,7 +86,7 @@ def get_call_for(user: User, call_id) -> Call:
 @transaction.atomic
 def start_call(actor: User, conversation_id, kind: str) -> Call:
     conversation = get_conversation_for(actor, conversation_id)
-    if conversation.kind == Kind.TASK:
+    if conversation.kind in (Kind.TASK, Kind.GENERAL):
         raise DomainError("Calls are available in direct and group chats.", "invalid_operation", 400)
     for stale in Call.objects.filter(conversation=conversation, status=S.RINGING):
         expire_if_stale(stale)

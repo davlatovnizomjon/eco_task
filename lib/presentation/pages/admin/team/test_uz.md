@@ -31,3 +31,4 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 ## 4. Mantiqiy/biznes test
 
 - [ ] Rol va almashtirgich filtrlari yuklangan sahifaga mahalliy qo‘llanadi; qidiruv serverga ketadi (kechiktirilgan); hisob ochilgandan keyin qaytganda ro‘yxat yangilanadi.
+- [ ] 5.2, 5.3, 5.13 taxtalar: xodimlar ro‘yxati — “+” li bar, ikkita tab (Xodimlar, Menejerlar) va bitta qatorlar kartasi (avatar, ism, mutaxassislik yoki menejerning telefoni, strelka); mijozlar ro‘yxatida qidiruv maydoni va telefonli qatorlar. Qator tahrirlash uchun hisob formasini ochadi; o‘zgarishdan keyin ro‘yxat yangilanadi.

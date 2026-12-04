@@ -8,7 +8,7 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 
 ## 2. Mobil/Web integratsiya testi
 
-- [ ] Kartochka (umumiy `TaskCard`, hamma rol uchun): chap chetda rangli chiziq, kod (`ECO-2042`), holat belgisi, BIR qatorli sarlavha, qisqa manzil va sana alohida qatorlarda va chiziq ostida “Narxi” narx bilan; narx bo‘lmasa narx qatori yo‘q.
+- [ ] Kartochka (umumiy `TaskCard`, hamma rol uchun bir xil): chap chetda rangli chiziq, kod (`ECO-2042`), holat belgisi, BIR qatorli sarlavha, bir qatorli to‘liq manzil (“…” bilan qisqaradi), sana va chiziq ostida “Narxi” narx bilan, narx kelishilmagan bo‘lsa kulrang “Kelishilmagan”; qator faqat pulni ko‘rishga ruxsat yo‘q bo‘lsa chiqmaydi (server `agreed_value` yubormaydi).
 - [ ] Rang: Yangi kulrang, Jarayonda ko‘k, Bajarildi yashil, Bekor qilindi qizil.
 
 ## 3. UI testi

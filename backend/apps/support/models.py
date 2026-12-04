@@ -32,10 +32,10 @@ class SupportContact(models.Model):
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(pk=1), name="support_contact_single_row")]
 
+    def __str__(self) -> str:
+        return f"{self.phone} / {self.telegram}"
+
     def save(self, *args, **kwargs) -> None:
         self.pk = 1
         kwargs.pop("force_insert", None)  # `create()` on the existing row updates it instead of failing
         super().save(*args, **kwargs)
-
-    def __str__(self) -> str:
-        return f"{self.phone} / {self.telegram}"

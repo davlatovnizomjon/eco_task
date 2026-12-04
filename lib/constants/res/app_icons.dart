@@ -64,9 +64,6 @@ abstract final class AppIcons {
   /// SVG asset of the `down` glyph.
   static const down = 'assets/icons/down.svg';
 
-  /// SVG asset of the `eco` glyph.
-  static const eco = 'assets/icons/eco.svg';
-
   /// SVG asset of the `dots_v` glyph (three vertical dots: the "more actions" button of an order).
   static const dotsV = 'assets/icons/dots_v.svg';
 
@@ -88,17 +85,11 @@ abstract final class AppIcons {
   /// SVG asset of the `flag` glyph.
   static const flag = 'assets/icons/flag.svg';
 
-  /// SVG asset of the Russian flag (full color: draw it with `SvgPicture`, not `AppIcon`).
-  static const flagRu = 'assets/icons/flag_ru.svg';
-
-  /// SVG asset of the Uzbek flag (full color: draw it with `SvgPicture`, not `AppIcon`).
-  static const flagUz = 'assets/icons/flag_uz.svg';
+  /// SVG asset of the `globe` glyph.
+  static const globe = 'assets/icons/globe.svg';
 
   /// SVG asset of the `flip` glyph.
   static const flip = 'assets/icons/flip.svg';
-
-  /// SVG asset of the `globe` glyph.
-  static const globe = 'assets/icons/globe.svg';
 
   /// SVG asset of the `handset` glyph.
   static const handset = 'assets/icons/handset.svg';
@@ -133,23 +124,11 @@ abstract final class AppIcons {
   /// SVG asset of the `lo` glyph.
   static const lo = 'assets/icons/lo.svg';
 
-  /// SVG asset of the `locate` glyph.
-  static const locate = 'assets/icons/locate.svg';
-
   /// SVG asset of the `lock` glyph.
   static const lock = 'assets/icons/lock.svg';
 
-  /// SVG asset of the `lock2` glyph.
-  static const lock2 = 'assets/icons/lock2.svg';
-
   /// SVG asset of the `logout` glyph.
   static const logout = 'assets/icons/logout.svg';
-
-  /// SVG asset of the `mail` glyph.
-  static const mail = 'assets/icons/mail.svg';
-
-  /// SVG asset of the `menu` glyph.
-  static const menu = 'assets/icons/menu.svg';
 
   /// SVG asset of the `mic` glyph.
   static const mic = 'assets/icons/mic.svg';
@@ -177,9 +156,6 @@ abstract final class AppIcons {
 
   /// SVG asset of the `pin` glyph.
   static const pin = 'assets/icons/pin.svg';
-
-  /// SVG asset of the `pinf` glyph.
-  static const pinf = 'assets/icons/pinf.svg';
 
   /// SVG asset of the `play` glyph.
   static const play = 'assets/icons/play.svg';
@@ -211,14 +187,14 @@ abstract final class AppIcons {
   /// SVG asset of the `send` glyph.
   static const send = 'assets/icons/send.svg';
 
+  /// SVG asset of the `settings` glyph.
+  static const settings = 'assets/icons/settings.svg';
+
   /// SVG asset of the `share` glyph.
   static const share = 'assets/icons/share.svg';
 
   /// SVG asset of the `shield` glyph.
   static const shield = 'assets/icons/shield.svg';
-
-  /// SVG asset of the `sort` glyph.
-  static const sort = 'assets/icons/sort.svg';
 
   /// SVG asset of the `speaker` glyph.
   static const speaker = 'assets/icons/speaker.svg';
@@ -228,9 +204,6 @@ abstract final class AppIcons {
 
   /// SVG asset of the `star` glyph.
   static const star = 'assets/icons/star.svg';
-
-  /// SVG asset of the `stop` glyph.
-  static const stop = 'assets/icons/stop.svg';
 
   /// SVG asset of the `sun` glyph.
   static const sun = 'assets/icons/sun.svg';

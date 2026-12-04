@@ -24,6 +24,9 @@ class AppUser {
   /// Free note about a client; empty when none.
   final String note;
 
+  /// What a staff member does ("Bog‘bon", "Haydovchi"…); empty for clients and when not set.
+  final String specialty;
+
   /// Account kind; decides the home tabs and permissions.
   final UserRole role;
 
@@ -39,6 +42,9 @@ class AppUser {
   /// False for a client the company has not verified yet; such a client cannot place orders.
   final bool isVerified;
 
+  /// False when the account has no full name yet: [name] then holds the login as a stand-in.
+  final bool hasName;
+
   /// Builds a user from its parts.
   const AppUser({
     required this.id,
@@ -49,10 +55,12 @@ class AppUser {
     this.isOrg = false,
     this.contactPerson = '',
     this.note = '',
+    this.specialty = '',
     this.color = 0,
     this.activeCount = 0,
     this.avatarUrl = '',
     this.isVerified = true,
+    this.hasName = true,
   });
 
   /// Parses the API object.
@@ -65,10 +73,12 @@ class AppUser {
     isOrg: json['isOrg'] as bool? ?? false,
     contactPerson: '${json['contactPerson'] ?? ''}',
     note: '${json['note'] ?? ''}',
+    specialty: '${json['specialty'] ?? ''}',
     color: (json['color'] as num?)?.toInt() ?? 0,
     activeCount: (json['activeCount'] as num?)?.toInt() ?? 0,
     avatarUrl: '${json['avatarUrl'] ?? ''}',
     isVerified: json['isVerified'] as bool? ?? true,
+    hasName: json['hasName'] as bool? ?? true,
   );
 
   /// Serializes the user (also used to persist the session).
@@ -81,10 +91,12 @@ class AppUser {
     'isOrg': isOrg,
     'contactPerson': contactPerson,
     'note': note,
+    'specialty': specialty,
     'color': color,
     'activeCount': activeCount,
     'avatarUrl': avatarUrl,
     'isVerified': isVerified,
+    'hasName': hasName,
   };
 
   /// Copy carrying the directory counter [count].
@@ -97,10 +109,12 @@ class AppUser {
     isOrg: isOrg,
     contactPerson: contactPerson,
     note: note,
+    specialty: specialty,
     color: color,
     activeCount: count,
     avatarUrl: avatarUrl,
     isVerified: isVerified,
+    hasName: hasName,
   );
 
   /// Copy with the editable profile fields replaced.
@@ -111,6 +125,7 @@ class AppUser {
     bool? isOrg,
     String? contactPerson,
     String? note,
+    String? specialty,
     String? avatarUrl,
   }) => AppUser(
     id: id,
@@ -121,10 +136,12 @@ class AppUser {
     isOrg: isOrg ?? this.isOrg,
     contactPerson: contactPerson ?? this.contactPerson,
     note: note ?? this.note,
+    specialty: specialty ?? this.specialty,
     color: color,
     activeCount: activeCount,
     avatarUrl: avatarUrl ?? this.avatarUrl,
     isVerified: isVerified,
+    hasName: name == null ? hasName : name.isNotEmpty,
   );
 
   /// First letters of the first two words of [name], upper-cased.

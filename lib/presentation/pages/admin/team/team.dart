@@ -6,5 +6,4 @@ export 'bloc/bloc.dart';
 export 'presentation/clients_screen.dart';
 export 'presentation/screens/employee/employee.dart';
 export 'presentation/screens/member_form/member_form.dart';
-export 'presentation/screens/rating/rating.dart';
 export 'presentation/team_screen.dart';

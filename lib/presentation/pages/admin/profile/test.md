@@ -36,3 +36,4 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 - [ ] Sign-out always asks for confirmation first and clears the session, caches and the selected tab.
 - [ ] The notification switch writes `SettingsRepository.setNotificationsAllowed` and survives an app restart.
 - [ ] A help way without a value (no phone, or no Telegram) is hidden rather than shown empty.
+- [ ] “Login va parol” is a row of the settings card (it opens the login change screen).

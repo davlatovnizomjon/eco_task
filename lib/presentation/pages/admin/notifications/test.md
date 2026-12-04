@@ -33,3 +33,8 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 ## 4. Logical/Business Test
 
 - [ ] The bell badge and the unread tab stay in sync after reading; “mark all read” empties the unread tab at once.
+
+## 5. New design (board 1.10)
+
+- [ ] Flat rows (see board 1.10 below), no tabs and no sheet; a tap marks the row read and opens its task (or the clients list for a request).
+- [ ] Board 1.10: flat white rows closed by hairlines (no cards, no icon tiles): an unread row has a green dot, a tinted background and a bold title, the time at the right (“15:10”, “Kecha”, “20-noyabr”) and the message in gray under it. The header has the “mark all read” check, gray while nothing is unread and absent on an empty inbox. A tap marks the row read IN PLACE (no spinner, no reload) and opens its task; the bell badge follows.

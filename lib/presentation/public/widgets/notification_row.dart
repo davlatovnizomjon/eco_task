@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:eco_task/constants/constants.dart';
 
-/// Row of the notifications inbox: round kind marker, title + time, message and an unread dot.
+/// Card of the notifications inbox: kind marker, title + time, message and an unread dot; unread cards are tinted.
 class NotificationRow extends StatelessWidget {
   /// Round leading marker (`ToneCircle`).
   final Widget leading;
@@ -22,9 +22,6 @@ class NotificationRow extends StatelessWidget {
   /// Tap handler.
   final VoidCallback? onTap;
 
-  /// True for the first row of a group (no top hairline).
-  final bool first;
-
   /// Builds the row.
   const NotificationRow({
     super.key,
@@ -34,78 +31,81 @@ class NotificationRow extends StatelessWidget {
     required this.message,
     this.unread = false,
     this.onTap,
-    this.first = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 12.h),
-        decoration: BoxDecoration(
-          border: first ? null : Border(top: BorderSide(color: theme.line)),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            leading,
-            12.w.width,
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textStyle.copyWith(fontWeight: unread ? FontWeight.w700 : FontWeight.w500),
-                        ),
-                      ),
-                      8.w.width,
-                      Text(
-                        time,
-                        style: theme.textStyle.copyWith(
-                          fontSize: 12.sp,
-                          fontWeight: unread ? FontWeight.w600 : FontWeight.w400,
-                          color: unread ? theme.primary : theme.grayText,
-                        ),
-                      ),
-                    ],
-                  ),
-                  3.h.height,
-                  Text(
-                    message,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textStyle.copyWith(
-                      fontSize: 14.sp,
-                      height: 19 / 14,
-                      fontWeight: FontWeight.w400,
-                      color: theme.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (unread) ...[
+    return Material(
+      color: unread ? Color.alphaBlend(theme.primary.withValues(alpha: 0.05), theme.cardColor) : theme.cardColor,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: 16.circular,
+        side: BorderSide(color: theme.line),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              leading,
               12.w.width,
-              Padding(
-                padding: EdgeInsets.only(top: 8.h),
-                child: Container(
-                  width: 8.w,
-                  height: 8.w,
-                  decoration: BoxDecoration(color: theme.primary, shape: BoxShape.circle),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textStyle.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        8.w.width,
+                        Text(
+                          time,
+                          style: theme.textStyle.copyWith(
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w400,
+                            color: theme.grayText,
+                          ),
+                        ),
+                      ],
+                    ),
+                    3.h.height,
+                    Text(
+                      message,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textStyle.copyWith(
+                        fontSize: 14.sp,
+                        height: 19 / 14,
+                        fontWeight: FontWeight.w400,
+                        color: theme.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ] else
-              16.w.width,
-          ],
+              if (unread) ...[
+                12.w.width,
+                Padding(
+                  padding: EdgeInsets.only(top: 8.h),
+                  child: Container(
+                    width: 8.w,
+                    height: 8.w,
+                    decoration: BoxDecoration(color: theme.primary, shape: BoxShape.circle),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );

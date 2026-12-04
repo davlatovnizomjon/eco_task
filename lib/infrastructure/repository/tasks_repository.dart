@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../common/api_cache.dart';
 import '../common/api_links.dart';
 import '../dto/models/paged_list.dart';
@@ -12,6 +14,9 @@ import 'package:eco_task/infrastructure/common/dio_client.dart';
 class TasksRepository {
   /// Rows per page on every task list (fills a tall screen with a little spare).
   static const pageSize = 20;
+
+  /// Counts the writes made through this repository; a list that outlives a screen listens and reloads itself.
+  final changes = ValueNotifier<int>(0);
 
   /// Cached first page of [query], or an empty page when nothing is cached.
   PagedList<TaskModel> cachedTasks(TaskQuery query) =>
@@ -33,20 +38,10 @@ class TasksRepository {
     return ApiCache.write('task|$id', TaskModel.fromJson(response.data as Map<String, dynamic>));
   }
 
-  /// Cached tasks of [month], or an empty list.
-  List<TaskModel> cachedCalendar(DateTime month) =>
-      ApiCache.read<List<TaskModel>>('cal|${month.year}-${month.month}') ?? const [];
-
-  /// Loads every task whose deadline falls into [month].
-  Future<List<TaskModel>> getCalendar(DateTime month) async {
-    final response = await dioClient.get(ApiLinks.calendar, queryParameters: {'month': '${month.year}-${month.month}'});
-    final list = [for (final t in response.data as List) TaskModel.fromJson(t as Map<String, dynamic>)];
-    return ApiCache.write('cal|${month.year}-${month.month}', list);
-  }
-
-  /// Parses a mutation answer and drops every cached list.
+  /// Parses a mutation answer, drops every cached list and announces the change.
   TaskModel _changed(Object? data) {
     ApiCache.invalidate();
+    changes.value++;
     return TaskModel.fromJson(data as Map<String, dynamic>);
   }
 
@@ -74,45 +69,25 @@ class TasksRepository {
   Future<void> deleteTask(String id) async {
     await dioClient.delete(ApiLinks.task(id));
     ApiCache.invalidate();
+    changes.value++;
   }
-
-  /// Reports the signed-in worker's progress; [cant] marks the task as impossible.
-  Future<TaskModel> reportProgress(String id, {required int done, required bool cant, String note = ''}) async =>
-      _changed(
-        (await dioClient.post(ApiLinks.taskProgress(id), data: {'done': done, 'cant': cant, 'note': note})).data,
-      );
 
   /// Adds a comment to task [id].
   Future<TaskModel> addComment(String id, String text) async =>
       _changed((await dioClient.post(ApiLinks.taskComments(id), data: {'text': text})).data);
 
-  /// Adds an expense to task [id].
-  Future<TaskModel> addExpense(
-    String id, {
-    required int amount,
-    required String kind,
-    required String note,
-    required bool hasReceipt,
-  }) async => _changed(
-    (await dioClient.post(
-      ApiLinks.taskExpenses(id),
-      data: {'amount': amount, 'kind': kind, 'note': note, 'hasReceipt': hasReceipt},
-    )).data,
-  );
-
-  /// Submits the result text of task [id] for review.
+  /// Completes task [id] with the result text.
   Future<TaskModel> submitResult(String id, String text) async =>
       _changed((await dioClient.post(ApiLinks.taskSubmit(id), data: {'text': text})).data);
 
-  /// Approves the submitted result of task [id].
+  /// Completes task [id] on behalf of the company.
   Future<TaskModel> approve(String id) async => _changed((await dioClient.post(ApiLinks.taskApprove(id))).data);
 
-  /// Returns task [id] for rework; [extend] pushes the deadline back.
-  Future<TaskModel> returnForRework(String id, {required String reason, required bool extend}) async =>
-      _changed((await dioClient.post(ApiLinks.taskReturn(id), data: {'reason': reason, 'extend': extend})).data);
+  /// Confirms a client's new order, so workers can take it.
+  Future<TaskModel> confirm(String id) async => _changed((await dioClient.post(ApiLinks.taskConfirm(id))).data);
 
-  /// Marks the reward of task [id] as paid out.
-  Future<TaskModel> payReward(String id) async => _changed((await dioClient.post(ApiLinks.taskPay(id))).data);
+  /// Takes the free task [id]: the signed-in worker becomes its performer and the work starts.
+  Future<TaskModel> take(String id) async => _changed((await dioClient.post(ApiLinks.taskTake(id))).data);
 
   /// Clears the cache (called on sign-out and from tests).
   void dispose() => ApiCache.invalidate();

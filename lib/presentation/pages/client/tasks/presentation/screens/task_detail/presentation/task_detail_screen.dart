@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/domain/common/enums/screen_status.dart';
 import 'package:eco_task/domain/common/enums/log_kind.dart';
-import 'package:eco_task/domain/common/enums/status_tone.dart';
 import 'package:eco_task/domain/common/enums/task_status.dart';
 import 'package:eco_task/helpers/response_helper.dart';
 import 'package:eco_task/infrastructure/dto/models/task_model.dart';
@@ -15,10 +14,9 @@ import 'package:eco_task/presentation/public/dialogs/action_menu.dart';
 import 'package:eco_task/presentation/public/toast/toast.dart';
 import 'package:eco_task/presentation/public/button/primary_button.dart';
 import 'package:eco_task/presentation/public/errors/error_state.dart';
+import 'package:eco_task/presentation/public/widgets/app_loader.dart';
 import 'package:eco_task/presentation/public/widgets/header_action.dart';
 import 'package:eco_task/presentation/public/widgets/inner_bar.dart';
-import 'package:eco_task/presentation/public/widgets/refresh_list.dart';
-import 'package:eco_task/presentation/public/widgets/smart_loading.dart';
 import 'package:eco_task/presentation/public/widgets/task_card.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
 import 'package:eco_task/utils/formatters/money_formatter.dart';
@@ -67,13 +65,7 @@ class _TaskDetailView extends StatelessWidget {
     ];
     await Clipboard.setData(ClipboardData(text: lines.join('\n')));
     if (!context.mounted) return;
-    showTopToast(
-      context,
-      icon: AppIcons.checkc,
-      tone: StatusTone.primary,
-      title: TrWords.coCopied.tr(),
-      message: task.code,
-    );
+    showToast(context, '${TrWords.coCopied.tr()}: ${task.code}', kind: ToastKind.success);
   }
 
   /// Opens the "⋯" menu: share always; edit and cancel while the order is still new.
@@ -82,7 +74,8 @@ class _TaskDetailView extends StatelessWidget {
     final bloc = context.read<TaskDetailBloc>();
     ActionMenu.show(context, [
       (icon: AppIcons.share, label: TrWords.coShare.tr(), danger: false, onTap: () => _share(context, task)),
-      if (task.status == TaskStatus.fresh) ...[
+      // Still the client's to change: waiting for confirmation, or not taken yet.
+      if (task.status == TaskStatus.rev || task.status == TaskStatus.fresh) ...[
         (
           icon: AppIcons.edit,
           label: TrWords.coEdit.tr(),
@@ -110,6 +103,8 @@ class _TaskDetailView extends StatelessWidget {
       builder: (context, state) {
         final bloc = context.read<TaskDetailBloc>();
         final task = state.task;
+        // The chat exists only while the order is being worked on.
+        final chat = task != null && task.status == TaskStatus.prog;
         return Scaffold(
           backgroundColor: theme.background,
           body: Column(
@@ -129,37 +124,55 @@ class _TaskDetailView extends StatelessWidget {
                 child: task == null
                     ? (state.status.isError
                           ? ErrorState.of(state.failure, onRetry: () => bloc.add(const TaskDetailStarted()))
-                          : Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 16.w),
-                              child: const SmartLoading(count: 3),
-                            ))
-                    : RefreshList(
-                        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h + MediaQuery.of(context).padding.bottom),
-                        gap: 14,
-                        onRefresh: () async {
-                          bloc.add(const TaskDetailRefreshed());
-                          await bloc.stream.firstWhere((s) => !s.refreshing);
-                        },
+                          : const Center(child: AppLoader()))
+                    // No pull-to-refresh here: the page loads on opening and after the order is edited or canceled.
+                    : ListView(
+                        // Without `primary` a page that fits the screen does not move at all.
+                        primary: false,
+                        padding: EdgeInsets.fromLTRB(
+                          16.w,
+                          12.h,
+                          16.w,
+                          chat ? 12.h : 24.h + MediaQuery.of(context).padding.bottom,
+                        ),
                         children: [
                           OrderHeadCard(task: task),
+                          14.h.height,
                           OrderFactsCard(task: task, onAddress: () => AddressSheet.show(context, task)),
-                          if (task.status == TaskStatus.canc && task.cancelReason.isNotEmpty)
+                          if (task.status == TaskStatus.canc && task.cancelReason.isNotEmpty) ...[
+                            14.h.height,
                             CancelReasonCard(
                               reason: task.cancelReason,
                               at: task.log.where((l) => l.kind == LogKind.canceled).firstOrNull?.at,
                             ),
-                          if (task.assignees.isNotEmpty && task.status != TaskStatus.canc)
+                          ],
+                          // While the order waits for confirmation nobody is responsible for it yet.
+                          if (task.assignees.isNotEmpty &&
+                              task.status != TaskStatus.canc &&
+                              task.status != TaskStatus.rev) ...[
+                            14.h.height,
                             ResponsibleCard(people: task.assignees),
-                          if (task.status == TaskStatus.prog || task.status == TaskStatus.rev)
-                            PrimaryButton(
-                              text: TrWords.coChat.tr(),
-                              icon: AppIcons.msg,
-                              height: 52.h,
-                              onPressed: () => context.push(Routes.taskChat.of(task.id)),
-                            ),
+                          ],
                         ],
                       ),
               ),
+              if (chat)
+                Padding(
+                  // 34 above the screen edge on iOS; elsewhere the system navigation bar is added.
+                  padding: EdgeInsets.fromLTRB(
+                    16.w,
+                    0,
+                    16.w,
+                    34.h +
+                        (Theme.of(context).platform == TargetPlatform.iOS ? 0 : MediaQuery.of(context).padding.bottom),
+                  ),
+                  child: PrimaryButton(
+                    text: TrWords.coChat.tr(),
+                    icon: AppIcons.msg,
+                    height: 52.h,
+                    onPressed: () => context.push(Routes.taskChat.of(task.id)),
+                  ),
+                ),
             ],
           ),
         );

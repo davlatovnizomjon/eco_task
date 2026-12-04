@@ -3,10 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/infrastructure/dto/models/chat_message.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 import 'package:eco_task/utils/formatters/date_formatter.dart';
 
 import '../widgets/attachment_view.dart';
+import '../widgets/location_view.dart';
 import '../widgets/reply_quote.dart';
 
 /// One chat bubble. The signed-in user's messages sit on the right in the
@@ -58,8 +59,7 @@ class MessageBubble extends StatelessWidget {
       constraints: BoxConstraints(maxWidth: 0.84.sw - 40.w),
       padding: EdgeInsets.fromLTRB(11.w, 7.h, 11.w, 6.h),
       decoration: BoxDecoration(
-        color: mine ? theme.primary : theme.cardColor,
-        border: mine ? null : Border.all(color: theme.line),
+        color: mine ? theme.primary : theme.cardColorLight,
         borderRadius: BorderRadius.only(
           topLeft: 18.circularRadius,
           topRight: 18.circularRadius,
@@ -83,6 +83,10 @@ class MessageBubble extends StatelessWidget {
           if (message.replyTo != null && !message.deleted) ...[
             ReplyQuote(reply: message.replyTo!, color: mine ? theme.onPrimary : theme.primary),
             6.h.height,
+          ],
+          if (message.location != null && !message.deleted) ...[
+            LocationView(location: message.location!, color: fg),
+            2.h.height,
           ],
           if (message.attachment != null && !message.deleted) ...[
             AttachmentView(file: message.attachment!, color: fg),
@@ -159,7 +163,7 @@ class MessageBubble extends StatelessWidget {
         mainAxisAlignment: mine ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          if (!mine && showAuthor) ...[UserAvatar(message.sender, size: 28.w), 6.w.width],
+          if (!mine && showAuthor) ...[UserAvatar(message.sender, size: 32.w), 8.w.width],
           Flexible(
             child: GestureDetector(
               onLongPress: onLongPress,
@@ -204,10 +208,10 @@ class DayPill extends StatelessWidget {
     return Container(
       margin: EdgeInsets.symmetric(vertical: 4.h),
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 3.h),
-      decoration: BoxDecoration(color: theme.cardColorLight.withValues(alpha: 0.9), borderRadius: 10.circular),
+      decoration: BoxDecoration(color: theme.cardColorLight, borderRadius: 10.circular),
       child: Text(
         label,
-        style: theme.textStyle.copyWith(fontSize: 12.sp, fontWeight: FontWeight.w600, color: theme.textSecondary),
+        style: theme.textStyle.copyWith(fontSize: 12.sp, fontWeight: FontWeight.w600, color: theme.grayText),
       ),
     );
   }

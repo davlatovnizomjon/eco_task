@@ -1,4 +1,4 @@
-/// Public surface of the client profile: the bloc that serves the menu (dispatcher contacts, sign-out) and the screen
+/// Public surface of the client profile: the bloc that serves the menu (sign-out) and the screen
 /// where the client edits their name and phone.
 library;
 

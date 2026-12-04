@@ -8,7 +8,7 @@ from django.db.models import F, Q
 class Status(models.TextChoices):
     OPEN = "OPEN"
     IN_PROGRESS = "IN_PROGRESS"
-    REVIEW = "REVIEW"  # worker submitted; waiting for a manager when approval is enabled
+    REVIEW = "REVIEW"  # a client's new order, waiting for the company to confirm it
     COMPLETED = "COMPLETED"
     FAILED = "FAILED"
     CANCELED = "CANCELED"
@@ -47,7 +47,7 @@ class Task(models.Model):
     due_date = models.DateField(null=True, blank=True)
     due_time = models.TimeField(null=True, blank=True)  # the time slot a client picked for `due_date`
     completed_at = models.DateTimeField(null=True, blank=True)
-    # Financial: what was agreed with the client. NOT revenue; payments live in apps.finance.
+    # Financial: what was agreed with the client. NOT revenue; payments are not tracked here.
     agreed_value = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     currency = models.CharField(max_length=3, choices=Currency.choices, default=Currency.UZS)
     failure_reason = models.TextField(blank=True)

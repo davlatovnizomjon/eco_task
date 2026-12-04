@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 import 'package:flutter/material.dart';
 
@@ -17,11 +19,14 @@ class TabBarItem {
   /// Reactive unread counter shown as a badge; null for none.
   final ValueListenable<int>? badge;
 
-  /// True for the highlighted round call-to-action slot (the chat tab).
+  /// True for the highlighted round call-to-action slot.
   final bool cta;
 
+  /// True to draw the glyph alone, without its label (the chat tab); [label] still names it for screen readers.
+  final bool iconOnly;
+
   /// Describes a destination.
-  const TabBarItem({required this.icon, required this.label, this.badge, this.cta = false});
+  const TabBarItem({required this.icon, required this.label, this.badge, this.cta = false, this.iconOnly = false});
 }
 
 /// The role shell's bottom navigation: a rounded bar floating above the content with a tinted pill behind the
@@ -53,11 +58,8 @@ class FloatingTabBar extends StatelessWidget {
       bottom: 20.h + MediaQuery.of(context).padding.bottom * 0.4,
       child: Container(
         height: height,
-        padding: EdgeInsets.symmetric(horizontal: 4.w),
         decoration: BoxDecoration(
-          color: theme.cardColor.withValues(alpha: 0.94),
           borderRadius: 32.circular,
-          border: Border.all(color: theme.line, width: 0.5),
           boxShadow: [
             BoxShadow(
               offset: const Offset(0, 6),
@@ -66,48 +68,68 @@ class FloatingTabBar extends StatelessWidget {
             ),
           ],
         ),
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final slotWidth = box.maxWidth / items.length;
-            final valid = selected >= 0 && selected < items.length;
-            final onCta = valid && items[selected].cta;
-            return Stack(
-              children: [
-                // One highlight shared by all slots: it slides (and morphs between pill and circle) to the selected one.
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: AnimatedAlign(
-                      duration: _slide,
-                      curve: Curves.easeOutCubic,
-                      alignment: Alignment(items.length < 2 || !valid ? 0 : -1 + 2 * selected / (items.length - 1), 0),
-                      child: AnimatedOpacity(
-                        duration: _slide,
-                        opacity: valid ? 1 : 0,
-                        child: AnimatedContainer(
-                          duration: _slide,
-                          curve: Curves.easeOutCubic,
-                          width: onCta ? 62.w : slotWidth - 2.w,
-                          height: onCta ? 62.w : 48.h,
-                          decoration: BoxDecoration(
-                            color: theme.primaryTint,
-                            borderRadius: (onCta ? 31.w : 24.h).circular,
+        // A frosted pill: the content blurs behind it and shows through its 86 % surface.
+        child: ClipRRect(
+          borderRadius: 32.circular,
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: theme.cardColor.withValues(alpha: 0.86),
+                borderRadius: 32.circular,
+                border: Border.all(color: theme.line, width: 0.5),
+              ),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 4.w),
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final slotWidth = box.maxWidth / items.length;
+                    final valid = selected >= 0 && selected < items.length;
+                    final onCta = valid && items[selected].cta;
+                    return Stack(
+                      children: [
+                        // One highlight shared by all slots: it slides (and morphs between pill and circle) to the selected one.
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: AnimatedAlign(
+                              duration: _slide,
+                              curve: Curves.easeOutCubic,
+                              alignment: Alignment(
+                                items.length < 2 || !valid ? 0 : -1 + 2 * selected / (items.length - 1),
+                                0,
+                              ),
+                              child: AnimatedOpacity(
+                                duration: _slide,
+                                opacity: valid ? 1 : 0,
+                                child: AnimatedContainer(
+                                  duration: _slide,
+                                  curve: Curves.easeOutCubic,
+                                  width: onCta ? 62.w : slotWidth - 2.w,
+                                  height: onCta ? 62.w : 48.h,
+                                  decoration: BoxDecoration(
+                                    color: theme.primaryTint,
+                                    borderRadius: (onCta ? 31.w : 24.h).circular,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                  ),
+                        Row(
+                          children: [
+                            for (var i = 0; i < items.length; i++)
+                              Expanded(
+                                child: _TabButton(item: items[i], selected: i == selected, onTap: () => onSelected(i)),
+                              ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
                 ),
-                Row(
-                  children: [
-                    for (var i = 0; i < items.length; i++)
-                      Expanded(
-                        child: _TabButton(item: items[i], selected: i == selected, onTap: () => onSelected(i)),
-                      ),
-                  ],
-                ),
-              ],
-            );
-          },
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -165,17 +187,19 @@ class _TabButton extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     AppIcon(item.icon, size: 26.sp, color: tint ?? color),
-                    2.h.height,
-                    Text(
-                      item.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textStyle.copyWith(
-                        fontSize: 10.sp,
-                        fontWeight: FontWeight.w600,
-                        color: tint ?? color,
+                    if (!item.iconOnly) ...[
+                      2.h.height,
+                      Text(
+                        item.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textStyle.copyWith(
+                          fontSize: 10.sp,
+                          fontWeight: FontWeight.w600,
+                          color: tint ?? color,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),

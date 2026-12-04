@@ -1,5 +1,6 @@
-/// Public surface of the admin settings: the language and appearance sheets opened from the profile. The sheets are
-/// reactive — they call the app-wide `SettingsRepository` and the localization context; the feature has no bloc.
+/// Public surface of the admin settings tab: the tab with its bloc, and the appearance sheet opened from the menu.
 library;
 
+export 'bloc/bloc.dart';
+export 'presentation/settings_screen.dart';
 export 'presentation/theme_sheet.dart';

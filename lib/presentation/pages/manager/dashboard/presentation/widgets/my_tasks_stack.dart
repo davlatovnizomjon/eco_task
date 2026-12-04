@@ -3,12 +3,9 @@ import 'package:go_router/go_router.dart';
 
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/infrastructure/dto/models/task_model.dart';
-import 'package:eco_task/presentation/public/widgets/accent_task_card.dart';
-import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/presentation/public/widgets/section_head.dart';
-import 'package:eco_task/presentation/public/widgets/status_chip.dart';
+import 'package:eco_task/presentation/public/widgets/task_card.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
-import 'package:eco_task/utils/formatters/date_formatter.dart';
 
 /// "My tasks": the manager's own open tasks as a stack of cards; a vertical swipe flips to the next card and the
 /// dots on the right show the position.
@@ -53,7 +50,7 @@ class _MyTasksStackState extends State<MyTasksStack> {
                     children: [
                       _Layer(offset: 14, scale: 0.9, opacity: 0.5),
                       _Layer(offset: 7, scale: 0.95, opacity: 0.8),
-                      _FrontCard(task: task),
+                      TaskCard(task: task, onTap: () => context.push(Routes.myTask.of(task.id))),
                     ],
                   ),
                 ),
@@ -117,77 +114,6 @@ class _Layer extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// The front card of the stack: code + status, title, deadline and owner kind.
-class _FrontCard extends StatelessWidget {
-  /// Task shown on the card.
-  final TaskModel task;
-
-  /// Builds the card.
-  const _FrontCard({required this.task});
-
-  @override
-  Widget build(BuildContext context) {
-    return AccentTaskCard(
-      accent: task.status.tone.color,
-      onTap: () => context.push(Routes.myTask.of(task.id)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  task.code,
-                  style: theme.textStyle.copyWith(
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w600,
-                    color: theme.grayText,
-                    letterSpacing: 0.4,
-                  ),
-                ),
-              ),
-              StatusChip.taskCompact(task.status),
-            ],
-          ),
-          8.h.height,
-          Text(
-            task.title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textStyle.copyWith(fontSize: 17.sp, height: 23 / 17, fontWeight: FontWeight.w700),
-          ),
-          8.h.height,
-          Row(
-            children: [
-              AppIcon(AppIcons.flag, size: 16.sp, color: theme.textSecondary),
-              5.w.width,
-              Text(
-                DateFormatter.due(task.due),
-                style: theme.textStyle.copyWith(
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w400,
-                  color: theme.textSecondary,
-                ),
-              ),
-              14.w.width,
-              AppIcon(AppIcons.user, size: 16.sp, color: theme.textSecondary),
-              5.w.width,
-              Text(
-                TrWords.dashPersonal.tr(),
-                style: theme.textStyle.copyWith(
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w400,
-                  color: theme.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

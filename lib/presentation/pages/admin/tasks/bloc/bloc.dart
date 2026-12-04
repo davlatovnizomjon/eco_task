@@ -42,6 +42,7 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
         refreshing: refreshing,
         status: cached.items.isEmpty ? ScreenStatus.loading : ScreenStatus.success,
         items: cached.items,
+        total: cached.total,
         page: cached.page,
         lastPage: cached.lastPage,
       ),
@@ -54,6 +55,7 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
         state.copyWith(
           status: ScreenStatus.success,
           items: fresh.items,
+          total: fresh.total,
           page: fresh.page,
           lastPage: fresh.lastPage,
           refreshing: false,

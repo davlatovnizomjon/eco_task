@@ -94,6 +94,21 @@ class TaskModel {
   /// Reason the client gave when canceling the order; empty otherwise.
   final String cancelReason;
 
+  /// Account id of the client; empty when the client has no account.
+  final String clientId;
+
+  /// Phone of the client account; empty when unknown.
+  final String clientPhone;
+
+  /// What the client paid, entered when the work was finished; null before that.
+  final int? clientPaid;
+
+  /// What the work cost, entered when it was finished; null before that.
+  final int? expense;
+
+  /// Currency of [clientPaid] and [expense]; empty falls back to [currency].
+  final String finishCurrency;
+
   /// Number of attached photos.
   int get files => images.length;
 
@@ -112,6 +127,9 @@ class TaskModel {
   /// Currency of [reward]: `uzs` (so‘m) or `usd`.
   final String currency;
 
+  /// True when the signed-in person may not see money: the server sends no price at all (unlike an unagreed one).
+  final bool priceHidden;
+
   /// Builds a task from its parts.
   const TaskModel({
     required this.id,
@@ -124,6 +142,7 @@ class TaskModel {
     this.status = TaskStatus.fresh,
     this.priority = TaskPriority.medium,
     this.reward = 0,
+    this.priceHidden = false,
     this.attachments = const [],
     this.isPaid = false,
     this.result = '',
@@ -143,6 +162,11 @@ class TaskModel {
     this.latitude,
     this.longitude,
     this.cancelReason = '',
+    this.clientId = '',
+    this.clientPhone = '',
+    this.clientPaid,
+    this.expense,
+    this.finishCurrency = '',
   });
 
   /// Id as shown to people: human ids such as `ECO-142` as they are, a long
@@ -161,6 +185,7 @@ class TaskModel {
     priority: TaskPriority.fromJson(json['priority']),
     due: DateTime.parse('${json['due']}'),
     reward: (json['reward'] as num?)?.toInt() ?? 0,
+    priceHidden: json['priceHidden'] as bool? ?? false,
     attachments: [
       for (final a in (json['attachments'] as List? ?? const []))
         FileAttachment.fromJson((a as Map).cast<String, dynamic>()),
@@ -189,6 +214,11 @@ class TaskModel {
     latitude: (json['latitude'] as num?)?.toDouble(),
     longitude: (json['longitude'] as num?)?.toDouble(),
     cancelReason: '${json['cancelReason'] ?? ''}',
+    clientId: '${json['clientId'] ?? ''}',
+    clientPhone: '${json['clientPhone'] ?? ''}',
+    clientPaid: (json['clientPaid'] as num?)?.toInt(),
+    expense: (json['expense'] as num?)?.toInt(),
+    finishCurrency: '${json['finishCurrency'] ?? ''}',
   );
 
   /// Serializes the task.
@@ -203,6 +233,7 @@ class TaskModel {
     'priority': priority.name,
     'due': due.toIso8601String(),
     'reward': reward,
+    'priceHidden': priceHidden,
     'attachments': [for (final a in attachments) a.toJson()],
     'isPaid': isPaid,
     'result': result,
@@ -222,10 +253,19 @@ class TaskModel {
     'latitude': latitude,
     'longitude': longitude,
     'cancelReason': cancelReason,
+    'clientId': clientId,
+    'clientPhone': clientPhone,
+    'clientPaid': clientPaid,
+    'expense': expense,
+    'finishCurrency': finishCurrency,
   };
 
   /// Copy with the given fields replaced.
   TaskModel copyWith({
+    String? currency,
+    String? address,
+    String? clientId,
+    String? client,
     String? title,
     String? description,
     String? expected,
@@ -247,13 +287,14 @@ class TaskModel {
     createdBy: createdBy,
     category: category,
     attachments: attachments ?? this.attachments,
-    client: client,
+    client: client ?? this.client,
     clientIsOrg: clientIsOrg,
-    address: address,
+    address: address ?? this.address,
     remindAt: remindAt,
     createdAt: createdAt,
-    currency: currency,
+    currency: currency ?? this.currency,
     number: number,
+    priceHidden: priceHidden,
     hasTime: hasTime,
     latitude: latitude,
     longitude: longitude,
@@ -272,6 +313,11 @@ class TaskModel {
     expenses: expenses ?? this.expenses,
     comments: comments ?? this.comments,
     log: log ?? this.log,
+    clientId: clientId ?? this.clientId,
+    clientPhone: clientPhone,
+    clientPaid: clientPaid,
+    expense: expense,
+    finishCurrency: finishCurrency,
   );
 
   /// Ids of everyone assigned.
@@ -280,27 +326,15 @@ class TaskModel {
   /// Sum of all quotas.
   int get totalShare => assignees.fold(0, (sum, a) => sum + a.share);
 
-  /// Sum of all completed pieces.
-  int get totalDone => assignees.fold(0, (sum, a) => sum + a.done);
-
-  /// 0..1 progress, or null for tasks without a quantity.
-  double? get ratio => totalShare == 0 ? null : (totalDone / totalShare).clamp(0, 1).toDouble();
-
   /// True when the task is open and past its deadline.
   bool get isOverdue => status.isOpen && due.isBefore(DateTime.now());
 
   /// Whole days past the deadline, at least 1 for an overdue task.
   int get lateDays => DateTime.now().difference(due).inDays.clamp(1, 999);
 
-  /// Sum of all entered expense amounts.
-  int get enteredSum => expenses.fold(0, (sum, e) => sum + e.amount);
-
   /// Sum of the amounts the boss approved.
   int get approvedSum =>
       expenses.fold(0, (sum, e) => sum + (e.status == ExpenseStatus.approved ? e.approvedAmount : 0));
-
-  /// True when every approved expense was paid out (vacuously true with none).
-  bool get expensesPaid => expenses.every((e) => e.status != ExpenseStatus.approved || e.isPaid);
 
   /// True when [userId] is among the assignees.
   bool involves(String userId) => assignees.any((a) => a.userId == userId);

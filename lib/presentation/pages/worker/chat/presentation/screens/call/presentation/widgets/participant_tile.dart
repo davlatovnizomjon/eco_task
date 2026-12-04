@@ -4,7 +4,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/infrastructure/dto/models/user_ref.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 
 /// One tile of the group-call grid: the person's picture (or their avatar), their name and a red microphone mark while
 /// they are muted. [dim] fades a person who is still ringing.

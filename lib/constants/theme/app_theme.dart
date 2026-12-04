@@ -131,18 +131,12 @@ class _AppTheme {
   /// Soft red status line and muted-microphone glyph on the call backdrop.
   Color get callRedSoft => const Color(0xFFFF7A7A);
 
-  /// Ring around a participant who is speaking.
-  Color get callSpeaking => const Color(0xFF34C759);
-
   /// Placeholder gradients of photo thumbnails (top-left to bottom-right), cycled by index.
   List<List<Color>> get photoTones => const [
     [Color(0xFF5E8F5A), Color(0xFF2E5B3A)],
     [Color(0xFF9AB86B), Color(0xFF4D7A3C)],
     [Color(0xFFB9A27A), Color(0xFF6E5A3E)],
   ];
-
-  /// Dim layer behind a dialog.
-  Color get scrim => const Color(0x6B08120C);
 
   /// Gold of the "best employee" star badge.
   Color get gold => const Color(0xFFE9A23B);
@@ -167,13 +161,16 @@ class _AppTheme {
   /// Drop shadow of the iOS-style alert.
   Color get iosAlertShadow => _pick(0x2E000000, 0x80000000);
 
-  /// Shadow of a top toast: one soft drop in light, a deeper two-layer drop in dark.
+  /// Shadow of a toast: two soft drops, deeper in dark.
   List<BoxShadow> get toastShadow => dark
       ? const [
-          BoxShadow(offset: Offset(0, 14), blurRadius: 36, color: Color(0x99000000)),
-          BoxShadow(offset: Offset(0, 2), blurRadius: 8, color: Color(0x66000000)),
+          BoxShadow(offset: Offset(0, 6), blurRadius: 20, color: Color(0x99000000)),
+          BoxShadow(offset: Offset(0, 1), blurRadius: 4, color: Color(0x66000000)),
         ]
-      : const [BoxShadow(offset: Offset(0, 12), blurRadius: 32, color: Color(0x290F1914))];
+      : const [
+          BoxShadow(offset: Offset(0, 6), blurRadius: 20, color: Color(0x2408120C)),
+          BoxShadow(offset: Offset(0, 1), blurRadius: 4, color: Color(0x1408120C)),
+        ];
 
   /// Surface of the Material 3 style dialog.
   Color get m3DialogBackground => _pick(0xFFF2F6F2, 0xFF1D2420);
@@ -228,15 +225,6 @@ class _AppTheme {
     boxShadow: panelShadow,
   );
 
-  /// Shadow of the pinned bottom bar, separating it from scrolled content.
-  List<BoxShadow> get bottomBarShadow => [
-    BoxShadow(
-      offset: const Offset(0, -2),
-      blurRadius: 12,
-      color: const Color(0xFF000000).withValues(alpha: dark ? 0.35 : 0.06),
-    ),
-  ];
-
   // ─── Typography ───────────────────────────────────────────────────────────
 
   /// Base body style every other inline style is derived from with `copyWith`.
@@ -256,9 +244,6 @@ class _AppTheme {
 
   /// Section heading above a block of cards.
   TextStyle get sectionLabel => fieldLabel;
-
-  /// Big title of a tab root screen.
-  TextStyle get screenTitle => textStyle.copyWith(fontSize: 24.sp, fontWeight: FontWeight.w700, letterSpacing: -0.3);
 
   /// Large marketing-style headline (login).
   TextStyle get headline =>

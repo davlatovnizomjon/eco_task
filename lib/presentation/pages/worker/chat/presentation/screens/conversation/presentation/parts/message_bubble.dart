@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/infrastructure/dto/models/chat_message.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 import 'package:eco_task/utils/formatters/date_formatter.dart';
 
 import '../widgets/attachment_view.dart';

@@ -77,6 +77,11 @@ class MockDioClient extends DioClient {
         'telegram': AppConfig.telegramBot,
       };
     }
+    // The owner's company screens keep their values in memory in the demo.
+    if (path.startsWith('legal/') && path != ApiLinks.legalAbout) {
+      return _company(path, method, body);
+    }
+    if (path == 'notifications/announce/') return {'recipients': 3};
     if (path == ApiLinks.legalAbout) {
       return {
         'title': 'Eco Task haqida',
@@ -93,8 +98,6 @@ class MockDioClient extends DioClient {
     switch (seg.first) {
       case 'tasks':
         return _tasks(me, method, seg, body, query);
-      case 'expenses':
-        return seg.length == 1 ? _store.expenses(me, query) : _store.expensesSummary(me);
       case 'users':
         return _users(me, method, seg, body, query);
       case 'notifications':
@@ -107,9 +110,8 @@ class MockDioClient extends DioClient {
       case 'reports':
         if (seg.length > 1 && seg[1] == 'stats') return _store.stats(me, query);
         if (seg.length > 1 && seg[1] == 'export') return const <String, dynamic>{};
+        if (seg.length > 1 && seg[1] == 'overview') return _store.overview(me, query);
         return _store.reports(me, query);
-      case 'profile':
-        return _store.profileSummary(me);
       case 'account':
         if (seg.length > 1) return _store.changePassword(me, body);
         return method == 'GET' ? me.toJson() : _store.updateAccount(me, body);
@@ -138,33 +140,52 @@ class MockDioClient extends DioClient {
 
   @override
   Future<List<int>> bytes(String path) async {
+    if (path.startsWith('reports/')) throw const MockFailure(400, 'Fayl yuklab olish demo rejimida mavjud emas.');
     final id = int.tryParse(path.split('/').where((s) => s.isNotEmpty).last);
     final data = id == null ? null : MockFiles.instance.bytes(id);
     if (data == null) throw const MockFailure(404, 'Fayl topilmadi.');
     return data;
   }
 
+  /// Demo values of the owner's switches and the three public texts.
+  static final Map<String, dynamic> _companyState = {
+    'auto_accept_orders': false,
+    'default_currency': 'USD',
+    'terms': {'title': '', 'message': '1. Umumiy qoidalar\nIlovadan foydalanish orqali shartlarga rozilik bildirasiz.'},
+    'privacy': {'title': '', 'message': '1. Qanday ma’lumot yig‘amiz\nIsm, telefon va manzil — faqat xizmat uchun.'},
+    'about': {'title': 'Eco Task haqida', 'message': 'Ko‘kalamzorlashtirish bilan shug‘ullanamiz.', 'instagram': ''},
+  };
+
+  /// `legal/settings/` and `legal/<kind>/` (+ `edit/`) of the demo owner.
+  Object? _company(String path, String method, Map<String, dynamic> body) {
+    final seg = path.split('/').where((s) => s.isNotEmpty).toList();
+    if (seg[1] == 'settings') {
+      if (method == 'PATCH') _companyState.addAll(body);
+      return {
+        'auto_accept_orders': _companyState['auto_accept_orders'],
+        'default_currency': _companyState['default_currency'],
+      };
+    }
+    final text = (_companyState[seg[1]] as Map<String, dynamic>?) ?? <String, dynamic>{};
+    if (method == 'PUT') text.addAll(body);
+    return text;
+  }
+
   /// Routes the `tasks/...` family.
   Object? _tasks(AppUser me, String method, List<String> seg, Map<String, dynamic> body, Map<String, dynamic> query) {
     if (seg.length == 1) return method == 'POST' ? _store.createTask(me, body) : _store.tasksPage(me, query);
-    if (seg[1] == 'calendar') return _store.calendar(me, query);
     final id = seg[1];
     if (seg.length == 2 && method == 'DELETE') return _store.deleteTask(id);
     if (seg.length == 2) return method == 'PUT' ? _store.editTask(id, body) : _store.task(id);
     if (seg.length == 4 && seg[2] == 'comments') return _store.deleteComment(id, int.parse(seg[3]));
-    if (seg.length == 5) {
-      return seg[4] == 'review' ? _store.reviewExpense(id, seg[3], body) : _store.payExpense(id, seg[3]);
-    }
     return switch (seg[2]) {
       'cancel' => _store.cancelTask(me, id, body),
       'fail' => _store.failTask(me, id, body),
-      'progress' => _store.progress(me, id, body),
       'comments' => _store.addComment(me, id, body),
-      'expenses' => _store.addExpense(me, id, body),
       'submit' => _store.submit(me, id, body),
       'approve' => _store.approve(me, id),
-      'return' => _store.returnTask(me, id, body),
-      'pay' => _store.payReward(id),
+      'confirm' => _store.confirm(me, id),
+      'take' => _store.take(me, id),
       _ => throw MockFailure(404, 'Mock uchun bu endpoint yozilmagan: ${seg.join('/')}'),
     };
   }
@@ -174,8 +195,7 @@ class MockDioClient extends DioClient {
     if (seg.length == 1) return method == 'POST' ? _store.addUser(body) : _store.usersPage(me, query);
     if (seg.length == 2 && method == 'DELETE') return _store.deleteUser(seg[1]);
     if (seg.length == 2 && method == 'PATCH') return _store.updateUser(seg[1], body);
-    if (seg.length == 2) return _store.user(seg[1]);
-    return method == 'PUT' ? _store.savePermissions(seg[1], body) : _store.permissions(seg[1]);
+    return _store.user(seg[1]);
   }
 
   /// Builds the same RFC 7807 body the live backend sends and runs it

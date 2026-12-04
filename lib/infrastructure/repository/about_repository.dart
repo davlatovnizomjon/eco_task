@@ -1,3 +1,5 @@
+import 'package:eco_task/helpers/response_helper.dart';
+
 import '../common/api_links.dart';
 import '../common/dio_client.dart';
 import '../dto/models/about_info.dart';
@@ -10,9 +12,14 @@ class AboutRepository {
   /// Content fetched earlier in this run, shown at once while a fresh copy loads.
   AboutInfo? get cached => _cached;
 
-  /// Loads the page text.
+  /// Loads the page text. Nothing published yet (404) is not a failure: it answers an empty page.
   Future<AboutInfo> getAbout() async {
-    final response = await dioClient.get(ApiLinks.legalAbout);
-    return _cached = AboutInfo.fromJson(response.data as Map<String, dynamic>);
+    try {
+      final response = await dioClient.get(ApiLinks.legalAbout);
+      return _cached = AboutInfo.fromJson(response.data as Map<String, dynamic>);
+    } on MessageErrorResponse catch (e) {
+      if (e.statusCode != 404) rethrow;
+      return _cached = const AboutInfo(title: '', paragraphs: []);
+    }
   }
 }

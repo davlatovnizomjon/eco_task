@@ -66,6 +66,31 @@ class ChatReply {
   );
 }
 
+/// A place shared in a chat message: coordinates and, when known, an address line.
+class ChatLocation {
+  /// Latitude in degrees.
+  final double latitude;
+
+  /// Longitude in degrees.
+  final double longitude;
+
+  /// Address line shown under the map; empty when unknown.
+  final String place;
+
+  /// Builds a location.
+  const ChatLocation({required this.latitude, required this.longitude, this.place = ''});
+
+  /// Parses the API `{latitude, longitude, place}` object.
+  factory ChatLocation.fromJson(Map<String, dynamic> json) => ChatLocation(
+    latitude: (json['latitude'] as num).toDouble(),
+    longitude: (json['longitude'] as num).toDouble(),
+    place: '${json['place'] ?? ''}',
+  );
+
+  /// Serializes back to the API's shape.
+  Map<String, dynamic> toJson() => {'latitude': latitude, 'longitude': longitude, 'place': place};
+}
+
 /// One chat message.
 class ChatMessage {
   /// Server-assigned id (increasing within the conversation); 0 while [delivery] is not [ChatDelivery.sent].
@@ -104,6 +129,9 @@ class ChatMessage {
   /// Photo, document, voice note or video circle sent with the message; null for text only.
   final FileAttachment? attachment;
 
+  /// The place shared by a location message; null for any other message.
+  final ChatLocation? location;
+
   /// Builds a message from its parts.
   const ChatMessage({
     required this.id,
@@ -118,6 +146,7 @@ class ChatMessage {
     this.reactions = const [],
     this.replyTo,
     this.attachment,
+    this.location,
   });
 
   /// Parses a backend message: REST has a nested `sender` object, the socket only the sender's id.
@@ -140,6 +169,9 @@ class ChatMessage {
       attachment: json['attachment'] is Map
           ? FileAttachment.fromJson((json['attachment'] as Map).cast<String, dynamic>())
           : null,
+      location: json['location'] is Map
+          ? ChatLocation.fromJson((json['location'] as Map).cast<String, dynamic>())
+          : null,
     );
   }
 
@@ -157,6 +189,7 @@ class ChatMessage {
     reactions: reactions,
     replyTo: replyTo,
     attachment: attachment,
+    location: location,
   );
 
   /// Whether [other] is the same message (by server id, or by client id while unacknowledged).

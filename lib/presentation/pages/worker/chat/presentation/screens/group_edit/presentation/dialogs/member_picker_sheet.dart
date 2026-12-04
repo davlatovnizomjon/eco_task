@@ -7,7 +7,7 @@ import 'package:eco_task/presentation/public/button/primary_button.dart';
 import 'package:eco_task/presentation/public/widgets/empty_view.dart';
 import 'package:eco_task/presentation/public/widgets/role_pill.dart';
 import 'package:eco_task/presentation/public/widgets/select_mark.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 
 /// Bottom sheet that lists the people who can still join a group (or a call), each with a round check; the action
 /// button resolves to the checked people.

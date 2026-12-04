@@ -72,6 +72,8 @@
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Eco Tasks uses the camera for task photos, video circles and video calls.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Joylashuvingizni chatga yuborish uchun kerak.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Eco Tasks uses the microphone for voice messages and calls.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

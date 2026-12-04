@@ -83,7 +83,13 @@ enum NotificationKind {
   orderConfirmed,
 
   /// The company verified the client's profile.
-  profileVerified;
+  profileVerified,
+
+  /// News or a discount from the company; the entry carries its own texts.
+  promo,
+
+  /// A new version of the app; the entry carries its own texts.
+  appUpdate;
 
   /// Kind parsed from its API name; unknown values fall back to [status].
   factory NotificationKind.fromJson(Object? name) =>
@@ -112,6 +118,7 @@ enum NotificationKind {
     NotificationKind.orderCreated => TrWords.ntfOrderCreatedT.tr(),
     NotificationKind.orderConfirmed => TrWords.ntfOrderConfirmedT.tr(),
     NotificationKind.profileVerified => TrWords.ntfProfileVerifiedT.tr(),
+    NotificationKind.promo || NotificationKind.appUpdate => args.firstOrNull ?? '',
   };
 
   /// Localized body filled with [args].
@@ -140,6 +147,7 @@ enum NotificationKind {
     NotificationKind.orderCreated => TrWords.ntfOrderCreatedB.tr(args: args.take(1).toList()),
     NotificationKind.orderConfirmed => TrWords.ntfOrderConfirmedB.tr(args: args.take(1).toList()),
     NotificationKind.profileVerified => TrWords.ntfProfileVerifiedB.tr(),
+    NotificationKind.promo || NotificationKind.appUpdate => args.firstOrNull ?? '',
   };
 
   /// SVG asset of the entry's tile.
@@ -157,6 +165,8 @@ enum NotificationKind {
     NotificationKind.orderCreated => AppIcons.plus,
     NotificationKind.orderConfirmed => AppIcons.checkc,
     NotificationKind.profileVerified => AppIcons.user,
+    NotificationKind.promo => AppIcons.leaf,
+    NotificationKind.appUpdate => AppIcons.refresh,
     NotificationKind.returned => AppIcons.refresh,
     NotificationKind.requestPlanned => AppIcons.cal,
     NotificationKind.requestDone => AppIcons.truck,

@@ -48,7 +48,18 @@ def test_task_list_is_slim_and_the_detail_has_everything(owner, client_user):
     task = order(client_user, due_date="2026-11-24", due_time="10:00", address="Chilonzor").data
     row = api_as(client_user).get(URL).data["results"][0]
     # A client's card draws only these.
-    assert set(row) == {"id", "number", "title", "status", "due_date", "due_time", "agreed_value", "currency", "address", "created_at"}
+    assert set(row) == {
+        "id",
+        "number",
+        "title",
+        "status",
+        "due_date",
+        "due_time",
+        "agreed_value",
+        "currency",
+        "address",
+        "created_at",
+    }
     staff_row = api_as(owner).get(URL).data["results"][0]
     assert {"description", "assignees", "client", "priority"} <= set(staff_row)
     assert not {"creator", "attachments", "latitude", "remind_at", "version", "updated_at"} & set(staff_row)
@@ -81,8 +92,7 @@ def test_client_cancels_their_open_order_only_with_a_reason(client_user):
 
 def test_client_is_told_when_the_company_confirms_the_order(owner, worker, client_user):
     task_id = order(client_user).data["id"]
-    api_as(owner).put(f"{URL}{task_id}/assignees/", {"worker_ids": [worker.pk]}, format="json")
-    r = api_as(owner).post(f"{URL}{task_id}/transition/", {"to_status": "IN_PROGRESS"}, format="json")
+    r = api_as(owner).post(f"{URL}{task_id}/transition/", {"to_status": "OPEN"}, format="json")
     assert r.status_code == 200
     assert Notification.objects.filter(user=client_user, kind="task.confirmed", task_id=task_id).exists()
 
@@ -91,6 +101,7 @@ def test_phone_of_the_assignee_is_for_the_client_not_for_colleagues(owner, worke
     worker.phone = "+998 90 111 22 33"
     worker.save()
     task_id = order(client_user).data["id"]
+    api_as(owner).post(f"{URL}{task_id}/transition/", {"to_status": "OPEN"}, format="json")
     api_as(owner).put(f"{URL}{task_id}/assignees/", {"worker_ids": [worker.pk, worker2.pk]}, format="json")
     seen_by_client = api_as(client_user).get(f"{URL}{task_id}/").data["assignees"]
     assert {a["phone"] for a in seen_by_client} == {"+998 90 111 22 33", ""}
@@ -103,3 +114,12 @@ def test_about_text_is_public_and_seeded():
 
     r = APIClient().get("/api/v1/legal/about/")
     assert r.status_code == 200 and r.data["title"]
+
+
+def test_auto_accept_opens_the_order_at_once(owner, client_user):
+    from apps.legal.models import CompanySettings
+
+    CompanySettings.objects.update_or_create(pk=1, defaults={"auto_accept_orders": True})
+    response = api_as(client_user).post("/api/v1/tasks/", {"title": "Maysa", "due_date": "2030-01-01"}, format="json")
+    assert response.status_code == 201
+    assert response.data["status"] == "OPEN"

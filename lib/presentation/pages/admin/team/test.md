@@ -31,3 +31,4 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 ## 4. Logical/Business Test
 
 - [ ] Role and switch filters apply to the loaded page locally; the search goes to the server (debounced); creating an account refreshes the list on return.
+- [ ] Boards 5.2, 5.3, 5.13: the staff list is a bar with “+”, two tabs (Xodimlar, Menejerlar) and one card of rows (avatar, name, specialty or a manager's phone, chevron); the client list has a search field and rows with the phone. A row opens the account form to edit; the list refreshes after a change.

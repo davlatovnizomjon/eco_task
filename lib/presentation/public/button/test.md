@@ -25,3 +25,4 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 
 - [ ] `isLoading: true` never calls `onPressed`, even on repeated taps.
 - [ ] Without `trailingIcon` no icon and no extra gap is drawn.
+- [ ] Every disabled button (filled, outlined, danger, text) is a gray fill with a gray label, no border, and ignores taps; a loading button keeps its colors.

@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/domain/common/enums/screen_status.dart';
 import 'package:eco_task/helpers/response_helper.dart';
-import 'package:eco_task/infrastructure/dto/models/app_user.dart';
 import 'package:eco_task/infrastructure/repository/team_repository.dart';
 import 'package:eco_task/presentation/public/widgets/empty_view.dart';
 import 'package:eco_task/presentation/public/widgets/header_action.dart';
@@ -15,16 +14,17 @@ import 'package:eco_task/presentation/public/widgets/inner_bar.dart';
 import 'package:eco_task/presentation/public/widgets/list_row.dart';
 import 'package:eco_task/presentation/public/widgets/refresh_list.dart';
 import 'package:eco_task/presentation/public/widgets/search_field.dart';
-import 'package:eco_task/presentation/public/widgets/underline_tabs.dart';
-import 'package:eco_task/presentation/public/widgets/smart_loading.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/app_loader.dart';
+import 'package:eco_task/presentation/public/widgets/card_widget.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
 import 'package:eco_task/utils/formatters/phone_formatter.dart';
 
 import '../bloc/bloc.dart';
 
 /// Pushed clients list of the admin: search, an all / with-requests / without-requests switch and one row per
-/// client with the address and the active-request count. Provides [TeamBloc] switched to client mode.
+/// The admin's client list (board 5.13): a bar with "+", a search field and one card of rows (avatar, name, phone); a
+/// tap opens the account to edit. Provides [TeamBloc] in client mode.
 class ClientsScreen extends StatelessWidget {
   /// Builds the screen.
   const ClientsScreen({super.key});
@@ -39,7 +39,7 @@ class ClientsScreen extends StatelessWidget {
   }
 }
 
-/// Renders the bar, the search row, the switch and the rows.
+/// Renders the bar, the search field and the rows.
 class _ClientsView extends StatefulWidget {
   /// Builds the view.
   const _ClientsView();
@@ -48,17 +48,13 @@ class _ClientsView extends StatefulWidget {
   State<_ClientsView> createState() => _ClientsViewState();
 }
 
-/// Owns the search debounce and the switch.
+/// Owns the search debounce.
 class _ClientsViewState extends State<_ClientsView> {
   /// Delays the search request until typing pauses.
   Timer? _debounce;
 
   /// Search text controller.
   final _search = TextEditingController();
-
-  /// Selected switch segment: 0 all, 1 with active requests, 2 without requests.
-  /// Selected tab: 0 all, 1 private persons, 2 organizations.
-  int _tab = 0;
 
   @override
   void dispose() {
@@ -67,24 +63,6 @@ class _ClientsViewState extends State<_ClientsView> {
     super.dispose();
   }
 
-  /// Clients of the selected tab.
-  List<AppUser> _visible(List<AppUser> all) => [
-    for (final u in all)
-      if (switch (_tab) {
-        1 => !u.isOrg,
-        2 => u.isOrg,
-        _ => true,
-      })
-        u,
-  ];
-
-  /// Empty state of the selected tab.
-  EmptyView _empty() => switch (_tab) {
-    1 => EmptyView.tile(icon: AppIcons.user, title: TrWords.tmEPersonT.tr(), message: TrWords.tmEPersonD.tr()),
-    2 => EmptyView.tile(icon: AppIcons.building, title: TrWords.tmEOrgT.tr(), message: TrWords.tmEOrgD.tr()),
-    _ => EmptyView.tile(icon: AppIcons.users, title: TrWords.tmEClAllT.tr(), message: TrWords.tmEClAllD.tr()),
-  };
-
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<TeamBloc, TeamState>(
@@ -92,13 +70,12 @@ class _ClientsViewState extends State<_ClientsView> {
       listener: (context, state) => showScreenResponse(context, state.response!),
       builder: (context, state) {
         final bloc = context.read<TeamBloc>();
-        final people = _visible(state.items);
         return Scaffold(
           backgroundColor: theme.background,
           body: Column(
             children: [
               InnerBar(
-                title: TrWords.dashClients.tr(),
+                title: TrWords.csClients.tr(),
                 actions: [
                   HeaderAction(
                     icon: AppIcons.plus,
@@ -108,7 +85,7 @@ class _ClientsViewState extends State<_ClientsView> {
                 ],
               ),
               Padding(
-                padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 12.h),
+                padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 12.h),
                 child: SearchField(
                   hint: TrWords.tmSearch.tr(),
                   controller: _search,
@@ -118,16 +95,11 @@ class _ClientsViewState extends State<_ClientsView> {
                   },
                 ),
               ),
-              UnderlineTabs(
-                labels: [TrWords.cAll.tr(), TrWords.tmTabPerson.tr(), TrWords.tmTabOrg.tr()],
-                selected: _tab,
-                onChanged: (i) => setState(() => _tab = i),
-              ),
               Expanded(
                 child: state.items.isEmpty && state.status.isLoading
-                    ? const Padding(padding: EdgeInsets.all(16), child: SmartLoading(count: 3))
+                    ? const Center(child: AppLoader())
                     : RefreshList(
-                        padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h + ScreenSize.bottomInset(context)),
+                        padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 24.h + ScreenSize.bottomInset(context)),
                         gap: 0,
                         onRefresh: () async {
                           bloc.add(const TeamRefreshed());
@@ -142,27 +114,32 @@ class _ClientsViewState extends State<_ClientsView> {
                           icon: AppIcons.alert,
                           onRetry: () => bloc.add(const TeamTabChanged(clients: true)),
                         ),
-                        emptyPlaceholder: _empty(),
+                        emptyPlaceholder: EmptyView.tile(
+                          icon: AppIcons.users,
+                          title: TrWords.tmEClAllT.tr(),
+                          message: TrWords.tmEClAllD.tr(),
+                        ),
                         children: [
-                          for (final (i, u) in people.indexed)
-                            ListRow(
-                              first: i == 0,
-                              dividerInset: 52,
-                              chevron: false,
-                              leading: UserAvatar(u.ref, size: 40.w),
-                              title: u.name,
-                              titleSize: 15,
-                              subtitle: PhoneFormatter.display(u.phone),
-                              subtitleColor: theme.textSecondary,
-                              trailing: Text(
-                                u.activeCount == 0
-                                    ? TrWords.tmNoRequests.tr()
-                                    : TrWords.tmNRequests.tr(args: ['${u.activeCount}']),
-                                style: theme.textStyle.copyWith(
-                                  fontSize: 14.sp,
-                                  fontWeight: u.activeCount == 0 ? FontWeight.w400 : FontWeight.w700,
-                                  color: u.activeCount == 0 ? theme.grayText : theme.text,
-                                ),
+                          if (state.items.isNotEmpty)
+                            CardWidget(
+                              padding: EdgeInsets.zero,
+                              decoration: theme.panelDecor,
+                              child: Column(
+                                children: [
+                                  for (final (i, u) in state.items.indexed)
+                                    ListRow(
+                                      first: i == 0,
+                                      dividerInset: 68,
+                                      leading: UserAvatar(u.ref, size: 40.w),
+                                      title: u.name,
+                                      titleSize: 15,
+                                      subtitle: PhoneFormatter.display(u.phone),
+                                      subtitleColor: theme.textSecondary,
+                                      onTap: () => context
+                                          .push('${Routes.memberForm.path}?client=1&edit=${u.id}')
+                                          .then((_) => bloc.add(const TeamRefreshed())),
+                                    ),
+                                ],
                               ),
                             ),
                         ],

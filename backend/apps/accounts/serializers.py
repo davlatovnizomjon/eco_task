@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from apps.core.policies import Role
 
-from .models import AVATAR_URL_VALIDATOR, User
+from .models import AVATAR_URL_VALIDATOR, SPECIALTIES, User
 
 
 def _avatar_field():
@@ -15,8 +15,8 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
-            "id", "username", "full_name", "phone", "address", "is_org", "contact_person", "note", "avatar_url",
-            "role", "is_active", "is_verified", "created_at",
+            "id", "username", "full_name", "phone", "address", "is_org", "contact_person", "note", "specialty",
+            "avatar_url", "role", "is_active", "is_verified", "created_at",
         ]  # fmt: skip
         read_only_fields = fields
 
@@ -59,6 +59,7 @@ class UserCreateSerializer(serializers.Serializer):
     is_org = serializers.BooleanField(required=False)
     contact_person = serializers.CharField(max_length=150, required=False, allow_blank=True)
     note = serializers.CharField(max_length=300, required=False, allow_blank=True)
+    specialty = serializers.ChoiceField(choices=SPECIALTIES, required=False, allow_blank=True)
     avatar_url = _avatar_field()
     is_verified = serializers.BooleanField(required=False)
 
@@ -77,6 +78,7 @@ class UserUpdateSerializer(serializers.Serializer):
     is_org = serializers.BooleanField(required=False)
     contact_person = serializers.CharField(max_length=150, required=False, allow_blank=True)
     note = serializers.CharField(max_length=300, required=False, allow_blank=True)
+    specialty = serializers.ChoiceField(choices=SPECIALTIES, required=False, allow_blank=True)
     avatar_url = _avatar_field()
     role = serializers.ChoiceField(choices=[r.value for r in Role], required=False)
     is_active = serializers.BooleanField(required=False)
@@ -89,6 +91,9 @@ class MeUpdateSerializer(serializers.Serializer):
     full_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
     phone = serializers.CharField(max_length=32, required=False, allow_blank=True)
     avatar_url = _avatar_field()
+    avatar_id = serializers.IntegerField(
+        min_value=1, required=False, help_text="Id of an image the caller uploaded to `POST /files/`."
+    )
 
 
 class LoginSerializer(serializers.Serializer):

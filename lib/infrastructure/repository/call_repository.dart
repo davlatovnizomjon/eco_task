@@ -42,9 +42,6 @@ class CallRepository {
   /// Every change of a call the server pushed (answered, declined, ended, ...).
   Stream<CallChanged> get changes => _changes.stream;
 
-  /// Every WebRTC signal addressed to this device.
-  Stream<CallSignalArrived> get signals => _signals.stream;
-
   /// Opens the live link for the person [meId] if it is not open yet.
   void connect(String meId) {
     _meId = meId;

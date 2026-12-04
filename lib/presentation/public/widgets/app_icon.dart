@@ -21,12 +21,15 @@ class AppIcon extends StatelessWidget {
   /// tone's background; [size] is then the square's edge.
   final StatusTone? tone;
 
+  /// True to draw the tile as a circle instead of a rounded square.
+  final bool circle;
+
   /// Builds a plain glyph.
-  const AppIcon(this.asset, {super.key, this.size, this.color}) : tone = null;
+  const AppIcon(this.asset, {super.key, this.size, this.color}) : tone = null, circle = false;
 
   /// Builds a glyph inside a rounded square of the [tone] family — the leading
   /// marker of list rows, notifications and dashboard cards.
-  const AppIcon.tile(this.asset, {super.key, required StatusTone this.tone, double? size})
+  const AppIcon.tile(this.asset, {super.key, required StatusTone this.tone, double? size, this.circle = false})
     : size = size ?? 40,
       color = null;
 
@@ -45,7 +48,11 @@ class AppIcon extends StatelessWidget {
       width: edge,
       height: edge,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: tone!.bgColor, borderRadius: BorderRadius.circular(edge * 0.3)),
+      decoration: BoxDecoration(
+        color: tone!.bgColor,
+        shape: circle ? BoxShape.circle : BoxShape.rectangle,
+        borderRadius: circle ? null : BorderRadius.circular(edge * 0.3),
+      ),
       child: glyph,
     );
   }

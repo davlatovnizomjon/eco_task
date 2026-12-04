@@ -3,13 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:eco_task/constants/constants.dart';
+import 'package:eco_task/infrastructure/dto/models/notification_model.dart';
 import 'package:eco_task/domain/common/enums/notification_kind.dart';
 import 'package:eco_task/domain/common/enums/screen_status.dart';
 import 'package:eco_task/helpers/response_helper.dart';
 import 'package:eco_task/domain/common/enums/status_tone.dart';
-import 'package:eco_task/presentation/public/widgets/app_icon.dart';
-import 'package:eco_task/presentation/public/widgets/notification_card.dart';
-import 'package:eco_task/presentation/public/widgets/segmented_tabs.dart';
+import 'package:eco_task/presentation/public/widgets/header_action.dart';
 import 'package:eco_task/infrastructure/repository/notifications_repository.dart';
 import 'package:eco_task/presentation/public/widgets/empty_view.dart';
 import 'package:eco_task/presentation/public/widgets/inner_bar.dart';
@@ -20,10 +19,10 @@ import 'package:eco_task/presentation/routes/home_tab.dart';
 import 'package:eco_task/utils/formatters/date_formatter.dart';
 
 import '../bloc/bloc.dart';
-import 'dialogs/notification_sheet.dart';
+import 'widgets/notification_item.dart';
 
-/// Pushed notifications inbox of the admin (opened from the dashboard bell): group chips, day-grouped rows with an
-/// unread dot and a "mark all read" action. Provides [NotificationsBloc].
+/// Pushed notifications inbox of the admin (opened from the dashboard bell): flat rows (unread ones tinted with a dot)
+/// and a "mark all read" action; a tap opens what the entry is about. Provides [NotificationsBloc].
 class NotificationsScreen extends StatelessWidget {
   /// Builds the screen.
   const NotificationsScreen({super.key});
@@ -39,14 +38,18 @@ class NotificationsScreen extends StatelessWidget {
   }
 }
 
-/// Renders the bar, the chips and the day groups.
+/// Renders the bar and the cards.
 class _NotificationsView extends StatelessWidget {
   /// Builds the view.
   const _NotificationsView();
 
-  /// Opens the screen a notification of [kind] is about.
-  void _open(BuildContext context, NotificationKind kind) {
-    switch (kind) {
+  /// Opens what [n] is about: its task when it names one, otherwise the section matching its kind.
+  void _open(BuildContext context, NotificationModel n) {
+    if (n.taskId.isNotEmpty) {
+      context.push(Routes.taskDetail.of(n.taskId));
+      return;
+    }
+    switch (n.kind) {
       case NotificationKind.review:
         // Results awaiting a decision are found in the tasks tab.
         homeTab.value = 1;
@@ -69,41 +72,41 @@ class _NotificationsView extends StatelessWidget {
       listener: (context, state) => showScreenResponse(context, state.response!),
       builder: (context, state) {
         final bloc = context.read<NotificationsBloc>();
+        final hasUnread = state.items.any((n) => !n.isRead);
+        final loading = state.items.isEmpty && (state.status.isLoading || state.status == ScreenStatus.initial);
         return Scaffold(
-          backgroundColor: theme.background,
+          // The inbox is one flat white sheet; an empty one sits on the page color.
+          backgroundColor: state.items.isEmpty ? theme.background : theme.cardColor,
           body: Column(
             children: [
               InnerBar(
                 title: TrWords.ntfTitle.tr(),
                 actions: [
-                  IconButton(
-                    tooltip: TrWords.ntfMarkAll.tr(),
-                    onPressed: state.items.any((n) => !n.isRead)
-                        ? () => bloc.add(const NotificationsMarkedRead())
-                        : null,
-                    icon: AppIcon(
-                      AppIcons.checks,
-                      size: 24.sp,
-                      color: state.items.any((n) => !n.isRead) ? theme.primary : theme.primary.withValues(alpha: 0.35),
+                  // An empty inbox has nothing to mark, so no button at all.
+                  if (state.items.isNotEmpty)
+                    Semantics(
+                      button: true,
+                      label: TrWords.ntfMarkAllA11y.tr(),
+                      child: HeaderAction(
+                        icon: AppIcons.checks,
+                        color: hasUnread ? theme.primary : theme.primary.withValues(alpha: 0.35),
+                        onTap: () {
+                          if (hasUnread) bloc.add(const NotificationsMarkedRead());
+                        },
+                      ),
                     ),
-                  ),
                 ],
               ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 4.h),
-                child: SegmentedTabs(
-                  labels: [TrWords.cAll.tr(), TrWords.ntfUnreadLabel.tr()],
-                  selected: state.group == NotificationGroup.unread ? 1 : 0,
-                  onChanged: (i) =>
-                      bloc.add(NotificationsGroupChanged(i == 1 ? NotificationGroup.unread : NotificationGroup.all)),
-                ),
-              ),
               Expanded(
-                child: state.items.isEmpty && state.status.isLoading
-                    ? const Padding(padding: EdgeInsets.all(16), child: SmartLoading(count: 4))
+                child: loading
+                    ? Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16.w),
+                        child: const SmartLoading(count: 4),
+                      )
                     : RefreshList(
-                        padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h + ScreenSize.bottomInset(context)),
-                        gap: 8,
+                        exactPadding: true,
+                        padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom),
+                        gap: 0,
                         onRefresh: () async {
                           bloc.add(const NotificationsRefreshed());
                           await bloc.stream.firstWhere((s) => !s.refreshing);
@@ -118,33 +121,22 @@ class _NotificationsView extends StatelessWidget {
                           message: TrWords.ntfErrD.tr(),
                           onRetry: () => bloc.add(const NotificationsStarted()),
                         ),
-                        emptyPlaceholder: (state.group == NotificationGroup.unread
-                            ? EmptyView.tile(
-                                icon: AppIcons.checkc,
-                                title: TrWords.ntfEmptyUnreadT.tr(),
-                                message: TrWords.ntfEmptyUnreadD.tr(),
-                              )
-                            : EmptyView.tile(
-                                icon: AppIcons.bell,
-                                title: TrWords.ntfEmpty.tr(),
-                                message: TrWords.ntfEmptyDesc.tr(),
-                              )),
+                        emptyPlaceholder: EmptyView.tile(
+                          icon: AppIcons.bell,
+                          title: TrWords.ntfEmpty.tr(),
+                          message: TrWords.ntfEmptyDesc.tr(),
+                        ),
                         children: [
-                          for (final n in state.items)
-                            NotificationCard(
+                          for (final (i, n) in state.items.indexed)
+                            NotificationItem(
                               title: n.kind.title(n.titleArgs),
-                              time: DateFormatter.ago(n.at),
+                              time: DateFormatter.inboxTime(n.at),
                               message: n.kind.body(n.bodyArgs),
                               unread: !n.isRead,
+                              divider: i < state.items.length - 1,
                               onTap: () {
                                 bloc.add(NotificationsMarkedRead(id: n.id));
-                                NotificationSheet.show(
-                                  context,
-                                  title: n.kind.title(n.titleArgs),
-                                  time: DateFormatter.ago(n.at),
-                                  message: n.kind.body(n.bodyArgs),
-                                  onOpen: () => _open(context, n.kind),
-                                );
+                                _open(context, n);
                               },
                             ),
                         ],

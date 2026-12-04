@@ -36,3 +36,4 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 - [ ] Chiqish har doim avval tasdiqlashni so‘raydi va sessiyani, keshlarni va tanlangan tabni tozalaydi.
 - [ ] Bildirishnoma almashtirgichi `SettingsRepository.setNotificationsAllowed` ga yozadi va ilova qayta ishga tushganda saqlanadi.
 - [ ] Qiymati yo‘q yordam yo‘li (telefon yo‘q yoki Telegram yo‘q) bo‘sh ko‘rsatilmaydi, yashiriladi.
+- [ ] “Login va parol” sozlamalar kartochkasidagi qator (login almashtirish ekranini ochadi).

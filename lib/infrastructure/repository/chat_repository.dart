@@ -60,7 +60,7 @@ class ChatRepository {
   Future<ChatHistory> getMessages(String id, {int? before}) async {
     final response = await dioClient.get(
       ApiLinks.conversationMessages(id),
-      queryParameters: {'limit': pageSize, if (before != null) 'before': before},
+      queryParameters: {'limit': pageSize, 'before': ?before},
     );
     final body = (response.data as Map).cast<String, dynamic>();
     final rows = [for (final m in body['results'] as List) ChatMessage.fromJson((m as Map).cast<String, dynamic>())];
@@ -68,14 +68,22 @@ class ChatRepository {
   }
 
   /// Stores a message over REST (used when the socket is down); idempotent by [clientMsgId].
-  Future<ChatMessage> sendMessage(String id, String body, String clientMsgId, {int? replyTo, int? attachmentId}) async {
+  Future<ChatMessage> sendMessage(
+    String id,
+    String body,
+    String clientMsgId, {
+    int? replyTo,
+    int? attachmentId,
+    ChatLocation? location,
+  }) async {
     final response = await dioClient.post(
       ApiLinks.conversationMessages(id),
       data: {
         'body': body,
         'client_msg_id': clientMsgId,
-        if (replyTo != null) 'reply_to': replyTo,
-        if (attachmentId != null) 'attachment_id': attachmentId,
+        'reply_to': ?replyTo,
+        'attachment_id': ?attachmentId,
+        if (location != null) ...location.toJson(),
       },
     );
     return ChatMessage.fromJson((response.data as Map).cast<String, dynamic>());
@@ -126,11 +134,7 @@ class ChatRepository {
   Future<ConversationModel> updateConversation(String id, {String? title, bool? muted, int? avatarId}) async {
     final response = await dioClient.patch(
       ApiLinks.conversation(id),
-      data: {
-        if (title != null) 'title': title,
-        if (muted != null) 'muted': muted,
-        if (avatarId != null) 'avatar_id': avatarId,
-      },
+      data: {'title': ?title, 'muted': ?muted, 'avatar_id': ?avatarId},
     );
     ApiCache.invalidate();
     return ConversationModel.fromJson((response.data as Map).cast<String, dynamic>());
@@ -177,6 +181,28 @@ class ChatRepository {
   }
 
   /// Opens the live link of conversation [id]; the caller closes it.
+  /// Opens the company's one general room, creating it on first use.
+  Future<ConversationModel> openGeneral() => _open({'kind': ChatKind.general.apiName});
+
+  /// Sets [unread] to the unread count of the general room, for a role whose only chat tab is that room.
+  Future<void> refreshGeneralUnread() async {
+    final list = await getConversations();
+    unread.value = list.where((c) => c.kind == ChatKind.general).fold(0, (sum, c) => sum + c.unread);
+  }
+
+  /// Messages of room [id] containing [query], newest first.
+  Future<List<ChatMessage>> searchMessages(String id, String query) => _filtered(id, {'q': query});
+
+  /// Messages of room [id] that carry a file, newest first.
+  Future<List<ChatMessage>> mediaMessages(String id) => _filtered(id, {'media': '1'});
+
+  /// One page (the newest hundred) of the history narrowed by [filter].
+  Future<List<ChatMessage>> _filtered(String id, Map<String, dynamic> filter) async {
+    final response = await dioClient.get(ApiLinks.conversationMessages(id), queryParameters: {'limit': 100, ...filter});
+    final body = (response.data as Map).cast<String, dynamic>();
+    return [for (final m in body['results'] as List) ChatMessage.fromJson((m as Map).cast<String, dynamic>())];
+  }
+
   ChatConnection connect(String id) => connector(id);
 
   /// Releases the notifier when the app root is torn down.

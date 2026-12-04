@@ -6,14 +6,12 @@ import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/presentation/public/widgets/auth_image.dart';
 import 'package:eco_task/domain/common/enums/screen_status.dart';
 import 'package:eco_task/domain/common/enums/task_status.dart';
-import 'package:eco_task/helpers/dialog_helpers.dart';
 import 'package:eco_task/helpers/response_helper.dart';
 import 'package:eco_task/infrastructure/dto/models/task_model.dart';
 import 'package:eco_task/infrastructure/repository/tasks_repository.dart';
 import 'package:eco_task/presentation/public/dialogs/action_menu.dart';
 import 'package:eco_task/presentation/public/dialogs/confirm_dialog.dart';
 import 'package:eco_task/presentation/public/dialogs/photo_viewer.dart';
-import 'package:eco_task/presentation/public/dialogs/reject_dialog.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/presentation/public/widgets/bottom_action_bar.dart';
 import 'package:eco_task/presentation/public/button/primary_button.dart';
@@ -143,7 +141,7 @@ class _TaskDetailView extends StatelessWidget {
                           _head(task),
                           _facts(task),
                           if (task.files > 0) _photos(context, task),
-                          _people(context, task),
+                          if (task.status != TaskStatus.rev) _people(context, task),
                         ],
                       ),
               ),
@@ -155,14 +153,16 @@ class _TaskDetailView extends StatelessWidget {
                         child: PrimaryButton.danger(
                           text: TrWords.cReject.tr(),
                           icon: AppIcons.x,
-                          onPressed: () => showBottomDialog(
-                            RejectDialog(
-                              assigneeName: task.assignees.isEmpty ? '' : task.assignees.first.user.firstName,
-                              onSubmit: (reason, extend) =>
-                                  bloc.add(TaskDetailReturned(reason: reason, extend: extend)),
-                            ),
+                          onPressed: () => ConfirmDialog.show(
                             context,
+                            icon: AppIcons.x,
                             title: TrWords.revRejectTitle.tr(),
+                            message: task.title,
+                            confirmText: TrWords.cReject.tr(),
+                            onConfirm: () async {
+                              bloc.add(const TaskDetailRejected());
+                              await bloc.stream.firstWhere((s) => !s.busy);
+                            },
                           ),
                         ),
                       ),

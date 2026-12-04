@@ -12,6 +12,9 @@ from apps.core.policies import Role
 
 AVATAR_URL_VALIDATOR = URLValidator(schemes=["http", "https"])
 
+# What a staff member does; chosen from this list when an account is opened (the list is also served to the app).
+SPECIALTIES = ("Bog‘bon", "Haydovchi", "Ishchi", "Elektrik", "Santexnik", "Payvandchi")
+
 
 class User(AbstractUser):
     """Company user. `role` is the only authority switch and is never writable by the user themselves."""
@@ -21,6 +24,9 @@ class User(AbstractUser):
     address = models.CharField(max_length=300, blank=True)
     contact_person = models.CharField(max_length=150, blank=True, help_text="Responsible person of an organization.")
     note = models.CharField(max_length=300, blank=True)
+    specialty = models.CharField(
+        max_length=40, blank=True, help_text="Staff only: what the person does (see SPECIALTIES)."
+    )
     is_org = models.BooleanField(default=False, help_text="A client that is an organization, not a private person.")
     is_verified = models.BooleanField(
         default=True, help_text="A client the company has checked; an unverified client cannot place orders yet."

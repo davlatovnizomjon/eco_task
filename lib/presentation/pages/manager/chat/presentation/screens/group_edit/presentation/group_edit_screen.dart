@@ -20,7 +20,7 @@ import 'package:eco_task/presentation/public/widgets/smart_loading.dart';
 import 'package:eco_task/infrastructure/repository/files_repository.dart';
 import 'package:eco_task/presentation/public/dialogs/pick_source_sheet.dart';
 import 'package:eco_task/presentation/public/widgets/auth_image.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 
 import '../bloc/bloc.dart';
 import 'dialogs/member_picker_sheet.dart';

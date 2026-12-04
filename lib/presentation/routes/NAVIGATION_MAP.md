@@ -7,17 +7,17 @@ Redirect: guests stay on the sign-in screen; signed-in users are moved off it to
 for a path it does not serve. The selected section of a role shell is `homeTab` (`routes/home_tab.dart`), not a route.
 
 `lib/presentation/pages/` holds ONLY `auth/` (shared) and the four role folders. Every role folder has `main/` (the
-left-drawer shell + its bloc) and its own copy of each feature it uses (each with bloc, screens, `test.md`).
+role shell + its bloc) and its own copy of each feature it uses (each with bloc, screens, `test.md`).
 
 Screens
  ├─ AuthScreen [Path: '/sign-in'] (auth/presentation/auth_screen.dart)
  ├─ Home [Path: '/home'] — `<role>/main/presentation/<role>_shell.dart`
- │   ├─ AdminShell (admin/main): floating bottom tab bar (`FloatingTabBar`) with five sections — dashboard/ (Asosiy),
+ │   ├─ AdminShell (admin/main): floating bottom tab bar (`FloatingTabBar`; Chat is the round green call-to-action slot) with five sections — dashboard/ (Asosiy), The home avatar opens `AdminDrawer` (profile edit, sign-out).
  │   │   tasks/ (Vazifa), chat/ (centre call-to-action slot), reports/ (Hisobot), profile/ (Profil); every other screen is pushed
  │   ├─ ManagerShell (manager/main): the same floating bottom tab bar and five sections as the admin (its own copy of every
  │   │   feature); every other screen is pushed
  │   ├─ WorkerShell (worker/main): the same floating bottom tab bar as the admin — dashboard/ (Asosiy), tasks/ (Vazifa), chat/, reports/ (Statistika), profile/
- │   └─ ClientShell (client/main): ONE home page, no tab bar — header (avatar, greeting, dispatcher sheet, menu), the active orders (main/…/main_orders) and the "Buyurtma berish" button; the left menu opens Profil, Arxiv, Bildirishnomalar, Maxfiylik siyosati (web page) and Biz haqimizda, and signs out
+ │   └─ ClientShell (client/main): ONE home page, no tab bar — header (avatar, greeting, “+” new order, menu), the active orders (main/…/main_orders; with none, a “Buyurtma berish” button in the empty state); the left menu opens Profil, Arxiv, Bildirishnomalar, Dispetcher (sheet), Maxfiylik siyosati (web page) and Biz haqimizda, and signs out
  Screens served per role (same paths, each role's own implementation):
  ├─ Admin: '/reports/:kind' (StatsScreen, reports/…/stats) '/my-tasks/:id' (MyTaskScreen, dashboard/…/my_task) '/my-tasks/:id/notes' (TaskNotesScreen) '/chat/new' '/chat/group' '/chat/:id' '/chat/:id/info' (ChatInfoScreen) '/chat/:id/edit' (GroupEditScreen) '/call/:id' (CallScreen; `new?conversation=&kind=` starts one, an id shows a ringing/live call) '/tasks/:id/chat' '/today' '/rating' '/clients' '/profile/edit'
  │   '/profile/login' '/tasks/new' '/tasks/:id' '/tasks/:id/edit'
@@ -28,6 +28,6 @@ Screens
  ├─ Worker: the admin's own-task/chat/call/notification screens only — '/tasks/:id' and '/my-tasks/:id' (both MyTaskScreen) '/my-tasks/:id/notes' '/today' '/chat/new' '/chat/group' '/chat/:id' '/chat/:id/info' '/chat/:id/edit' '/call/:id' '/tasks/:id/chat' '/profile/edit' '/profile/login' '/notifications'; the fourth tab is "Statistika" (StatsScreen, kind `mine`)
  └─ Client: '/tasks/new' (one-page order form) '/tasks/:id' (order details) '/tasks/:id/edit' (new orders only) '/tasks/:id/chat' (order chat) '/archive' (ArchiveScreen, archive/) '/notifications' '/profile/edit' '/about'
 
-Sheets and dialogs are not routes: `TasksFilterDialog`, `AssigneeFilterDialog`, `TaskAssigneesDialog`, `DueDateDialog`, `RoleFilterSheet`,
+Sheets and dialogs are not routes: `TasksFilterDialog`, `AssigneeFilterDialog`, `TaskAssigneesDialog`, `DueDateDialog` (admin, manager), `RisingPage` (`routes/rising_page.dart`) is the bottom-up transition of the client's new-order page; `DateTimeSheet` (shared date-and-time picker, `public/dialogs/`, used by the client order form), `RoleFilterSheet`,
 `ThemeSheet`, `TaskFailSheet`, `AddressSheet`, `ResponsibleSheet`, `CancelSheet`, `NotificationSheet` (client, feature-local), `MapsSheet`, `MessageActionsSheet`, `MemberPickerSheet` (admin and manager, feature-local); `TaskProgressDialog`, `TaskCommentDialog` (worker, feature-local);
-`DispatcherSheet` (own bloc; used by all four roles and the maintenance screen), `RejectDialog`, `PublicDialog`, `ConfirmDialog`, `ActionMenu`, `PhotoViewer`, `DocumentViewer`, `DateRangeDialog` (`public/dialogs/`).
+`DispatcherSheet` (own bloc; used by the admin, manager and worker profiles, the client menu and the maintenance screen), `RejectDialog`, `PublicDialog`, `ConfirmDialog`, `ActionMenu`, `PhotoViewer`, `DocumentViewer`, `DateRangeDialog` (`public/dialogs/`).

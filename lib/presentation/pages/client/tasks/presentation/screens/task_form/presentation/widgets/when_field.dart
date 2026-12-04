@@ -2,15 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:eco_task/constants/constants.dart';
-import 'package:eco_task/helpers/dialog_helpers.dart';
+import 'package:eco_task/presentation/public/dialogs/date_time_sheet.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/utils/formatters/date_formatter.dart';
 
 import '../../bloc/bloc.dart';
-import '../dialogs/due_date_dialog.dart';
 
 /// "Sana va vaqt" field: a tappable row showing the picked moment (or the grey invitation to pick one) that opens
-/// [DueDateDialog]; a red border and note appear after a send attempt without a date.
+/// [DateTimeSheet]; a red border and note appear after a send attempt without a date.
 class WhenField extends StatelessWidget {
   /// Builds the field.
   const WhenField({super.key});
@@ -32,7 +31,7 @@ class WhenField extends StatelessWidget {
               onTap: state.sending
                   ? null
                   : () async {
-                      final picked = await showBottomDialog<DateTime>(DueDateDialog(initial: due), context);
+                      final picked = await DateTimeSheet.show(context, initial: due);
                       if (picked != null) bloc.add(TaskFormDueChanged(picked));
                     },
               child: Container(
@@ -63,10 +62,7 @@ class WhenField extends StatelessWidget {
                 ),
               ),
             ),
-            if (error != null) ...[
-              4.h.height,
-              Text(error, style: theme.cardSubtitle.copyWith(color: theme.red)),
-            ],
+            if (error != null) ...[4.h.height, Text(error, style: theme.cardSubtitle.copyWith(color: theme.red))],
           ],
         );
       },

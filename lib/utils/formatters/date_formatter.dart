@@ -55,6 +55,17 @@ class DateFormatter {
     TrWords.wdl7,
   ];
 
+  /// Medium weekday keys (`Sesh`), indexed by `DateTime.weekday - 1` (Monday first).
+  static const _weekdaysMedium = [
+    TrWords.wdm1,
+    TrWords.wdm2,
+    TrWords.wdm3,
+    TrWords.wdm4,
+    TrWords.wdm5,
+    TrWords.wdm6,
+    TrWords.wdm7,
+  ];
+
   /// True while the active language is Russian (day and month are space-separated).
   static bool get _isRussian => (Intl.defaultLocale ?? '').startsWith('ru');
 
@@ -67,15 +78,31 @@ class DateFormatter {
   /// `9-oktabr, 18:00`.
   static String dayTime(DateTime date) => '${day(date)}, ${time(date)}';
 
+  /// Time column of an inbox row: `15:10` today, `Kecha`, otherwise `20-noyabr`.
+  static String inboxTime(DateTime date) => switch (daysTo(date)) {
+    0 => time(date),
+    -1 => TrWords.cYesterday.tr(),
+    _ => day(date),
+  };
+
+  /// Full stamp of an opened entry: `Bugun, 15:10`, `Kecha, 10:00`, `20-noyabr, 14:05`.
+  static String inboxStamp(DateTime date) {
+    final label = switch (daysTo(date)) {
+      0 => TrWords.cToday.tr(),
+      -1 => TrWords.cYesterday.tr(),
+      _ => day(date),
+    };
+    return '$label, ${time(date)}';
+  }
+
   /// `Du` — short weekday name.
   static String weekdayShort(DateTime date) => _weekdays[date.weekday - 1].tr();
 
+  /// `Sesh` — medium weekday name, for narrow lists.
+  static String weekdayMedium(DateTime date) => _weekdaysMedium[date.weekday - 1].tr();
+
   /// `Juma, 9-oktabr`.
   static String weekdayDay(DateTime date) => '${_weekdaysLong[date.weekday - 1].tr()}, ${day(date)}';
-
-  /// `Bugun, 9-oktabr` for today, otherwise `Juma, 9-oktabr` — the heading of a day's list.
-  static String dayHeading(DateTime date) =>
-      daysTo(date) == 0 ? '${TrWords.cToday.tr()}, ${day(date)}' : weekdayDay(date);
 
   /// `Oktabr` — the month name alone.
   static String monthName(DateTime date) {

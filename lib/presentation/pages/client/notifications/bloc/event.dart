@@ -41,3 +41,9 @@ final class NotificationsMarkedRead extends NotificationsEvent {
   /// Carries the entry id (or null for all).
   const NotificationsMarkedRead({this.id});
 }
+
+/// "Yangilash" was pressed on a new-version entry.
+final class NotificationsStoreRequested extends NotificationsEvent {
+  /// Looks up the store page of the app.
+  const NotificationsStoreRequested();
+}

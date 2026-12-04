@@ -16,14 +16,14 @@ Design handoff: HTML boards with tokens in light/dark; the Flutter theme maps 1:
 ## Where things live
 
 - UI per role: `lib/presentation/pages/` holds ONLY `auth/` (shared) and `{admin,manager,worker,client}/`. Each role folder
-  has `main/` (left-drawer shell via `SideMenuShell`; the admin uses the floating bottom `FloatingTabBar` instead), its own route table `<role>_routes.dart` and its own COPY of every
+  has `main/` (admin, manager and worker use the floating bottom `FloatingTabBar`; the client has one home page with a left menu), its own route table `<role>_routes.dart` and its own COPY of every
   feature it uses (chat, tasks, profile, ...). A change for one role is made in that role's folder only; do not import
   one role's folder from another.
 
 - Icons: SVG in `assets/icons/`, constants in `lib/constants/res/app_icons.dart`, drawn with `AppIcon`.
 - Fonts: Onest and Unbounded (variable TTF) in `assets/fonts/`; brand mark in `assets/images/`.
-- Translations: the app is Uzbek-only (Latin) — one file, `assets/translations/uz.json`; `TrWords` (`lib/constants/res/translate.dart`)
-  is generated from it — add a key to `uz.json`, then extend `TrWords`. There is no language switcher.
+- Translations: the app speaks Uzbek (default), Russian and English — `assets/translations/{uz,ru,en}.json` (same keys in all three); `TrWords` (`lib/constants/res/translate.dart`)
+  is generated from `uz.json` — add a key to all three JSON files, then extend `TrWords`. The language is chosen in the side menu (`LanguageSheet`, `lib/presentation/public/dialogs/language_sheet.dart`) and remembered by easy_localization.
 - Backend: Django API in `backend/` (Swagger UI at `/api/docs/`, schema at `/api/schema/`). The app talks to it through
   `lib/infrastructure/common/backend_dio_client.dart` (`flutter run --dart-define=API_HOST=http://localhost:8000`;
   Android emulator: `http://10.0.2.2:8000`).

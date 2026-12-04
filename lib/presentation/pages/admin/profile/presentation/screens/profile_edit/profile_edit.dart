@@ -1,4 +1,4 @@
-/// Public surface of the profile edit sub-feature of the admin: change the signed-in person's name.
+/// Public surface of the profile edit sub-feature of the client: change the signed-in admin's name and phone.
 library;
 
 export 'bloc/bloc.dart';

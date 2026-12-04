@@ -42,6 +42,9 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
   final String? taskId;
 
   /// Seconds to wait for a socket acknowledgement before falling back to REST.
+  /// Route id that stands for the company's general room.
+  static const generalId = 'general';
+
   static const _ackTimeout = Duration(seconds: 8);
 
   /// Id of the loaded conversation.
@@ -62,6 +65,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     on<ConversationOlderRequested>(_onOlder);
     on<ConversationMessageSent>(_onSent);
     on<ConversationFileSent>(_onFileSent);
+    on<ConversationLocationSent>((event, emit) => _compose('', null, emit, location: event.location));
     on<ConversationReplyChanged>((event, emit) => emit(state.copyWith(replyingTo: event.message)));
     on<ConversationMessageRetried>(_onRetried);
     on<ConversationSocketEvent>(_onSocket);
@@ -72,6 +76,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     on<ConversationMessageDeleted>((event, emit) => _change(emit, () => repository.deleteMessage(_id, event.id)));
     on<ConversationReacted>((event, emit) => _change(emit, () => repository.react(_id, event.id, event.emoji)));
     on<ConversationPinned>(_onPinned);
+    on<ConversationMuted>(_onMuted);
   }
 
   /// Presents a failure of [e].
@@ -81,7 +86,9 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
   Future<void> _onStarted(ConversationStarted event, Emitter<ConversationState> emit) async {
     emit(state.copyWith(status: ScreenStatus.loading));
     try {
-      final conversation = conversationId != null
+      final conversation = conversationId == generalId
+          ? await repository.openGeneral()
+          : conversationId != null
           ? await repository.getConversation(conversationId!)
           : await repository.openTaskChat(taskId!);
       _id = conversation.id;
@@ -136,7 +143,12 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
   }
 
   /// Adds an optimistic message (answering the reply bar's message, if any) and sends it.
-  Future<void> _compose(String text, FileAttachment? attachment, Emitter<ConversationState> emit) async {
+  Future<void> _compose(
+    String text,
+    FileAttachment? attachment,
+    Emitter<ConversationState> emit, {
+    ChatLocation? location,
+  }) async {
     final parent = state.replyingTo;
     final pending = ChatMessage(
       id: 0,
@@ -147,6 +159,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
       at: DateTime.now(),
       delivery: ChatDelivery.sending,
       attachment: attachment,
+      location: location,
       replyTo: parent == null
           ? null
           : ChatReply(
@@ -168,6 +181,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
         pending.clientMsgId,
         replyTo: pending.replyTo?.id,
         attachmentId: pending.attachment?.id,
+        location: pending.location,
       );
       _ackTimers[pending.clientMsgId] = Timer(_ackTimeout, () => add(ConversationSendTimedOut(pending.clientMsgId)));
       return;
@@ -184,6 +198,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
         pending.clientMsgId,
         replyTo: pending.replyTo?.id,
         attachmentId: pending.attachment?.id,
+        location: pending.location,
       );
       emit(state.copyWith(messages: _merge(state.messages, [stored])));
     } catch (e) {
@@ -293,7 +308,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     emit(
       state.copyWith(
         conversation: state.conversation?.copyWith(
-          pinned: message == null ? null : message.copyWith(sender: sender ?? message.sender),
+          pinned: message?.copyWith(sender: sender ?? message.sender),
           clearPinned: message == null,
         ),
       ),
@@ -391,5 +406,15 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     await _subscription?.cancel();
     await _connection?.close();
     return super.close();
+  }
+
+  /// Switches this account's message notifications for the room off or back on.
+  Future<void> _onMuted(ConversationMuted event, Emitter<ConversationState> emit) async {
+    try {
+      final updated = await repository.updateConversation(_id, muted: event.muted);
+      emit(state.copyWith(conversation: state.conversation?.copyWith(muted: updated.muted)));
+    } catch (e) {
+      emit(state.copyWith(response: _failure(e)));
+    }
   }
 }

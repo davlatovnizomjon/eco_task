@@ -18,12 +18,6 @@ class LocalStore {
   /// Key of the "notifications allowed" flag.
   static const _permOn = 'perm_on';
 
-  /// Key of the list of disabled notification switches.
-  static const _off = 'notif_off';
-
-  /// Key of the list of enabled reminder offsets.
-  static const _remind = 'remind';
-
   /// Key of the "bigger text" switch.
   static const _bigText = 'big_text';
 
@@ -51,20 +45,8 @@ class LocalStore {
   /// Persists the notifications-allowed flag.
   Future<void> setPermOn(bool value) => _prefs.setBool(_permOn, value);
 
-  /// Keys of the notification switches the user turned off.
-  List<String> get off => _prefs.getStringList(_off) ?? const ['comment'];
-
-  /// Persists the disabled notification switches.
-  Future<void> setOff(List<String> value) => _prefs.setStringList(_off, value);
-
-  /// Enabled reminder offsets (`m15`, `h1`, `d1`).
-  List<String> get remind => _prefs.getStringList(_remind) ?? const ['h1', 'd1'];
-
-  /// Persists the enabled reminder offsets.
-  Future<void> setRemind(List<String> value) => _prefs.setStringList(_remind, value);
-
-  /// True when the text should follow the phone's font scale.
-  bool get bigText => _prefs.getBool(_bigText) ?? true;
+  /// True when the text may follow the phone's font scale (up to 1.3x); off by default so text matches the design.
+  bool get bigText => _prefs.getBool(_bigText) ?? false;
 
   /// Persists the bigger-text switch.
   Future<void> setBigText(bool value) => _prefs.setBool(_bigText, value);

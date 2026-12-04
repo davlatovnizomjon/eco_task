@@ -16,7 +16,7 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 - [ ] Success: `{login, password}` of each demo account (`jamshid`, `malika`, `boris`, `gulnora`, password `1234`) → 200 with `{token, user}` and the matching `role`; the parsed model matches the payload.
 - [ ] Wrong credentials: unknown login or wrong password → 401 → `MessageErrorResponse(statusCode: 401)` (not `UnAuthorizedResponse`); the session is not cleared.
 - [ ] Throttle: the live API's `429` locks the form for the `retry_after` seconds the backend names (5 minutes when it names none).
-- [ ] Parameter error: an empty `login` or `password` is rejected locally before any request (amber toast, red fields).
+- [ ] Parameter error: an empty `login` or `password` is rejected locally before any request (error toast, red fields).
 - [ ] Values: `user.role` decides the home: owner (admin) → the bottom-tab admin shell, assistant (manager) / worker → their drawer shells, client → the Telegram-bot notice.
 - [ ] Mock/live parity: the same calls pass against `MockDioClient` and the live API (`AppConfig.useMockData`), with identical models and error shapes.
 
@@ -34,9 +34,9 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 - [ ] Light and dark themes both read correctly; switching the theme in the profile repaints this screen without losing its state.
 - [ ] Uzbek Latin, Uzbek Cyrillic and Russian all render without missing keys or layout breaks.
 - [ ] The design matches the `Eco Tasks — mobile app` board of this screen 1:1 (sizes, colors, radii, icons) in light and dark themes.
-- [ ] Nothing is red before the first submit; submitting with an empty field shows the amber “Login va parolni kiriting / Kirish uchun ikkala maydonni to‘ldiring.” toast and turns every empty field red (no text under the fields, as on board `2.1`); fixing a field clears its red at once. The red border/glyph fade in and reverse smoothly when cleared; focus fades the green border and halo in and out. The title reads “Kirish” with the line “Sizga berilgan login va parolni kiriting”.
-- [ ] Wrong credentials show the red toast with the backend's own title and message (the app counts no attempts itself) and both fields red; the next edit clears the red fields.
-- [ ] While signing in the button shows a spinner and “Kirilmoqda…”; toasts are shown through the shared `showTopToast` (see `public/toast/test.md`).
+- [ ] Nothing is red before the first submit; submitting with an empty field shows the error toast “Login va parolni kiriting” at the top and turns every empty field red (no text under the fields, as on board `2.1`); fixing a field clears its red at once. The red border/glyph fade in and reverse smoothly when cleared; focus fades the green border and halo in and out. The title reads “Kirish” with the line “Sizga berilgan login va parolni kiriting”.
+- [ ] Wrong credentials show the error toast with the backend's own message (the app counts no attempts itself) and both fields red; the next edit clears the red fields.
+- [ ] While signing in the button shows a spinner and “Kirilmoqda…”; toasts are shown through the shared `showToast` (see `public/toast/test.md`).
 - [ ] The password eye toggles masking; in mock mode the demo-account chips fill login and password; the terms line stays at the bottom even with the keyboard closed and scrolls with the keyboard open.
 
 ## 4. Logical/Business Test

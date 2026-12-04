@@ -27,19 +27,28 @@ Project-specific decisions that refine (never weaken) the shared skills.
    `ConversationBloc` sends optimistically with a `client_msg_id`, falls back to REST when the socket is down or silent,
    and de-duplicates by that id. The bottom-navigation chat badge is `ChatRepository.unread`.
 7. **Clients have their own UI and the Telegram bot.** The `CLIENT` role signs in to the app like everyone else and gets
-   `ClientShell` (`pages/client/`): one home page (header, the active orders, the "Buyurtma berish" button) with a left menu
+   `ClientShell` (`pages/client/`): one home page (header with the "+" new order button, the active orders) with a left menu
    (profile, archive, notifications, privacy web page, about, sign-out), a one-page order form with a date/time sheet,
    order details (address, responsible people, cancel with a reason, share) and the order's own chat. There is no bottom
-   tab bar, no general chat, no calls and no language or theme switch for clients. An order is the backend's task created
+   tab bar, no general chat, no calls and no theme switch for clients (the language is chosen in the side menu). An order is the backend's task created
    by the client (`ECO-<number>`); it is editable and cancelable only while OPEN. A client whose profile is not verified
    (`User.is_verified`) cannot order until staff verify it. `telegram-bot/` (Node.js, grammY, long polling) stays a second
    channel on the same REST API with the client's own token; service requests are the backend's `apps/client_requests`
    (staff manage them through `PATCH /requests/{id}/`).
 8. **One UI folder per role.** `pages/` contains only `auth` and `admin` (OWNER), `manager` (ASSISTANT), `worker`,
-   `client`. Each role has `main/` (manager/worker/client: left drawer shell, `public/widgets/side_menu_shell.dart`; admin: five sections under
-   the floating bottom `FloatingTabBar`, no drawer; `SideMenuItem.section` =
-   in-shell section, `.push` = pushed route), its own copy of each feature it uses (own bloc/screens/tests; profile is
+   `client`. Each role has `main/` (admin, manager, worker: five sections under the floating bottom
+   `FloatingTabBar`; client: one home page with a left menu), its own copy of each feature it uses (own bloc/screens/tests; profile is
    `ProfileFrame` + the role's profile screen) and `<role>_routes.dart`, the route table the router consults by role.
    Roles never import each other; the duplication is deliberate so each UI evolves independently. `homeTab` is the
    selected section; keep the section order so indexes other screens assign (1 = tasks, 3 = calendar/notifications) hold.
 9. **Formatting.** `analysis_options.yaml` sets `formatter.page_width: 120`.
+10. **Network pictures go through `cached_network_image`.** Never `Image.network`. Private API files are drawn with
+   `AuthImage`, which caches them in `PrivateImageCache` (downloaded by `dioClient`, emptied on sign-out).
+   Profile photos are the exception: `avatar_url` is a full public address (`/api/v1/avatars/<random name>`),
+   loaded without a token.
+11. **A failure is a toast, never a dialog.** `showScreenResponse` shows every backend or request failure as a red
+   toast at the top of the screen (an expired session also signs out). Only "no connection at all" keeps its dialog, and success messages keep
+   theirs. This replaces the error-dialog wording of the shared skills (`flutter-project-rules/references/info_edit.md`).
+12. **An empty state never moves when dragged.** No scroll, bounce, stretch OR pull-to-refresh. Use `RoundEmptyState` or
+   `EmptyView` as `RefreshList.emptyPlaceholder` (it then drops the refresh by itself). A failed load keeps
+   pull-to-refresh. This replaces the shared skills' "scrollable empty state" wording.

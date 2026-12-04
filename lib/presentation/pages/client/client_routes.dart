@@ -22,6 +22,9 @@ const clientRoutes = <Routes>{
   Routes.about,
 };
 
+/// Client pages that rise from the bottom edge instead of sliding in from the side.
+const clientRisingRoutes = <Routes>{Routes.taskNew};
+
 /// Builds the client UI's screen for [route] ([s] carries its path and query parameters). Orders are the app's
 /// tasks, so the order details, the order form and the order chat are the task screens.
 Widget clientScreen(Routes route, GoRouterState s) {

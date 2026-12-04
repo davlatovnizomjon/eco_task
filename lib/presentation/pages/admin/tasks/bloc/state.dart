@@ -18,6 +18,9 @@ class TasksState extends Equatable {
   /// Loaded rows (cached or fresh), pages appended in order.
   final List<TaskModel> items;
 
+  /// Number of tasks matching the query, across all pages.
+  final int total;
+
   /// Number of the last loaded page.
   final int page;
 
@@ -43,6 +46,7 @@ class TasksState extends Equatable {
     this.response,
     this.query = const TaskQuery(),
     this.items = const [],
+    this.total = 0,
     this.page = 1,
     this.lastPage = 1,
     this.isLoadingMore = false,
@@ -58,6 +62,7 @@ class TasksState extends Equatable {
     Object? response = _absent,
     TaskQuery? query,
     List<TaskModel>? items,
+    int? total,
     int? page,
     int? lastPage,
     bool? isLoadingMore,
@@ -69,6 +74,7 @@ class TasksState extends Equatable {
     response: identical(response, _absent) ? null : response as ScreenResponse?,
     query: query ?? this.query,
     items: items ?? this.items,
+    total: total ?? this.total,
     page: page ?? this.page,
     lastPage: lastPage ?? this.lastPage,
     isLoadingMore: isLoadingMore ?? this.isLoadingMore,
@@ -83,6 +89,7 @@ class TasksState extends Equatable {
     response,
     query.cacheKey,
     items,
+    total,
     page,
     lastPage,
     isLoadingMore,

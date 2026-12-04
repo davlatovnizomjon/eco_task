@@ -5,6 +5,7 @@ import 'package:eco_task/domain/common/enums/status_tone.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/presentation/public/widgets/card_widget.dart';
 import 'package:eco_task/presentation/public/widgets/header_action.dart';
+import 'package:eco_task/presentation/public/widgets/shimmer_box.dart';
 
 /// One row of a [LinkRowsCard]: tile glyph, texts, an optional red counter and the tap target.
 typedef LinkRow = ({String icon, StatusTone tone, String title, String subtitle, int badge, VoidCallback onTap});
@@ -60,6 +61,48 @@ class LinkRowsCard extends StatelessWidget {
                     AppIcon(AppIcons.right, color: theme.grayText),
                   ],
                 ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The two rows of [LinkRowsCard] while their numbers load: a tile, two lines and a counter, all shimmering.
+class LinkRowsLoading extends StatelessWidget {
+  /// Builds the placeholder.
+  const LinkRowsLoading({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return CardWidget(
+      padding: EdgeInsets.zero,
+      decoration: theme.panelDecor,
+      child: Column(
+        children: [
+          for (var i = 0; i < 2; i++)
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+              decoration: BoxDecoration(
+                border: i == 0 ? null : Border(top: BorderSide(color: theme.line)),
+              ),
+              child: Row(
+                spacing: 12.w,
+                children: [
+                  ShimmerBox(width: 40, height: 40, radius: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 7.h,
+                      children: [
+                        FractionallySizedBox(widthFactor: 0.55, child: ShimmerBox(height: 14, radius: 8)),
+                        FractionallySizedBox(widthFactor: 0.75, child: ShimmerBox(height: 11)),
+                      ],
+                    ),
+                  ),
+                  ShimmerBox(width: 20, height: 20, radius: 10),
+                ],
               ),
             ),
         ],

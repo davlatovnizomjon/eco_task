@@ -33,3 +33,8 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 ## 4. Mantiqiy/biznes test
 
 - [ ] Qo‘ng‘iroqcha nishoni va o‘qilmagan tab o‘qilgandan keyin sinxron qoladi; “hammasini o‘qilgan qilish” o‘qilmagan tabni darhol bo‘shatadi.
+
+## 5. Yangi dizayn (1.10)
+
+- [ ] Tekis qatorlar (pastdagi 1.10 taxtaga qarang); tab va sheet yo‘q; bosilganda o‘qilgan bo‘lib, vazifasi (so‘rovda mijozlar ro‘yxati) ochiladi.
+- [ ] 1.10 taxta: gorizontal chiziqli tekis oq qatorlar (kartochka ham, ikonka katagi ham yo‘q): o‘qilmagan qatorda yashil nuqta, tusli fon va qalin sarlavha, o‘ngda vaqt (“15:10”, “Kecha”, “20-noyabr”), ostida kulrang xabar. Sarlavhada “hammasini o‘qilgan qilish” belgisi: o‘qilmagani yo‘q bo‘lsa xira, bo‘sh ro‘yxatda umuman yo‘q. Bosilganda qator O‘ZIDA o‘qilgan bo‘ladi (aylanish ham, qayta yuklash ham yo‘q) va vazifasi ochiladi; qo‘ng‘iroq nishonchasi ham yangilanadi.

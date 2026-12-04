@@ -1,74 +1,111 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:eco_task/constants/constants.dart';
-import 'package:eco_task/domain/common/enums/stats_kind.dart';
-import 'package:eco_task/domain/common/enums/status_tone.dart';
-import 'package:eco_task/presentation/public/widgets/app_icon.dart';
-import 'package:eco_task/presentation/public/widgets/card_widget.dart';
+import 'package:eco_task/domain/common/enums/screen_status.dart';
+import 'package:eco_task/helpers/response_helper.dart';
+import 'package:eco_task/infrastructure/repository/reports_repository.dart';
+import 'package:eco_task/presentation/public/widgets/empty_view.dart';
 import 'package:eco_task/presentation/public/widgets/floating_tab_bar.dart';
+import 'package:eco_task/presentation/public/widgets/header_action.dart';
 import 'package:eco_task/presentation/public/widgets/large_title_header.dart';
-import 'package:eco_task/presentation/routes/entity/routes.dart';
+import 'package:eco_task/presentation/routes/home_tab.dart';
 
-/// Admin report tab: a large title and six full-width cards (finance, tasks, own, clients, staff, managers), each
-/// opening its own statistics screen.
+import '../overview/bloc/bloc.dart';
+import 'dialogs/export_sheet/export_sheet.dart';
+import 'widgets/income_card.dart';
+import 'widgets/monthly_chart.dart';
+import 'widgets/tasks_card.dart';
+
+/// Admin report tab (boards 4.1–4.5): the title with a download action, the income card, the task split and the monthly
+/// chart of finished tasks. Provides [OverviewBloc] over the app-wide [ReportsRepository].
 class ReportsScreen extends StatelessWidget {
   /// Builds the tab.
   const ReportsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        LargeTitleHeader(title: TrWords.sxRoot.tr()),
-        Expanded(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, FloatingTabBar.inset(context)),
-            child: Column(
-              children: [
-                for (final (i, kind) in StatsKind.values.indexed) ...[
-                  if (i > 0) 10.h.height,
-                  Expanded(
-                    child: CardWidget(
-                      onTap: () => context.push(Routes.stats.ofKind(kind.name)),
-                      padding: EdgeInsets.symmetric(horizontal: 16.w),
-                      decoration: theme.panelDecor,
-                      child: Row(
+    return BlocProvider(
+      create: (ctx) =>
+          OverviewBloc(repository: RepositoryProvider.of<ReportsRepository>(ctx))..add(const OverviewStarted()),
+      child: const _ReportsView(),
+    );
+  }
+}
+
+/// Renders the header and the three cards.
+class _ReportsView extends StatelessWidget {
+  /// Builds the view.
+  const _ReportsView();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<OverviewBloc, OverviewState>(
+      listenWhen: (prev, cur) => cur.response != null,
+      listener: (context, state) => showScreenResponse(context, state.response!),
+      builder: (context, state) {
+        final bloc = context.read<OverviewBloc>();
+        final overview = state.overview;
+        final loading = overview == null && state.status != ScreenStatus.error;
+        return Column(
+          children: [
+            LargeTitleHeader(
+              title: TrWords.rptTitle.tr(),
+              actions: [
+                Semantics(
+                  button: true,
+                  label: TrWords.rptExport.tr(),
+                  child: Opacity(
+                    opacity: loading ? 0.4 : 1,
+                    child: HeaderAction(
+                      icon: AppIcons.share,
+                      onTap: () {
+                        if (!loading) ExportSheet.show(context);
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Expanded(
+              child: overview == null && state.status == ScreenStatus.error
+                  ? EmptyView(
+                      title: TrWords.cLoadFailed.tr(),
+                      message: TrWords.cLoadFailedDesc.tr(),
+                      icon: AppIcons.alert,
+                      onRetry: () => bloc.add(const OverviewRefreshed()),
+                    )
+                  : Padding(
+                      padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, FloatingTabBar.inset(context)),
+                      child: Column(
                         children: [
-                          AppIcon.tile(kind.icon, tone: StatusTone.primary, size: 48),
-                          14.w.width,
+                          IncomeCard(
+                            overview: overview,
+                            currency: state.currency,
+                            onToggle: () => bloc.add(const OverviewCurrencyToggled()),
+                          ),
+                          12.h.height,
+                          TasksCard(
+                            overview: overview,
+                            currency: state.currency,
+                            // The tasks are the shell's second tab.
+                            onOpenTasks: () => homeTab.value = 1,
+                          ),
+                          12.h.height,
                           Expanded(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  kind.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textStyle.copyWith(fontSize: 16.sp, fontWeight: FontWeight.w700),
-                                ),
-                                3.h.height,
-                                Text(
-                                  kind.subtitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.cardSubtitle,
-                                ),
-                              ],
+                            child: MonthlyChart(
+                              overview: overview,
+                              year: state.year,
+                              onYear: (step) => bloc.add(OverviewYearMoved(step)),
                             ),
                           ),
-                          AppIcon(AppIcons.right, size: 18.sp, color: theme.grayText.withValues(alpha: 0.6)),
                         ],
                       ),
                     ),
-                  ),
-                ],
-              ],
             ),
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 }

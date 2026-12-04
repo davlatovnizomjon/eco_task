@@ -9,6 +9,7 @@ class Kind(models.TextChoices):
     DIRECT = "DIRECT"
     GROUP = "GROUP"
     TASK = "TASK"
+    GENERAL = "GENERAL"  # the one company-wide room of the staff; membership is every active staff account
 
 
 class Conversation(models.Model):
@@ -33,7 +34,8 @@ class Conversation(models.Model):
                 condition=(Q(kind="TASK", task__isnull=False) | ~Q(kind="TASK", task__isnull=True))
                 & (Q(kind="DIRECT", direct_key__isnull=False) | ~Q(kind="DIRECT", direct_key__isnull=True)),
                 name="conversation_kind_fields_consistent",
-            )
+            ),
+            models.UniqueConstraint(fields=["kind"], condition=Q(kind="GENERAL"), name="one_general_conversation"),
         ]
 
     def __str__(self) -> str:
@@ -73,6 +75,10 @@ class Message(models.Model):
     attachment = models.OneToOneField(
         "files.Attachment", null=True, blank=True, on_delete=models.SET_NULL, related_name="message"
     )  # photo, document, voice note or video circle
+    # A shared place: coordinates plus an optional address line; a message with coordinates is a location message.
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    place = models.CharField(max_length=255, blank=True)
     # Soft delete: the row stays so ids, read markers and replies keep working; the body is wiped.
     deleted_at = models.DateTimeField(null=True, blank=True)
 

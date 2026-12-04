@@ -5,6 +5,9 @@ enum LogKind {
   /// Task created.
   created,
 
+  /// A client's order confirmed by the company.
+  confirmed,
+
   /// First progress update moved it to "in progress".
   started,
 
@@ -39,6 +42,7 @@ enum LogKind {
   /// Localized sentence; [args] fill its `{}` placeholders.
   String text(List<String> args) => switch (this) {
     LogKind.created => TrWords.tasksLogCreated.tr(),
+    LogKind.confirmed => TrWords.tasksLogConfirmed.tr(),
     LogKind.started => TrWords.tasksLogStarted.tr(),
     LogKind.progress => TrWords.tasksLogProgress.tr(args: args),
     LogKind.expense => TrWords.tasksLogExpense.tr(args: args),
@@ -53,6 +57,7 @@ enum LogKind {
   /// SVG asset of the timeline dot.
   String get icon => switch (this) {
     LogKind.created => AppIcons.plus,
+    LogKind.confirmed => AppIcons.checkc,
     LogKind.started => AppIcons.play,
     LogKind.progress => AppIcons.prog,
     LogKind.expense || LogKind.expenseApproved => AppIcons.receipt,

@@ -6,7 +6,6 @@ import 'package:eco_task/constants/app_config.dart';
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/domain/common/enums/legal_kind.dart';
 import 'package:eco_task/domain/common/enums/screen_status.dart';
-import 'package:eco_task/domain/common/enums/status_tone.dart';
 import 'package:eco_task/domain/common/enums/user_role.dart';
 import 'package:eco_task/helpers/response_helper.dart';
 import 'package:eco_task/infrastructure/repository/login_lock_repository.dart';
@@ -76,27 +75,15 @@ class _AuthViewState extends State<_AuthView> {
     super.dispose();
   }
 
-  /// Shows the toast [state] asks for through the shared `showTopToast`.
+  /// Shows the toast [state] asks for through the shared `showToast`.
   void _showToast(BuildContext context, AuthState state) {
     switch (state.toast) {
       case AuthToast.none:
         return;
       case AuthToast.empty:
-        showTopToast(
-          context,
-          icon: AppIcons.alert,
-          tone: StatusTone.warn,
-          title: TrWords.loginEmptyT.tr(),
-          message: TrWords.loginEmptyB.tr(),
-        );
+        showToast(context, TrWords.loginEmptyT.tr(), kind: ToastKind.error);
       case AuthToast.wrong:
-        showTopToast(
-          context,
-          icon: AppIcons.xc,
-          tone: StatusTone.error,
-          title: state.toastTitle ?? TrWords.loginWrongT.tr(),
-          message: state.toastMessage,
-        );
+        showToast(context, state.toastMessage, kind: ToastKind.error);
     }
   }
 

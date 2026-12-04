@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/infrastructure/dto/models/user_ref.dart';
 import 'package:eco_task/presentation/public/widgets/role_pill.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 
 /// One person of the new-chat and new-group lists: avatar, name with the role pill under it and an optional trailing
 /// check. Rows of a list are separated by a hairline that starts after the avatar.

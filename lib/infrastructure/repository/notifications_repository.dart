@@ -34,7 +34,7 @@ class NotificationsRepository {
 
   /// Marks entry [id] (or every entry when null) as read.
   Future<void> markRead({String? id}) async {
-    await dioClient.post(ApiLinks.notificationsRead, data: {if (id != null) 'id': id});
+    await dioClient.post(ApiLinks.notificationsRead, data: {'id': ?id});
     ApiCache.invalidate();
   }
 

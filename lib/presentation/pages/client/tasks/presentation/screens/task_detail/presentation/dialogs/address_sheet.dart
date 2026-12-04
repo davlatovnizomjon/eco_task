@@ -2,13 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:eco_task/constants/constants.dart';
-import 'package:eco_task/domain/common/enums/status_tone.dart';
 import 'package:eco_task/helpers/dialog_helpers.dart';
 import 'package:eco_task/infrastructure/dto/models/task_model.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/presentation/public/button/primary_button.dart';
 
-/// "Manzil" sheet: the whole address of an order and, when the client pinned it on the map, a button that opens the
+/// "Manzil" sheet: a title with a close button, the whole address of an order and, when the client pinned it on the map, a button that opens the
 /// pin in the maps app.
 class AddressSheet extends StatelessWidget {
   /// Order whose address is shown.
@@ -39,27 +38,46 @@ class AddressSheet extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          TrWords.coAddress.tr(),
-          style: theme.textStyle.copyWith(fontSize: 18.sp, fontWeight: FontWeight.w700),
-        ),
-        14.h.height,
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AppIcon.tile(AppIcons.pin, tone: StatusTone.primary, size: 40),
-            12.w.width,
             Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(top: 2.h),
-                child: Text(task.address, style: theme.textStyle.copyWith(height: 22 / 15, fontWeight: FontWeight.w500)),
+              child: Text(
+                TrWords.coAddress.tr(),
+                style: theme.textStyle.copyWith(fontSize: 18.sp, fontWeight: FontWeight.w700),
+              ),
+            ),
+            Semantics(
+              button: true,
+              label: TrWords.coSheetClose.tr(),
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: () => Navigator.pop(context),
+                  customBorder: const CircleBorder(),
+                  child: SizedBox.square(
+                    dimension: 40.w,
+                    child: Center(
+                      child: AppIcon(AppIcons.x, size: 22.sp, color: theme.textSecondary),
+                    ),
+                  ),
+                ),
               ),
             ),
           ],
         ),
+        10.h.height,
+        Text(
+          task.address,
+          style: theme.textStyle.copyWith(height: 22 / 15, fontWeight: FontWeight.w500),
+        ),
         if (_pinned) ...[
           18.h.height,
-          PrimaryButton(text: TrWords.coOpenMap.tr(), icon: AppIcons.pin, height: 52.h, onPressed: () => _openMap(context)),
+          PrimaryButton(
+            text: TrWords.coOpenMap.tr(),
+            icon: AppIcons.pin,
+            height: 52.h,
+            onPressed: () => _openMap(context),
+          ),
         ],
         8.h.height,
       ],

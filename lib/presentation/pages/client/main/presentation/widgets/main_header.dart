@@ -2,23 +2,24 @@ import 'package:flutter/material.dart';
 
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/infrastructure/dto/models/app_user.dart';
+import 'package:eco_task/infrastructure/dto/models/user_ref.dart';
 import 'package:eco_task/presentation/public/widgets/header_action.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 
-/// Top bar of the client's home page: the person's avatar (opens the menu), "Xayrli kun," over their name, the
-/// dispatcher button and the menu button. Sits on a translucent surface closed by a hairline.
+/// Top bar of the client's home page: the person's avatar (not tappable), "Xayrli kun," over their name, the
+/// "new order" plus and the menu button. Sits on a translucent surface closed by a hairline.
 class MainHeader extends StatelessWidget {
   /// Signed-in client.
   final AppUser me;
 
-  /// Opens the left menu (avatar and burger).
+  /// Opens the left menu (burger).
   final VoidCallback onMenu;
 
-  /// Opens the dispatcher sheet.
-  final VoidCallback onDispatcher;
+  /// Opens the order form.
+  final VoidCallback onOrder;
 
   /// Builds the bar.
-  const MainHeader({super.key, required this.me, required this.onMenu, required this.onDispatcher});
+  const MainHeader({super.key, required this.me, required this.onMenu, required this.onOrder});
 
   @override
   Widget build(BuildContext context) {
@@ -30,13 +31,9 @@ class MainHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Semantics(
-            button: true,
-            label: TrWords.coMenuProfile.tr(),
-            child: GestureDetector(
-              onTap: onMenu,
-              child: UserAvatar(me.ref, size: 44.w),
-            ),
+          UserAvatar(
+            me.hasName ? me.ref : UserRef(id: me.id, name: '', avatarUrl: me.avatarUrl),
+            size: 44.w,
           ),
           12.w.width,
           Expanded(
@@ -46,7 +43,7 @@ class MainHeader extends StatelessWidget {
                 Text(TrWords.coGreet.tr(), style: theme.cardSubtitle),
                 2.h.height,
                 Text(
-                  me.name,
+                  me.hasName ? me.name : TrWords.coNoName.tr(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textStyle.copyWith(fontSize: 18.sp, height: 22 / 18, fontWeight: FontWeight.w700),
@@ -54,11 +51,13 @@ class MainHeader extends StatelessWidget {
               ],
             ),
           ),
+          12.w.width,
           Semantics(
             button: true,
-            label: TrWords.coDispA11y.tr(),
-            child: HeaderAction(icon: AppIcons.headset, onTap: onDispatcher),
+            label: TrWords.coOrderBtn.tr(),
+            child: HeaderAction(icon: AppIcons.plus, onTap: onOrder),
           ),
+          12.w.width,
           Semantics(
             button: true,
             label: TrWords.coMenuA11y.tr(),

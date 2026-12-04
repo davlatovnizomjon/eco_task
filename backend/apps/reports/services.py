@@ -1,8 +1,9 @@
 """Statistics behind the admin report tab. Read-only: every function takes the viewing user and a window, scopes
-its queries through `visible_tasks`/capabilities and returns plain JSON-ready dicts."""
+its queries through `involved_tasks`/capabilities and returns plain JSON-ready dicts."""
 
 import csv
 import io
+from collections import Counter
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -10,18 +11,19 @@ from django.conf import settings
 from django.db.models import Count, F, Q, Sum
 from django.utils import timezone
 
+from apps.accounts import services as accounts
 from apps.accounts.models import User
 from apps.audit.models import AuditLog
 from apps.core.errors import DomainError
 from apps.core.policies import Cap, Role, can
-from apps.tasks.access import visible_tasks
+from apps.tasks.access import involved_tasks
 from apps.tasks.models import Status, Task
 
 KINDS = ("finance", "tasks", "mine", "clients", "staff", "managers")
 PERIODS = ("week", "month", "year")
 MONEY_KINDS = {"finance", "managers"}  # need Cap.VIEW_FINANCE on top of Cap.VIEW_REPORTS
 WORKER_KINDS = {"tasks", "mine"}  # a worker sees these two, computed over their own assigned tasks only
-DONE, ACTIVE, NEW, CLOSED_BAD = Status.COMPLETED, (Status.IN_PROGRESS, Status.REVIEW), Status.OPEN, (
+DONE, ACTIVE, NEW, CLOSED_BAD = Status.COMPLETED, (Status.IN_PROGRESS,), Status.OPEN, (
     Status.CANCELED,
     Status.FAILED,
 )  # fmt: skip
@@ -114,7 +116,7 @@ def _done(qs, a, b):
 
 
 def _tasks(user, start, end, ps, pe, slots, currency):
-    scope = visible_tasks(user)
+    scope = involved_tasks(user)
     window_qs, before_qs = _created(scope, start, end), _created(scope, ps, pe)
     total = window_qs.count()
     done = _done(scope, start, end)
@@ -135,7 +137,7 @@ def _tasks(user, start, end, ps, pe, slots, currency):
 
 
 def _finance(user, start, end, ps, pe, slots, currency):
-    scope = visible_tasks(user)
+    scope = involved_tasks(user)
     paid = _done(scope, start, end)
     income = _money(paid, currency)
     paid_n = paid.filter(currency=currency).count()
@@ -164,7 +166,7 @@ def _finance(user, start, end, ps, pe, slots, currency):
 def _mine_as_worker(user, start, end, ps, pe, slots):
     """A worker's own screen: tasks given to them, how many they finished, on-time share, overdue and closed ones.
     There is no payout data in the system, so the income figure is 0."""
-    mine = visible_tasks(user)
+    mine = involved_tasks(user)
     given = _created(mine, start, end)
     done = _done(mine, start, end)
     return {
@@ -208,7 +210,7 @@ def _clients(user, start, end, ps, pe, slots, currency):
     clients = User.objects.filter(role=Role.CLIENT, is_active=True)
     new = clients.filter(created_at__date__range=(start, end)).order_by("-created_at")
     counts = dict(
-        visible_tasks(user)
+        involved_tasks(user)
         .exclude(client=None)
         .values_list("client")
         .annotate(n=Count("pk"))
@@ -269,7 +271,7 @@ def dashboard(user: User) -> dict:
     is_worker = getattr(user, "role", None) == Role.WORKER and getattr(user, "is_active", False)
     if not can(user, Cap.VIEW_REPORTS) and not is_worker:
         raise DomainError("You may not view reports.", "forbidden", 403)
-    scope = visible_tasks(user)
+    scope = involved_tasks(user)
     today = timezone.localdate()
     waiting = scope.filter(status=Status.OPEN)
     start, end = window("week", 0)
@@ -281,14 +283,46 @@ def dashboard(user: User) -> dict:
         team.append({"user": _brief(worker), "done": mine.filter(status=DONE).count(), "total": mine.count()})
     team.sort(key=lambda r: (-r["done"], r["user"]["id"]))
     due = scope.filter(status__in=(NEW, *ACTIVE), due_date__lte=today).order_by("due_date", "id")
+
+    def share(first: date, last: date) -> tuple[int, int]:
+        """(tasks due in the window, percent of them completed); canceled and failed work is not counted."""
+        rows = scope.filter(due_date__range=(first, last), status__in=(NEW, *ACTIVE, DONE))
+        total = rows.count()
+        return total, round(rows.filter(status=DONE).count() * 100 / total) if total else 0
+
+    week_total, week_percent = share(start, end)
+    previous_total, previous_percent = share(*window("week", -1))
     return {
+        "total": scope.count(),
+        "in_progress": scope.filter(status__in=ACTIVE).count(),
+        "completed": scope.filter(status=DONE).count(),
+        "canceled": scope.filter(status__in=CLOSED_BAD).count(),
+        "week_total": week_total,
+        "week_percent": week_percent,
+        # No comparison without work in the previous week.
+        "week_delta": week_percent - previous_percent if previous_total and week_total else 0,
         "in_review": scope.filter(status=Status.REVIEW).count(),
         "overdue": scope.filter(status__in=(NEW, *ACTIVE), due_date__lt=today).count(),
-        "pending_new": waiting.exclude(creator__role=Role.CLIENT).count(),
-        "pending_client": waiting.filter(creator__role=Role.CLIENT).count(),
+        "pending_new": waiting.count(),
+        "pending_client": scope.filter(status=Status.REVIEW).count(),
         "due_today": list(due.values_list("pk", flat=True)[:3]),
         "team": team[:4],
+        # The admin's own stack on the home page: personal tasks (no client, nobody assigned), nearest deadline first.
+        "mine": [] if is_worker else list(personal_tasks(user).values_list("pk", flat=True)[:3]),
+        # Head counts of the two directories the user may open from the quick actions.
+        "staff_count": 0 if is_worker else accounts.visible_users(user).exclude(role=Role.CLIENT).count(),
+        "client_count": 0 if is_worker else accounts.visible_users(user).filter(role=Role.CLIENT).count(),
     }
+
+
+def personal_tasks(user: User):
+    """Open tasks `user` made for themselves: no client and no worker on them."""
+    taken = Task.objects.filter(assignments__unassigned_at__isnull=True).values("pk")
+    return (
+        Task.objects.filter(creator=user, client__isnull=True, status__in=(NEW, *ACTIVE))
+        .exclude(pk__in=taken)
+        .order_by(F("due_date").asc(nulls_last=True), "id")
+    )
 
 
 def export_csv(user: User, kind: str, period: str, offset: int, currency: str | None = None) -> str:
@@ -304,3 +338,124 @@ def export_csv(user: User, kind: str, period: str, offset: int, currency: str | 
         else:
             writer.writerow([key, value])
     return out.getvalue()
+
+
+def _may_overview(user: User) -> None:
+    """The report tab shows money, so it needs both report and finance access."""
+    if not (can(user, Cap.VIEW_REPORTS) and can(user, Cap.VIEW_FINANCE)):
+        raise DomainError("You may not view the report.", "forbidden", 403)
+
+
+def overview(user: User, currency: str | None = None, year: int | None = None) -> dict:
+    """The report tab in one answer: money (income, expense, profit), the task split, the value of unfinished tasks and
+    the finished tasks per month of `year`. Money is summed in one `currency` at a time (never mixed)."""
+    _may_overview(user)
+    currency = (currency or settings.CURRENCY).upper()
+    this_year = timezone.localdate().year
+    year = year or this_year
+    scope = involved_tasks(user)
+    paid = scope.filter(status=DONE, finish_currency=currency)
+    income = paid.aggregate(s=Sum("client_paid"))["s"] or Decimal(0)
+    expense = paid.aggregate(s=Sum("expense_amount"))["s"] or Decimal(0)
+    unfinished = scope.filter(status__in=(NEW, Status.REVIEW, *ACTIVE, Status.FAILED), currency=currency)
+    in_year = scope.filter(status=DONE, completed_at__year=year)
+    per_month = Counter(in_year.values_list("completed_at__month", flat=True))
+    first = scope.order_by("created_at").values_list("created_at__year", flat=True).first() or this_year
+    return {
+        "currency": currency,
+        "income": income,
+        "expense": expense,
+        "profit": income - expense,
+        "tasks": {
+            "total": scope.count(),
+            "done": scope.filter(status=DONE).count(),
+            "active": scope.filter(status__in=(NEW, Status.REVIEW, *ACTIVE)).count(),
+            "canceled": scope.filter(status__in=CLOSED_BAD).count(),
+        },
+        "unfinished_value": _money(unfinished, currency),
+        "year": year,
+        "first_year": min(first, this_year),
+        "current_year": this_year,
+        "monthly": [per_month.get(m, 0) for m in range(1, 13)],
+    }
+
+
+EXPORTS = ("staff", "clients", "finance", "tasks", "all")
+
+
+def export_xlsx(user: User, kind: str) -> bytes:
+    """One Excel file with the whole period's data of `kind`: the staff list, the client list, income and expense per
+    finished task, or every task; `all` puts the four on separate sheets. Money sheets need finance access."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Font
+
+    if kind not in EXPORTS:
+        raise DomainError("Unknown export.", "invalid_export", 400)
+    if not can(user, Cap.VIEW_REPORTS) or (kind in ("finance", "all") and not can(user, Cap.VIEW_FINANCE)):
+        raise DomainError("You may not export this report.", "forbidden", 403)
+    sheets = ("staff", "clients", "finance", "tasks") if kind == "all" else (kind,)
+    book = Workbook()
+    book.remove(book.active)
+    for name in sheets:
+        title, header, rows = _sheet(user, name)
+        sheet = book.create_sheet(title)
+        sheet.append(header)
+        for cell in sheet[1]:
+            cell.font = Font(bold=True)
+        for row in rows:
+            sheet.append(row)
+        for column in sheet.columns:
+            sheet.column_dimensions[column[0].column_letter].width = min(
+                48, max(len(str(c.value or "")) for c in column) + 2
+            )
+    out = io.BytesIO()
+    book.save(out)
+    return out.getvalue()
+
+
+def _name(user: User) -> str:
+    return user.full_name or user.username
+
+
+def _sheet(user: User, kind: str) -> tuple[str, list[str], list[list]]:
+    """Sheet title, header row and data rows of one export."""
+    people = accounts.visible_users(user).filter(is_active=True).order_by("full_name", "username")
+    if kind == "staff":
+        rows = [[_name(u), u.phone, u.get_role_display()] for u in people.exclude(role=Role.CLIENT)]
+        return "Xodimlar", ["Ism", "Telefon", "Lavozim"], rows
+    if kind == "clients":
+        rows = [[_name(u), u.phone, u.address] for u in people.filter(role=Role.CLIENT)]
+        return "Mijozlar", ["Ism", "Telefon", "Manzil"], rows
+    scope = involved_tasks(user).select_related("client").prefetch_related("assignments__worker")
+    if kind == "finance":
+        done = scope.filter(status=DONE).order_by("completed_at")
+        rows = [
+            [
+                f"ECO-{t.number}",
+                t.title,
+                t.completed_at.date().isoformat() if t.completed_at else "",
+                t.finish_currency or t.currency,
+                t.agreed_value,
+                t.client_paid,
+                t.expense_amount,
+                (t.client_paid or 0) - (t.expense_amount or 0),
+            ]
+            for t in done
+        ]
+        header = ["Kod", "Vazifa", "Sana", "Valyuta", "Kelishilgan narx", "Mijoz bergan", "Harajat", "Foyda"]
+        return "Kirim va chiqim", header, rows
+    rows = [
+        [
+            f"ECO-{t.number}",
+            t.title,
+            t.get_status_display(),
+            t.agreed_value if can(user, Cap.VIEW_FINANCE) else "",
+            t.currency,
+            t.due_date.isoformat() if t.due_date else "",
+            ", ".join(_name(a.worker) for a in t.assignments.all() if a.unassigned_at is None),
+            _name(t.client) if t.client else "",
+        ]
+        for t in scope.order_by("-created_at")
+    ]
+    header = ["Kod", "Vazifa", "Holat", "Narxi", "Valyuta", "Sana", "Jamoa", "Mijoz"]
+    return "Vazifalar", header, rows

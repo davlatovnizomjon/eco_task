@@ -45,7 +45,8 @@ class ActionMenu extends StatelessWidget {
               borderRadius: 12.circular,
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                child: ColoredBox(
+                // The surface is a Material, so the rows' press effect is painted on top of it, not hidden behind it.
+                child: Material(
                   color: theme.menuSurface,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,

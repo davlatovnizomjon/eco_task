@@ -5,7 +5,7 @@ import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/domain/common/enums/chat_kind.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/presentation/public/widgets/call_buttons.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 
 import '../../bloc/bloc.dart';
 

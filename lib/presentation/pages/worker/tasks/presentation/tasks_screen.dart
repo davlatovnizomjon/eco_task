@@ -15,19 +15,17 @@ import 'package:eco_task/infrastructure/repository/tasks_repository.dart';
 import 'package:eco_task/infrastructure/repository/team_repository.dart';
 import 'package:eco_task/presentation/public/widgets/empty_view.dart';
 import 'package:eco_task/presentation/public/widgets/floating_tab_bar.dart';
-import 'package:eco_task/presentation/public/widgets/header_action.dart';
 import 'package:eco_task/presentation/public/widgets/large_title_header.dart';
 import 'package:eco_task/presentation/public/widgets/refresh_list.dart';
 import 'package:eco_task/presentation/public/widgets/search_field.dart';
 import 'package:eco_task/presentation/public/widgets/underline_tabs.dart';
-import 'package:eco_task/presentation/public/widgets/smart_loading.dart';
+import 'package:eco_task/presentation/public/widgets/task_card.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
 
 import '../bloc/bloc.dart';
 import 'dialogs/tasks_filter_dialog.dart';
-import 'widgets/task_list_row.dart';
 
-/// Worker tasks tab: large title "my tasks" (workers do not create tasks), search + filter, six status tabs and the flat task list. Provides [TasksBloc] over the app-wide [TasksRepository].
+/// Worker tasks tab: large title "my tasks" (workers do not create tasks), search + filter, six status tabs and the list of [TaskCard]s. Provides [TasksBloc] over the app-wide [TasksRepository].
 class TasksScreen extends StatelessWidget {
   /// Builds the tab.
   const TasksScreen({super.key});
@@ -180,11 +178,10 @@ class _TasksViewState extends State<_TasksView> {
               ),
             ),
             Expanded(
-              child: state.status.isLoading
-                  ? const Padding(padding: EdgeInsets.all(16), child: SmartLoading())
+              child: state.items.isEmpty && (state.status.isLoading || state.status == ScreenStatus.initial)
+                  ? const TaskCardSkeleton()
                   : RefreshList(
-                      padding: EdgeInsets.fromLTRB(16.w, 2.h, 16.w, FloatingTabBar.inset(context)),
-                      gap: 0,
+                      padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, FloatingTabBar.inset(context)),
                       onRefresh: () async {
                         bloc.add(const TasksRefreshed());
                         await bloc.stream.firstWhere((s) => !s.refreshing);
@@ -200,10 +197,10 @@ class _TasksViewState extends State<_TasksView> {
                       ),
                       emptyPlaceholder: _empty(_tabOf(query)),
                       children: [
-                        for (final (i, task) in state.items.indexed)
-                          TaskListRow(
+                        for (final task in state.items)
+                          TaskCard(
+                            key: ValueKey(task.id),
                             task: task,
-                            first: i == 0,
                             onTap: () => context.push(Routes.taskDetail.of(task.id)),
                           ),
                       ],

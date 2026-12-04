@@ -1,13 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/infrastructure/repository/session_repository.dart';
 import 'package:eco_task/presentation/public/dialogs/no_internet_dialog/no_internet_dialog.dart';
 import 'package:eco_task/presentation/public/dialogs/public_dialog.dart';
 import 'package:eco_task/presentation/public/widgets/dialog_icon.dart';
-import 'package:eco_task/presentation/routes/entity/routes.dart';
+import 'package:eco_task/presentation/public/toast/toast.dart';
 
 import 'dialog_helpers.dart';
 
@@ -19,8 +20,8 @@ sealed class ScreenResponse {
   const ScreenResponse();
 }
 
-/// 401 — the token was rejected; the user must sign in again. The session is still in place: it is cleared when the
-/// user confirms (the error state's "Qayta kirish" button or the dialog's OK).
+/// 401 — the token was rejected; the user must sign in again. The session is cleared when the failure is presented
+/// (or by the error state's "Qayta kirish" button).
 final class UnAuthorizedResponse extends ScreenResponse {
   /// Builds the unauthorized outcome.
   const UnAuthorizedResponse();
@@ -53,8 +54,7 @@ final class UnExpectedErrorResponse extends ScreenResponse {
   const UnExpectedErrorResponse();
 }
 
-/// 400 — a field-level validation failure. The screen shows [message] under
-/// the offending field instead of opening a dialog over the form.
+/// 400 — a field-level validation failure, presented as a toast with [message].
 final class ValidationErrorResponse extends ScreenResponse {
   /// Backend `detail` text, already human-readable.
   final String message;
@@ -64,12 +64,12 @@ final class ValidationErrorResponse extends ScreenResponse {
 }
 
 /// 404/409 and other 4xx — carries the backend's RFC 7807 `detail`, which is
-/// shown verbatim. The app never invents its own wording for these.
+/// shown verbatim in a toast. The app never invents its own wording for these.
 final class MessageErrorResponse extends ScreenResponse {
   /// Backend `detail` text, already human-readable.
   final String message;
 
-  /// Optional extra line rendered in the dialog's highlighted block.
+  /// Optional extra line a screen may show; the toast shows only [message].
   final String? description;
 
   /// HTTP status the failure came from, so a screen can react to the CODE
@@ -77,14 +77,11 @@ final class MessageErrorResponse extends ScreenResponse {
   /// the failure was raised locally rather than by the backend.
   final int? statusCode;
 
-  /// Backend `error.title` (short headline), when the response carried one.
-  final String? title;
-
   /// Backend `error.retry_after`: seconds to wait before trying again (a locked sign-in), when given.
   final int? retryAfter;
 
   /// Builds a message outcome from the backend's `detail`.
-  const MessageErrorResponse(this.message, {this.description, this.statusCode, this.title, this.retryAfter});
+  const MessageErrorResponse(this.message, {this.description, this.statusCode, this.retryAfter});
 }
 
 /// A completed action worth confirming to the user.
@@ -117,38 +114,18 @@ String screenResponseText(ScreenResponse response) => switch (response) {
   UnExpectedErrorResponse() => TrWords.msgUnexpected.tr(),
 };
 
-/// Shows [response] in the matching dialog — the single presenter every
-/// screen uses, so no feature branches on the failure type itself.
+/// Presents [response] — the single presenter every screen uses, so no feature branches on the failure type itself.
+/// A failure is NEVER a dialog: it is a red toast with the backend's own sentence (or the app's text for the type).
+/// Only two things open something else: no connection at all (the "Internet yo‘q" dialog, whose button runs
+/// [onRetry]) and a success message (its dialog).
 ///
-/// [onTap] runs after the dialog closes. For an expired session it defaults
-/// to sending the user to sign-in, because the 401 already cleared the token.
-/// [onRetry] is what the "Qayta urinish" button of the connection-error dialogs runs.
+/// [onTap] runs after a success dialog closes, or right after a failure toast is shown. For an expired session it
+/// defaults to ending the session and opening sign-in.
 void showScreenResponse(BuildContext context, ScreenResponse response, {VoidCallback? onTap, VoidCallback? onRetry}) {
   switch (response) {
-    case UnAuthorizedResponse():
-      // The 401 left the session in place; ending it is the user's confirmation. [onTap] replaces the default.
-      final session = RepositoryProvider.of<SessionRepository>(context);
-      showCenterDialog(
-        PublicDialog(
-          title: TrWords.msgTitleError.tr(),
-          subTitle: TrWords.msgLoginRequired.tr(),
-          activeBtnText: TrWords.cOk.tr(),
-          onActiveBtnPressed:
-              onTap ??
-              () async {
-                await session.clearSession(revokeRemotely: false);
-                if (context.mounted) context.go(Routes.signIn.path);
-              },
-        ),
-        context,
-        isCancelable: false,
-      );
     case ConnectionErrorResponse() when !response.timedOut:
-      // No connection: the dedicated "Internet yo‘q" dialog, whose button retries.
+      // The request never reached the backend: the dedicated dialog, whose button retries.
       NoInternetDialog.show(context, onRetry: onRetry ?? onTap);
-    case ConnectionErrorResponse():
-      // A timeout opens no dialog: the screen that failed shows the "Javob kelmadi" error state with its retry button.
-      break;
     case MessageSuccessResponse():
       showCenterDialog(
         PublicDialog(
@@ -161,22 +138,21 @@ void showScreenResponse(BuildContext context, ScreenResponse response, {VoidCall
         ),
         context,
       );
-    case ServerErrorResponse():
-      // A server failure opens no dialog: the screen that failed shows the "Serverda xatolik" error state.
-      break;
+    case UnAuthorizedResponse():
+      showToast(context, screenResponseText(response), kind: ToastKind.error);
+      if (onTap != null) {
+        onTap();
+      } else {
+        // The token is dead: end the session; the router then opens sign-in by itself.
+        unawaited(RepositoryProvider.of<SessionRepository>(context).clearSession(revokeRemotely: false));
+      }
     case ValidationErrorResponse():
     case ForbiddenResponse():
     case UnExpectedErrorResponse():
     case MessageErrorResponse():
-      showCenterDialog(
-        PublicDialog(
-          title: TrWords.msgTitleError.tr(),
-          subTitle: screenResponseText(response),
-          warningText: response is MessageErrorResponse ? response.description : null,
-          activeBtnText: TrWords.cOk.tr(),
-          onActiveBtnPressed: onTap,
-        ),
-        context,
-      );
+    case ConnectionErrorResponse():
+    case ServerErrorResponse():
+      showToast(context, screenResponseText(response), kind: ToastKind.error);
+      onTap?.call();
   }
 }

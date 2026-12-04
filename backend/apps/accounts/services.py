@@ -14,16 +14,22 @@ from django.utils import timezone
 
 from apps.audit.services import record
 from apps.core.errors import DomainError
-from apps.core.policies import Role, can_manage_account_of
+from apps.core.policies import Cap, Role, can, can_manage_account_of
+from apps.files.models import Attachment
+from apps.files.models import Kind as FileKind
+from apps.files.services import public_avatar_path
 from apps.notifications.services import notify
 
 from .models import AuthToken, User, hash_token
 
 logger = logging.getLogger(__name__)
 
+MIN_OWN_NAME_LENGTH = 3  # characters a person must type to rename themselves
+
 
 def _login_key(kind: str, username: str, ip: str) -> str:
-    """Cache key of a lock/counter. Per (address, username), like `LoginThrottle`, so a stranger cannot lock a victim out
+    """Cache key of a lock/counter. Per (address, username), like `LoginThrottle`, so a stranger cannot lock a
+    victim out
     for everyone. Existing and unknown usernames are counted alike, so the answers never reveal which accounts exist."""
     digest = hashlib.sha256(f"{ip}|{username.lower()[:150]}".encode()).hexdigest()
     return f"login_{kind}:{digest}"
@@ -119,6 +125,7 @@ def create_user(
     is_org: bool = False,
     contact_person: str = "",
     note: str = "",
+    specialty: str = "",
     avatar_url: str = "",
     is_verified: bool = True,
 ) -> User:
@@ -127,7 +134,8 @@ def create_user(
     validate_password(password)
     user = User(
         username=username, role=role, full_name=full_name, phone=phone, address=address, is_org=is_org,
-        contact_person=contact_person, note=note, avatar_url=avatar_url, is_verified=is_verified,
+        contact_person=contact_person, note=note, specialty=specialty, avatar_url=avatar_url,
+        is_verified=is_verified,
     )  # fmt: skip
     user.set_password(password)
     user.save()
@@ -199,12 +207,36 @@ def update_user(actor: User, target: User, changes: dict) -> User:
     return target
 
 
+def _own_photo_path(user: User, attachment_id: int) -> str:
+    """Public path of an image `user` uploaded and has not attached to a task; anything else is refused."""
+    photo = Attachment.objects.filter(pk=attachment_id, owner=user, kind=FileKind.IMAGE, task__isnull=True).first()
+    if photo is None:
+        raise DomainError("The photo was not found.", "avatar_invalid", 400)
+    return public_avatar_path(photo)
+
+
 @transaction.atomic
-def update_me(user: User, changes: dict) -> User:
-    """Change the caller's own name, phone and photo (nothing that grants authority)."""
+def update_me(user: User, changes: dict, absolute_url=lambda path: path) -> User:
+    """Change the caller's own name, phone and photo (nothing that grants authority). `absolute_url` turns the path
+    of an uploaded photo into the full address that is stored and answered."""
     user = User.objects.select_for_update().get(pk=user.pk)
+    changes = dict(changes)
+    if "full_name" in changes and len(changes["full_name"].strip()) < MIN_OWN_NAME_LENGTH:
+        raise DomainError("The name must be at least 3 characters long.", "name_too_short", 400)
+    avatar_id = changes.pop("avatar_id", None)
+    if avatar_id is not None:
+        changes["avatar_url"] = absolute_url(_own_photo_path(user, avatar_id))
     for field, value in changes.items():
         setattr(user, field, value)
     user.save(update_fields=list(changes) or None)
     record(user, "user.profile_updated", user, fields=sorted(changes))
     return user
+
+
+def visible_users(user):
+    """Owner: everyone. Assistant: active workers and clients only. Others: nobody (use /auth/me/)."""
+    if can(user, Cap.MANAGE_USERS):
+        return User.objects.all()
+    if user.role == Role.ASSISTANT:
+        return User.objects.filter(role__in=[Role.WORKER, Role.CLIENT], is_active=True)
+    return User.objects.none()

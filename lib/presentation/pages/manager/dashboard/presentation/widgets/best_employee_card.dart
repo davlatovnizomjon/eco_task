@@ -5,7 +5,7 @@ import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/infrastructure/dto/models/person_stat.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/presentation/public/widgets/ring_chart.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
 
 /// "Most active employee this week": the leader's avatar with a gold star, the done/total sentence and a percent

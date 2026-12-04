@@ -1,73 +1,55 @@
-import 'dart:typed_data';
-
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:eco_task/constants/app_config.dart';
 import 'package:eco_task/constants/constants.dart';
-import 'package:eco_task/infrastructure/repository/files_repository.dart';
+import 'package:eco_task/infrastructure/common/api_links.dart';
+import 'package:eco_task/infrastructure/services/private_image_cache.dart';
 
-/// A photo from the API: downloads the bytes of file [id] with the session's token (the files are private) and draws
-/// them cover-fitted; while loading, or when the file has no bytes, it shows a tinted placeholder tile.
-class AuthImage extends StatefulWidget {
+/// A photo from the API: file [id] is fetched once with the session's token (the files are private), kept in
+/// [PrivateImageCache] and drawn cover-fitted; while loading, or when it cannot be loaded, it shows a tinted tile.
+class AuthImage extends StatelessWidget {
   /// Id of the file.
   final int id;
 
   /// Corner radius of the picture.
   final double radius;
 
+  /// Drawn while the file loads; null keeps the tinted tile.
+  final Widget? placeholder;
+
+  /// Drawn when the download failed; null keeps the tinted tile.
+  final Widget? fallback;
+
   /// Builds the picture; it fills the space its parent gives it.
-  const AuthImage(this.id, {super.key, this.radius = 0});
-
-  @override
-  State<AuthImage> createState() => _AuthImageState();
-}
-
-/// Fetches the bytes once per id.
-class _AuthImageState extends State<AuthImage> {
-  /// The loaded bytes; null until they arrive or when the download failed.
-  Uint8List? _bytes;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  @override
-  void didUpdateWidget(AuthImage old) {
-    super.didUpdateWidget(old);
-    if (old.id != widget.id) _load();
-  }
-
-  /// Downloads the file; a failure keeps the placeholder.
-  Future<void> _load() async {
-    try {
-      final data = await RepositoryProvider.of<FilesRepository>(context).bytes(widget.id);
-      if (mounted) setState(() => _bytes = Uint8List.fromList(data));
-    } catch (_) {
-      if (mounted) setState(() => _bytes = null);
-    }
-  }
+  const AuthImage(this.id, {super.key, this.radius = 0, this.placeholder, this.fallback});
 
   @override
   Widget build(BuildContext context) {
-    final tone = theme.photoTones[widget.id % theme.photoTones.length];
+    final tone = theme.photoTones[id % theme.photoTones.length];
+
+    /// Tinted tile standing in for a picture that is not there.
+    final tile = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: tone),
+      ),
+      child: const SizedBox.expand(),
+    );
     return ClipRRect(
-      borderRadius: BorderRadius.circular(widget.radius),
-      child: _bytes == null
-          ? DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: tone),
-              ),
-              child: const SizedBox.expand(),
-            )
-          : Image.memory(
-              _bytes!,
-              fit: BoxFit.cover,
-              width: double.infinity,
-              height: double.infinity,
-              gaplessPlayback: true,
-            ),
+      borderRadius: BorderRadius.circular(radius),
+      child: CachedNetworkImage(
+        imageUrl: ApiLinks.file(id),
+        // The same id on another server is another picture.
+        cacheKey: '${AppConfig.apiHost}/${ApiLinks.file(id)}',
+        cacheManager: PrivateImageCache.manager,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+        fadeInDuration: const Duration(milliseconds: 150),
+        fadeOutDuration: const Duration(milliseconds: 150),
+        placeholder: (_, _) => placeholder ?? tile,
+        errorWidget: (_, _, _) => fallback ?? tile,
+      ),
     );
   }
 }

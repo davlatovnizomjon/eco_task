@@ -14,14 +14,14 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 
 ## 2. Mobil/Web integratsiya testi
 
-- [ ] Tabda oltita karta bor (Moliya, Vazifalar statistikasi, Mening statistikam, Mijozlar, Xodimlar, Menejerlar); har biri o‘z statistika ekranini (`/reports/:kind`) ochadi va orqaga qaytish tabga olib keladi.
-- [ ] Haqiqiy yoki emulyatsiya qilingan qurilmada `AppConfig.useMockData = true` bilan va yana jonli API bilan ishga tushiring.
+- [ ] Tab — hisobot sahifasi (taxtalar 4.1–4.5): daromad kartasi, vazifalar taqsimoti va oylik diagramma; raqamlari `overview/test.md`da, yuklab olish varaqasi `presentation/dialogs/export_sheet/test.md`da. “Bajarilmagan vazifalar narxi” qatori vazifalar tabini ochadi.
+- [ ] Eski oltita statistika kartasiga tabdan endi o‘tib bo‘lmaydi (ularning ekranlari `presentation/screens/stats`da qoladi).
 
 ## 3. UI test
 
-- [ ] 4.1 taxta: katta “Hisobot” sarlavhasi va teng balandlikdagi oltita to‘liq enli karta: 48 px plitka, sarlavha, izoh va chevron; oxirgi karta suzuvchi tab panelini yopmaydi.
-- [ ] 320 px va 768 px da toshish yo‘q; yorug‘ va qorong‘i mavzular; uz, uz-Cyrl va ru yetishmayotgan kalitlarsiz.
+- [ ] Taxta 4.1: yuklab olish tugmali katta “Hisobot” sarlavhasi, gradientli daromad kartasi (summa, valyuta belgisi, foyda va harajat kartalari), “Vazifalar” kartasi va suzuvchi tab paneli ustidagi qolgan joyni egallagan diagramma. Taxta 4.2: so‘m ko‘rinishida summalar `612,4 mln` kabi.
+- [ ] 320 px da toshib ketmaydi; yorug‘ va qorong‘i mavzu; uz, ru va en da kalit yetishmaydi.
 
 ## 4. Mantiqiy/biznes test
 
-- [ ] Har bir kartaning sarlavhasi va izohi `StatsKind` dan keladi; kartalar mos turni ochadi.
+- [ ] Reyting ekrani hamon raqamlarini shu bo‘limning `ReportsBloc`i orqali yuklaydi.

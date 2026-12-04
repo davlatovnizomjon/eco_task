@@ -4,8 +4,8 @@ import 'package:eco_task/constants/constants.dart';
 
 import 'app_icon.dart';
 
-/// A 40 px icon button in the primary color used in [LargeTitleHeader] and [InnerBar], with an optional
-/// red unread badge.
+/// A 40 px icon button in the primary color used in [LargeTitleHeader] and [InnerBar], with a round
+/// splash and hover highlight and an optional red unread badge.
 class HeaderAction extends StatelessWidget {
   /// SVG asset of the glyph.
   final String icon;
@@ -24,23 +24,27 @@ class HeaderAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        width: 40.w,
-        height: 40.w,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            AppIcon(icon, size: 24.sp, color: color ?? theme.primary),
-            if (badge > 0)
-              Positioned(
-                top: 3.h,
-                right: 0,
-                child: CountBadge(badge, ring: theme.cardColor),
-              ),
-          ],
+    // A transparent Material of its own: the splash is painted above the header's surface, not hidden behind it.
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: SizedBox(
+          width: 40.w,
+          height: 40.w,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              AppIcon(icon, size: 24.sp, color: color ?? theme.primary),
+              if (badge > 0)
+                Positioned(
+                  top: 3.h,
+                  right: 0,
+                  child: CountBadge(badge, ring: theme.cardColor),
+                ),
+            ],
+          ),
         ),
       ),
     );

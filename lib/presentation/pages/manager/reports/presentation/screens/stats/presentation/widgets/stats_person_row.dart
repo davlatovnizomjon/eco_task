@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/infrastructure/dto/models/user_ref.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 
 /// One person line of a statistics list: a 40 px avatar, the name, a second line (a pill, a percent) and a right
 /// block of one or two stacked texts. Lines sit in a `CardWidget(horizontal 16, vertical 2)`.

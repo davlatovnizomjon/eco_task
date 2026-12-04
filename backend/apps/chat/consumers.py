@@ -1,6 +1,7 @@
 import json
 import logging
 import time
+from decimal import Decimal, InvalidOperation
 
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
@@ -11,7 +12,7 @@ from apps.core.errors import DomainError
 
 from . import calls, services
 from .middleware import SUBPROTOCOL
-from .models import Conversation, Membership
+from .models import Conversation, Kind, Membership
 
 logger = logging.getLogger(__name__)
 
@@ -161,8 +162,18 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
             or not valid_ref(attachment_id)
         ):
             return await self._error("invalid_message")
+        location = None
+        if "latitude" in frame or "longitude" in frame:
+            try:
+                lat, lng = Decimal(str(frame["latitude"])), Decimal(str(frame["longitude"]))
+            except (KeyError, InvalidOperation):
+                return await self._error("invalid_message")
+            place = frame.get("place", "")
+            if not (-90 <= lat <= 90 and -180 <= lng <= 180) or not isinstance(place, str) or len(place) > 255:
+                return await self._error("invalid_message")
+            location = (lat.quantize(Decimal("0.000001")), lng.quantize(Decimal("0.000001")), place)
         message, created = await database_sync_to_async(services.send_message)(
-            user, conversation, body, client_id, reply_to, attachment_id
+            user, conversation, body, client_id, reply_to, attachment_id, location
         )
         # The broadcast already reached the group (including this socket). The ack carries the stored id so the
         # client can reconcile its optimistic copy, and repeats for idempotent retries.
@@ -229,7 +240,10 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
 
     @database_sync_to_async
     def _online_members(self) -> list[int]:
-        ids = Membership.objects.filter(conversation=self.conversation, left_at__isnull=True).values_list(
-            "user_id", flat=True
-        )
+        if self.conversation.kind == Kind.GENERAL:
+            ids = services.staff_room_users().values_list("pk", flat=True)
+        else:
+            ids = Membership.objects.filter(conversation=self.conversation, left_at__isnull=True).values_list(
+                "user_id", flat=True
+            )
         return [uid for uid in ids if (cache.get(f"presence:{self.conversation.pk}:{uid}") or 0) > 0]

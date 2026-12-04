@@ -9,7 +9,7 @@ import 'package:eco_task/presentation/public/widgets/empty_view.dart';
 import 'package:eco_task/presentation/public/widgets/role_pill.dart';
 import 'package:eco_task/presentation/public/widgets/search_field.dart';
 import 'package:eco_task/presentation/public/widgets/select_mark.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 
 import '../../bloc/bloc.dart';
 

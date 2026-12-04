@@ -7,7 +7,10 @@ enum ChatKind {
   group,
 
   /// The discussion of one task; its participants are the task's visible people.
-  task;
+  task,
+
+  /// The one company-wide room of the staff.
+  general;
 
   /// Kind parsed from its API name (`DIRECT`); unknown values fall back to [direct].
   factory ChatKind.fromJson(Object? name) =>

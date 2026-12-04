@@ -4,174 +4,247 @@ import 'package:go_router/go_router.dart';
 
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/domain/common/enums/screen_status.dart';
-import 'package:eco_task/helpers/dialog_helpers.dart';
 import 'package:eco_task/helpers/response_helper.dart';
+import 'package:eco_task/infrastructure/repository/company_repository.dart';
 import 'package:eco_task/infrastructure/repository/files_repository.dart';
 import 'package:eco_task/infrastructure/repository/tasks_repository.dart';
-import 'package:eco_task/infrastructure/repository/team_repository.dart';
-import 'package:eco_task/presentation/public/dialogs/public_dialog.dart';
-import 'package:eco_task/presentation/public/widgets/app_icon.dart';
-import 'package:eco_task/presentation/public/widgets/bottom_action_bar.dart';
+import 'package:eco_task/presentation/public/toast/toast.dart';
 import 'package:eco_task/presentation/public/button/primary_button.dart';
-import 'package:eco_task/presentation/public/widgets/dialog_icon.dart';
+import 'package:eco_task/presentation/public/errors/error_state.dart';
+import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/presentation/public/widgets/inner_bar.dart';
+import 'package:eco_task/presentation/public/widgets/input_box.dart';
 import 'package:eco_task/presentation/public/widgets/smart_loading.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
 
 import '../bloc/bloc.dart';
-import 'task_wizard_view.dart';
-import 'widgets/wizard_about_step.dart';
-import 'widgets/wizard_client_step.dart';
-import 'widgets/wizard_when_step.dart';
-import 'widgets/wizard_who_step.dart';
+import 'widgets/people_field.dart';
+import 'widgets/price_field.dart';
+import 'widgets/task_files_field.dart';
+import 'widgets/when_field.dart';
 
-/// Create (or, with [editId], edit) a task. Creating opens the five-step wizard; editing is one page that stacks the
-/// same fields (client type, name, description, price, deadline, address) and an assignees row that opens a picker
-/// sheet. Provides [TaskFormBloc] over the app-wide task and team repositories.
+/// Create (or, with [editId], edit) a task on one page: title, description, photos, address, date and time, price
+/// client, employees and the "Yaratish" / "Saqlash" button. Provides [TaskFormBloc] over the app-wide task and files repositories.
 class TaskFormScreen extends StatelessWidget {
-  /// Id of the task to edit; null opens the creation wizard.
+  /// Id of the task to edit; null creates a new one.
   final String? editId;
 
+  /// True to open the staff sheet as soon as the form shows.
+  final bool pickStaff;
+
   /// Builds the form screen.
-  const TaskFormScreen({super.key, this.editId});
+  const TaskFormScreen({super.key, this.editId, this.pickStaff = false});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (ctx) => TaskFormBloc(
         tasks: RepositoryProvider.of<TasksRepository>(ctx),
-        team: RepositoryProvider.of<TeamRepository>(ctx),
         files: RepositoryProvider.of<FilesRepository>(ctx),
         editId: editId,
+        // A new task starts in the currency the owner chose in the settings.
+        defaultCurrency: RepositoryProvider.of<CompanyRepository>(ctx).cachedSettings?.currency.toLowerCase(),
       )..add(const TaskFormStarted()),
-      child: const _TaskFormView(),
+      child: _TaskFormView(pickStaff: pickStaff),
     );
   }
 }
 
-/// Renders the wizard (create) or the edit page and reacts to a saved task.
+/// Shows the skeleton or the error while an edited task loads, then the form; reacts to a saved task.
 class _TaskFormView extends StatelessWidget {
-  /// Builds the view.
-  const _TaskFormView();
+  /// True to open the staff sheet as soon as the form shows.
+  final bool pickStaff;
 
-  /// Opens the assignee picker: the wizard's checkable list in a sheet with a "select" button.
-  void _pickAssignees(BuildContext context, TaskFormBloc bloc) => showBottomDialog<void>(
-    BlocProvider.value(
-      value: bloc,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            TrWords.tdAssignees.tr(),
-            style: theme.textStyle.copyWith(fontSize: 20.sp, height: 26 / 20, fontWeight: FontWeight.w700),
-          ),
-          10.h.height,
-          Flexible(child: SingleChildScrollView(child: const WizardWhoStep())),
-          12.h.height,
-          Builder(
-            builder: (context) =>
-                PrimaryButton(text: TrWords.fltSelect.tr(), height: 52.h, onPressed: () => Navigator.pop(context)),
-          ),
-        ],
-      ),
-    ),
-    context,
-  );
+  /// Builds the view.
+  const _TaskFormView({required this.pickStaff});
 
   @override
   Widget build(BuildContext context) {
-    /// Bloc of the form.
     final bloc = context.read<TaskFormBloc>();
+    final editing = bloc.editId != null;
     return BlocConsumer<TaskFormBloc, TaskFormState>(
       listenWhen: (prev, cur) => cur.response != null || cur.saved,
       listener: (context, state) {
         if (state.response != null) showScreenResponse(context, state.response!);
         if (state.saved) {
-          if (bloc.editId != null) {
-            context.pop();
-          } else {
-            showCenterDialog(
-              PublicDialog(
-                icon: DialogIcon.green(),
-                title: TrWords.wzOkT.tr(),
-                subTitle: TrWords.wzOkD.tr(),
-                activeBtnText: TrWords.cOk.tr(),
-                onActiveBtnPressed: () => context.pop(),
-              ),
-              context,
-              isCancelable: false,
-            );
+          if (!editing) {
+            showToast(context, TrWords.admCreatedT.tr(), kind: ToastKind.success);
           }
+          context.pop();
         }
       },
+      buildWhen: (a, b) => a.status != b.status,
       builder: (context, state) {
-        if (bloc.editId == null) return const TaskWizardView();
         return Scaffold(
           backgroundColor: theme.background,
-          bottomNavigationBar: BottomActionBar(
-            child: PrimaryButton(
-              text: TrWords.formSave.tr(),
-              height: 52.h,
-              isLoading: state.status.isLoading && state.title.isNotEmpty,
-              onPressed: () => bloc.add(const TaskFormSubmitted()),
-            ),
-          ),
           body: Column(
             children: [
-              InnerBar(title: TrWords.formEdit.tr()),
+              InnerBar(title: (editing ? TrWords.admEditTask : TrWords.admNewTask).tr()),
               Expanded(
-                child: state.status.isLoading && state.title.isEmpty
-                    ? const Padding(padding: EdgeInsets.all(16), child: SmartLoading(count: 3))
-                    : ListView(
-                        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
-                        children: [
-                          const WizardClientStep(),
-                          18.h.height,
-                          const WizardAboutStep(),
-                          18.h.height,
-                          const WizardWhenStep(),
-                          18.h.height,
-                          Text(TrWords.tdAssignees.tr(), style: theme.fieldLabel),
-                          6.h.height,
-                          GestureDetector(
-                            onTap: () => _pickAssignees(context, bloc),
-                            child: Container(
-                              height: 52.h,
-                              padding: EdgeInsets.symmetric(horizontal: 14.w),
-                              decoration: BoxDecoration(
-                                color: theme.cardColor,
-                                borderRadius: 12.circular,
-                                border: Border.all(color: state.visibleAssigneesError == null ? theme.line : theme.red),
-                              ),
-                              child: Row(
-                                children: [
-                                  AvatarStack([for (final a in state.assignees) a], size: 26.w),
-                                  10.w.width,
-                                  Expanded(
-                                    child: Text(
-                                      state.assignees.isEmpty
-                                          ? TrWords.fltAllPeople.tr()
-                                          : TrWords.tdNPeople.tr(args: ['${state.assignees.length}']),
-                                      style: theme.textStyle.copyWith(fontWeight: FontWeight.w400),
-                                    ),
-                                  ),
-                                  AppIcon(AppIcons.right, size: 18.sp, color: theme.grayText),
-                                ],
-                              ),
-                            ),
-                          ),
-                          if (state.visibleAssigneesError != null) ...[
-                            6.h.height,
-                            Text(state.visibleAssigneesError!, style: theme.cardSubtitle.copyWith(color: theme.red)),
-                          ],
-                        ],
-                      ),
+                child: state.status.isError
+                    ? ErrorState.of(state.failure, onRetry: () => bloc.add(const TaskFormStarted()))
+                    : state.status.isLoading || state.status == ScreenStatus.initial
+                    ? Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16.w),
+                        child: const SmartLoading(count: 3),
+                      )
+                    : _FormBody(editing: editing, pickStaff: pickStaff),
               ),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+/// The fields. Its text controllers take their first text from the bloc (the loaded task when editing).
+class _FormBody extends StatefulWidget {
+  /// True when an existing task is edited (the button says "Saqlash").
+  final bool editing;
+
+  /// True to open the staff sheet as soon as the form shows.
+  final bool pickStaff;
+
+  /// Builds the body.
+  const _FormBody({required this.editing, required this.pickStaff});
+
+  @override
+  State<_FormBody> createState() => _FormBodyState();
+}
+
+/// Owns the text controllers of the form.
+class _FormBodyState extends State<_FormBody> {
+  /// Title text.
+  late final TextEditingController _title;
+
+  /// Description text.
+  late final TextEditingController _description;
+
+  /// Address text.
+  late final TextEditingController _address;
+
+  /// Price text.
+  late final TextEditingController _price;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.pickStaff) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) PeopleField.pick(context, clients: false);
+      });
+    }
+    final s = context.read<TaskFormBloc>().state;
+    _title = TextEditingController(text: s.title);
+    _description = TextEditingController(text: s.description);
+    _address = TextEditingController(text: s.address);
+    _price = TextEditingController(text: s.reward);
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _description.dispose();
+    _address.dispose();
+    _price.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bloc = context.read<TaskFormBloc>();
+    return Column(
+      children: [
+        // The fields scroll; the save bar stays at the bottom (above the keyboard when it is open).
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 20.h),
+            children: [
+              const PeopleField(clients: true),
+              16.h.height,
+              BlocBuilder<TaskFormBloc, TaskFormState>(
+                buildWhen: (a, b) => a.visibleTitleError != b.visibleTitleError,
+                builder: (context, state) => InputBox(
+                  controller: _title,
+                  title: TrWords.coFTitle.tr(),
+                  hint: TrWords.coFTitleHint.tr(),
+                  errorText: state.visibleTitleError,
+                  onChanged: (v) => bloc.add(TaskFormTitleChanged(v)),
+                ),
+              ),
+              16.h.height,
+              InputBox(
+                controller: _description,
+                title: TrWords.coFDesc.tr(),
+                hint: TrWords.coFDescHint.tr(),
+                lines: 3,
+                onChanged: (v) => bloc.add(TaskFormDescriptionChanged(v)),
+              ),
+              16.h.height,
+              const TaskFilesField(),
+              16.h.height,
+              BlocBuilder<TaskFormBloc, TaskFormState>(
+                buildWhen: (a, b) => a.visibleAddressError != b.visibleAddressError,
+                builder: (context, state) => InputBox(
+                  controller: _address,
+                  title: TrWords.coFAddr.tr(),
+                  hint: TrWords.coFAddrHint.tr(),
+                  errorText: state.visibleAddressError,
+                  rightGap: 4,
+                  rightWidget: Semantics(
+                    button: true,
+                    label: TrWords.coFMap.tr(),
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        // There is no map picker yet; the button says so instead of doing nothing.
+                        onTap: () => showToast(context, TrWords.coFMapSoon.tr()),
+                        customBorder: const CircleBorder(),
+                        child: SizedBox.square(
+                          dimension: 40.w,
+                          child: Center(
+                            child: AppIcon(AppIcons.pin, size: 22.sp, color: theme.primary),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  onChanged: (v) => bloc.add(TaskFormAddressChanged(v)),
+                ),
+              ),
+              16.h.height,
+              const WhenField(),
+              16.h.height,
+              const PeopleField(clients: false),
+              16.h.height,
+              PriceField(controller: _price),
+            ],
+          ),
+        ),
+        Container(
+          width: double.infinity,
+          // 34 above the screen edge on iOS, as on the board; elsewhere the system navigation bar is added.
+          padding: EdgeInsets.fromLTRB(
+            16.w,
+            12.h,
+            16.w,
+            34.h + (Theme.of(context).platform == TargetPlatform.iOS ? 0 : MediaQuery.of(context).padding.bottom),
+          ),
+          decoration: BoxDecoration(
+            color: theme.cardColor,
+            border: Border(top: BorderSide(color: theme.line, width: 0.5)),
+          ),
+          child: BlocBuilder<TaskFormBloc, TaskFormState>(
+            buildWhen: (a, b) => a.sending != b.sending,
+            builder: (context, state) => PrimaryButton(
+              text: (widget.editing ? TrWords.coFSave : TrWords.admCreate).tr(),
+              height: 52.h,
+              isLoading: state.sending,
+              onPressed: state.sending ? null : () => bloc.add(const TaskFormSubmitted()),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -12,12 +12,12 @@ import 'package:eco_task/infrastructure/repository/tasks_repository.dart';
 import 'package:eco_task/presentation/public/dialogs/pick_source_sheet.dart';
 import 'package:eco_task/presentation/public/widgets/empty_view.dart';
 import 'package:eco_task/presentation/public/errors/error_state.dart';
-import 'package:eco_task/presentation/public/widgets/smart_loading.dart';
 import 'package:eco_task/utils/formatters/date_formatter.dart';
 
 import '../bloc/bloc.dart';
 import 'parts/message_bubble.dart';
 import 'widgets/chat_input_bar.dart';
+import 'widgets/chat_skeleton.dart';
 import 'widgets/order_chat_bar.dart';
 
 /// The chat of one order, opened from the order page: the thread of messages with the dispatcher and the responsible
@@ -97,7 +97,7 @@ class _ConversationViewState extends State<_ConversationView> {
   @override
   Widget build(BuildContext context) {
     final meId = RepositoryProvider.of<SessionRepository>(context).user.value!.user.id;
-    // The order was opened before the chat, so it is in the cache; a deep link to the chat simply has no chip.
+    // The order was opened before the chat, so it is in the cache; a deep link to the chat simply has no code.
     final order = RepositoryProvider.of<TasksRepository>(context).cachedTask(widget.taskId);
     return BlocConsumer<ConversationBloc, ConversationState>(
       listenWhen: (prev, cur) => cur.response != null || (cur.revoked && !prev.revoked),
@@ -114,15 +114,12 @@ class _ConversationViewState extends State<_ConversationView> {
           resizeToAvoidBottomInset: true,
           body: Column(
             children: [
-              OrderChatBar(code: order?.code ?? '', people: order?.assignees ?? const []),
+              OrderChatBar(code: order?.code ?? ''),
               Expanded(
                 child: state.conversation == null
                     ? (state.status.isError
                           ? ErrorState.of(state.failure, onRetry: () => bloc.add(const ConversationStarted()))
-                          : Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 16.w),
-                              child: const SmartLoading(count: 5),
-                            ))
+                          : const ChatSkeleton())
                     : rows.isEmpty
                     ? EmptyView.tile(
                         icon: AppIcons.msg,
@@ -165,7 +162,8 @@ class _ConversationViewState extends State<_ConversationView> {
                         },
                       ),
               ),
-              if (!state.connected && state.status.isSuccess)
+              // Only a dropped link is reported: while the first connection opens there is nothing to warn about.
+              if (state.offline && state.status.isSuccess)
                 Padding(
                   padding: EdgeInsets.only(bottom: 4.h),
                   child: Text(TrWords.chatOffline.tr(), style: theme.cardSubtitle.copyWith(color: theme.warn)),

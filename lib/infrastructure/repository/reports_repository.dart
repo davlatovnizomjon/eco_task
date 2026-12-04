@@ -2,9 +2,9 @@ import '../../domain/common/enums/report_period.dart';
 import '../common/api_cache.dart';
 import '../common/api_links.dart';
 import '../dto/models/dashboard_summary.dart';
-import '../dto/models/profile_summary.dart';
 import '../../domain/common/enums/stats_kind.dart';
 import '../../domain/common/enums/stats_period.dart';
+import '../dto/models/report_overview.dart';
 import '../dto/models/report_summary.dart';
 import '../dto/models/stats_report.dart';
 
@@ -30,6 +30,25 @@ class ReportsRepository {
     return ApiCache.write('report|${period.name}', ReportSummary.fromJson(response.data as Map<String, dynamic>));
   }
 
+  /// Cache key of one report-tab answer.
+  static String _overviewKey(String currency, int year) => 'overview|$currency|$year';
+
+  /// Cached report tab for [currency] and [year], or null before the first load.
+  ReportOverview? cachedOverview(String currency, int year) =>
+      ApiCache.read<ReportOverview>(_overviewKey(currency, year));
+
+  /// Loads the report tab: money in [currency] (`USD` or `UZS`) and the finished tasks per month of [year].
+  Future<ReportOverview> getOverview(String currency, int year) async {
+    final response = await dioClient.get(
+      ApiLinks.reportOverview,
+      queryParameters: {'currency': currency, 'year': year},
+    );
+    return ApiCache.write(_overviewKey(currency, year), ReportOverview.fromJson(response.data as Map<String, dynamic>));
+  }
+
+  /// Downloads the Excel file of report [kind] (`staff`, `clients`, `finance`, `tasks` or `all`).
+  Future<List<int>> downloadFile(String kind) => dioClient.bytes('${ApiLinks.reportFile}/?kind=$kind');
+
   /// Cache key of one statistics screen for one window.
   static String _statsKey(StatsKind kind, StatsPeriod period, int offset) =>
       'stats|${kind.name}|${period.name}|$offset';
@@ -50,13 +69,4 @@ class ReportsRepository {
   /// Asks the server to prepare the downloadable file of a statistics screen.
   Future<void> exportStats(StatsKind kind, StatsPeriod period, int offset) =>
       dioClient.post(ApiLinks.statsExport, data: {'kind': kind.name, 'period': period.name, 'offset': offset});
-
-  /// Cached profile numbers, or null before the first load.
-  ProfileSummary? cachedProfile() => ApiCache.read<ProfileSummary>('profile');
-
-  /// Loads the profile screen's numbers for the signed-in role.
-  Future<ProfileSummary> getProfile() async {
-    final response = await dioClient.get(ApiLinks.profileSummary);
-    return ApiCache.write('profile', ProfileSummary.fromJson(response.data as Map<String, dynamic>));
-  }
 }

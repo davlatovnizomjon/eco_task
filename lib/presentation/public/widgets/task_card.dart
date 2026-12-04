@@ -11,10 +11,9 @@ import 'package:eco_task/utils/formatters/money_formatter.dart';
 import 'app_icon.dart';
 import 'status_chip.dart';
 
-/// Summary card of one task (an order, for a client), the same for every role: a colored accent on the left edge, the
-/// code with the status pill, the title (one line), the short address and the date on their own lines and, under a
-/// hairline, the price ("Narxi"). The accent and the pill share one color family; a long title or address ends in “…”.
-/// The price row is drawn only when the task carries a price — roles that may not see money get none.
+/// The one summary card of a task (an order, for a client), identical for every role: a colored accent on the left
+/// edge, the code with the status pill, the title and the address on one line each, the date and, under a hairline,
+/// "Narxi" with the price or "Kelishilmagan". The price row is absent only for people who may not see money.
 class TaskCard extends StatelessWidget {
   /// Task drawn by the card.
   final TaskModel task;
@@ -22,27 +21,34 @@ class TaskCard extends StatelessWidget {
   /// Tap handler.
   final VoidCallback onTap;
 
+  /// True to show who does the task next to the date (admin and manager lists).
+  final bool showAssignee;
+
   /// Builds the card.
-  const TaskCard({super.key, required this.task, required this.onTap});
+  const TaskCard({super.key, required this.task, required this.onTap, this.showAssignee = false});
 
   /// Color family of the accent and the pill: a canceled task reads as red, not as neutral.
   static StatusTone toneOf(TaskStatus status) => status == TaskStatus.canc ? StatusTone.error : status.tone;
 
-  /// `Chilonzor tumani, 9-kvartal, 14-uy` → `Chilonzor, 9-kvartal`: the first two parts without the word "tumani".
-  static String shortAddress(String address) => address
-      .split(',')
-      .map((p) => p.trim().replaceAll(RegExp(r'\s+tumani$'), ''))
-      .where((p) => p.isNotEmpty)
-      .take(2)
-      .join(', ');
-
   /// Date line of [task]: `Bugun, 15:00`, or just the day when no time was picked.
   static String whenOf(TaskModel task) => DateFormatter.due(task.due, withTime: task.hasTime);
 
+  /// Who does [task]: `Murod Y.` and `+2` for more people, or "Biriktirilmagan" while nobody is assigned.
+  static String whoOf(TaskModel task) {
+    if (task.assignees.isEmpty) return TrWords.admUnassigned.tr();
+    final parts = task.assignees.first.user.name.trim().split(RegExp(r'\s+'));
+    final short = parts.length > 1 ? '${parts.first} ${parts[1][0]}.' : parts.first;
+    return task.assignees.length > 1 ? '$short +${task.assignees.length - 1}' : short;
+  }
+
+  /// Text style of the small meta lines (address, date, assignee).
+  static TextStyle get _metaStyle =>
+      theme.textStyle.copyWith(fontSize: 13.sp, fontWeight: FontWeight.w400, color: theme.textSecondary);
+
   @override
   Widget build(BuildContext context) {
+    /// Color family shared by the left edge and the pill.
     final tone = toneOf(task.status);
-    final place = shortAddress(task.address);
     return Material(
       color: theme.cardColor,
       clipBehavior: Clip.antiAlias,
@@ -56,10 +62,11 @@ class TaskCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(width: 4.w, color: tone.color),
+              // The edge of a finished task is the brand green itself, a shade lighter than the pill's text.
+              Container(width: 4.w, color: tone == StatusTone.primary ? theme.primary : tone.color),
               Expanded(
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(12.w, 14.h, 14.w, 14.h),
+                  padding: EdgeInsets.all(14.w),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -71,8 +78,9 @@ class TaskCard extends StatelessWidget {
                               style: theme.textStyle.copyWith(
                                 fontSize: 12.sp,
                                 fontWeight: FontWeight.w600,
-                                letterSpacing: 0.4,
+                                letterSpacing: 0.36,
                                 color: theme.grayText,
+                                fontFeatures: const [FontFeature.tabularFigures()],
                               ),
                             ),
                           ),
@@ -84,16 +92,35 @@ class TaskCard extends StatelessWidget {
                         task.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textStyle.copyWith(fontSize: 17.sp, height: 23 / 17, fontWeight: FontWeight.w600),
+                        style: theme.textStyle.copyWith(
+                          fontSize: 17.sp,
+                          height: 23 / 17,
+                          fontWeight: FontWeight.w600,
+                          fontVariations: const [FontVariation('wght', 650)],
+                        ),
                       ),
                       8.h.height,
-                      if (place.isNotEmpty) ...[
-                        _Meta(icon: AppIcons.pin, text: place),
-                        4.h.height,
-                      ],
-                      _Meta(icon: AppIcons.cal, text: whenOf(task)),
-                      if (task.reward > 0) ...[
-                        12.h.height,
+                      if (task.address.isNotEmpty) ...[_Meta(icon: AppIcons.pin, text: task.address), 4.h.height],
+                      if (showAssignee)
+                        Row(
+                          children: [
+                            Row(
+                              children: [
+                                AppIcon(AppIcons.cal, size: 16.sp, color: theme.textSecondary),
+                                5.w.width,
+                                Text(whenOf(task), style: _metaStyle),
+                              ],
+                            ),
+                            14.w.width,
+                            Expanded(
+                              child: _Meta(icon: AppIcons.user, text: whoOf(task)),
+                            ),
+                          ],
+                        )
+                      else
+                        _Meta(icon: AppIcons.cal, text: whenOf(task)),
+                      if (!task.priceHidden) ...[
+                        10.h.height,
                         Container(
                           padding: EdgeInsets.only(top: 10.h),
                           decoration: BoxDecoration(
@@ -112,11 +139,15 @@ class TaskCard extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                MoneyFormatter.amount(task.reward, task.currency),
+                                task.reward > 0
+                                    ? MoneyFormatter.amount(task.reward, task.currency)
+                                    : TrWords.admNoPrice.tr(),
                                 style: theme.textStyle.copyWith(
-                                  fontSize: 16.sp,
-                                  height: 20 / 16,
-                                  fontWeight: FontWeight.w700,
+                                  fontSize: task.reward > 0 ? 16.sp : 14.sp,
+                                  height: task.reward > 0 ? 20 / 16 : 20 / 14,
+                                  fontWeight: task.reward > 0 ? FontWeight.w700 : FontWeight.w600,
+                                  color: task.reward > 0 ? null : theme.grayText,
+                                  fontFeatures: const [FontFeature.tabularFigures()],
                                 ),
                               ),
                             ],
@@ -190,15 +221,16 @@ class TaskCardSkeleton extends StatelessWidget {
       decoration: BoxDecoration(color: theme.cardColorLight, borderRadius: radius.circular),
     );
     // A line slot of [height] logical pixels with [child] centred vertically at the left.
-    Widget line(Widget child, double height) =>
-        SizedBox(height: height.h, child: Align(alignment: Alignment.centerLeft, child: child));
+    Widget line(Widget child, double height) => SizedBox(
+      height: height.h,
+      child: Align(alignment: Alignment.centerLeft, child: child),
+    );
     return Semantics(
       label: TrWords.coLoadingA11y.tr(),
       child: ListView.separated(
         physics: const NeverScrollableScrollPhysics(),
-        // The gap between the app bar and the first card is 12 (the lists pad 4 and RefreshList adds 8): the placeholders
-        // start there too, so they land exactly where the real cards will.
-        padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 16.h),
+        // The same 12 under the app bar and 24 at the bottom as the lists, so the placeholders land where the cards will.
+        padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
         itemCount: count,
         separatorBuilder: (_, _) => 12.h.height,
         itemBuilder: (_, i) => Container(
@@ -215,7 +247,7 @@ class TaskCardSkeleton extends StatelessWidget {
                 Container(width: 4.w, color: theme.line),
                 Expanded(
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(12.w, 14.h, 14.w, 14.h),
+                    padding: EdgeInsets.all(14.w),
                     // Only the blocks shimmer: the sweep recolors everything inside it, so the card frame stays outside.
                     child: Shimmer.fromColors(
                       baseColor: theme.cardColorLight,
@@ -240,7 +272,7 @@ class TaskCardSkeleton extends StatelessWidget {
                           line(block(_metaWidths[i % _metaWidths.length].$1.w, 14.h, 8), 18),
                           4.h.height,
                           line(block(_metaWidths[i % _metaWidths.length].$2.w, 14.h, 8), 18),
-                          12.h.height,
+                          10.h.height,
                           Container(
                             padding: EdgeInsets.only(top: 10.h),
                             decoration: BoxDecoration(

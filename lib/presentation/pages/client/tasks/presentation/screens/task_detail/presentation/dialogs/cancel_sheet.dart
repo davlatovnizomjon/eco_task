@@ -4,13 +4,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/helpers/dialog_helpers.dart';
 import 'package:eco_task/presentation/public/button/primary_button.dart';
+import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/presentation/public/widgets/input_box.dart';
 
 import '../../bloc/bloc.dart';
 
-/// "Buyurtmani bekor qilish" sheet: the order code, a required reason field ("Sabab dispetcherga yuboriladi.") and the
-/// red cancel button. The button spins and the field locks while the request runs; the sheet closes itself when the
-/// bloc reports the cancel went through.
+/// "Buyurtmani bekor qilish" sheet: the title with a close button, the order code, a required reason field ("Sabab
+/// dispetcherga yuboriladi.") and the red cancel button, disabled until a reason is typed. The button spins while the
+/// request runs; the sheet closes itself when the bloc reports the cancel went through.
 class CancelSheet extends StatefulWidget {
   /// Code of the order being canceled, shown under the title.
   final String code;
@@ -22,7 +23,10 @@ class CancelSheet extends StatefulWidget {
   static Future<void> show(BuildContext context, String code) {
     final bloc = context.read<TaskDetailBloc>();
     return showBottomDialog<void>(
-      BlocProvider.value(value: bloc, child: CancelSheet(code: code)),
+      BlocProvider.value(
+        value: bloc,
+        child: CancelSheet(code: code),
+      ),
       context,
     );
   }
@@ -31,27 +35,15 @@ class CancelSheet extends StatefulWidget {
   State<CancelSheet> createState() => _CancelSheetState();
 }
 
-/// Owns the reason controller and the "must not be blank" hint.
+/// Owns the reason controller.
 class _CancelSheetState extends State<CancelSheet> {
   /// Text of the reason field.
   final _reason = TextEditingController();
-
-  /// True after a send attempt with a blank reason.
-  bool _missing = false;
 
   @override
   void dispose() {
     _reason.dispose();
     super.dispose();
-  }
-
-  /// Sends the reason, or flags the blank field.
-  void _send(BuildContext context) {
-    if (_reason.text.trim().isEmpty) {
-      setState(() => _missing = true);
-      return;
-    }
-    context.read<TaskDetailBloc>().add(TaskDetailCanceled(_reason.text));
   }
 
   @override
@@ -63,31 +55,63 @@ class _CancelSheetState extends State<CancelSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            TrWords.coCancelT.tr(),
-            style: theme.textStyle.copyWith(fontSize: 18.sp, fontWeight: FontWeight.w700),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      TrWords.coCancelT.tr(),
+                      style: theme.textStyle.copyWith(fontSize: 18.sp, fontWeight: FontWeight.w700),
+                    ),
+                    2.h.height,
+                    Text(widget.code, style: theme.cardSubtitle),
+                  ],
+                ),
+              ),
+              Semantics(
+                button: true,
+                label: TrWords.coSheetClose.tr(),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    onTap: state.busy ? null : () => Navigator.pop(context),
+                    customBorder: const CircleBorder(),
+                    child: SizedBox.square(
+                      dimension: 40.w,
+                      child: Center(
+                        child: AppIcon(AppIcons.x, size: 22.sp, color: theme.textSecondary),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-          2.h.height,
-          Text(widget.code, style: theme.cardSubtitle),
           14.h.height,
           InputBox(
             controller: _reason,
             title: TrWords.coCancelLabel.tr(),
             hint: '',
             lines: 4,
-            errorText: _missing ? TrWords.coCancelNeed.tr() : null,
-            onChanged: (_) {
-              if (_missing) setState(() => _missing = false);
-            },
+            // Only the button depends on the text, to switch between disabled and enabled.
+            onChanged: (_) => setState(() {}),
           ),
           6.h.height,
           Text(TrWords.coCancelHint.tr(), style: theme.cardSubtitle),
           16.h.height,
-          PrimaryButton.danger(
+          PrimaryButton(
             text: TrWords.coCancelOrder.tr(),
             height: 52.h,
+            decoration: BoxDecoration(color: theme.red, borderRadius: 12.circular),
+            textStyle: theme.textStyle.copyWith(fontWeight: FontWeight.w600, color: const Color(0xFFFFFFFF)),
             isLoading: state.busy,
-            onPressed: state.busy ? null : () => _send(context),
+            // Disabled (gray) until a reason is typed.
+            onPressed: state.busy || _reason.text.trim().isEmpty
+                ? null
+                : () => context.read<TaskDetailBloc>().add(TaskDetailCanceled(_reason.text)),
           ),
           8.h.height,
         ],

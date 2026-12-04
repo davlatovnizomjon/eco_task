@@ -16,7 +16,7 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 - [ ] Muvaffaqiyat: har bir demo hisobning (`jamshid`, `malika`, `boris`, `gulnora`, parol `1234`) `{login, password}` → 200, `{token, user}` va mos `role` bilan; tahlil qilingan model javobga mos keladi.
 - [ ] Noto‘g‘ri ma’lumot: noma’lum login yoki noto‘g‘ri parol → 401 → `MessageErrorResponse(statusCode: 401)` (`UnAuthorizedResponse` emas); sessiya tozalanmaydi.
 - [ ] Cheklov: jonli APIning `429` javobi formani backend aytgan `retry_after` soniyaga bloklaydi (aytilmasa 5 daqiqaga).
-- [ ] Parametr xatosi: bo‘sh `login` yoki `password` hech qanday so‘rovsiz mahalliy rad etiladi (amber toast, qizil maydonlar).
+- [ ] Parametr xatosi: bo‘sh `login` yoki `password` hech qanday so‘rovsiz mahalliy rad etiladi (xato toasti, qizil maydonlar).
 - [ ] Qiymatlar: `user.role` bosh ekranni belgilaydi: owner (admin) → pastki tabli admin shell, assistant (menejer) / worker → o‘z chap menyu shelllari, client → Telegram-bot xabari.
 - [ ] Mock/jonli tenglik: bir xil chaqiruvlar `MockDioClient` va jonli API (`AppConfig.useMockData`) bilan o‘tadi; modellar va xato shakllari bir xil.
 
@@ -34,9 +34,9 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 - [ ] Yorug‘ va qorong‘i mavzular to‘g‘ri o‘qiladi; profilda mavzuni almashtirish bu ekranni holatini yo‘qotmasdan qayta chizadi.
 - [ ] O‘zbek lotin, o‘zbek kirill va rus tillari yetishmayotgan kalitlarsiz va maket buzilishisiz ko‘rinadi.
 - [ ] Dizayn bu ekranning `Eco Tasks — mobile app` taxtasiga yorug‘ va qorong‘i mavzuda 1:1 mos keladi (o‘lchamlar, ranglar, radiuslar, ikonkalar).
-- [ ] Birinchi yuborishdan oldin hech narsa qizil emas; bo‘sh maydon bilan yuborish amber «Login va parolni kiriting / Kirish uchun ikkala maydonni to‘ldiring.» toastini chiqaradi va har bir bo‘sh maydonni qizil qiladi (maydonlar tagida matn yo‘q, `2.1` maketidagidek); maydonni tuzatish qizillikni darhol olib tashlaydi. Qizil chegara/belgi asta paydo bo‘ladi va tozalanganda silliq qaytadi; fokusda yashil chegara va halo asta paydo bo‘ladi va so‘nadi. Sarlavha «Kirish», uning tagida «Sizga berilgan login va parolni kiriting».
-- [ ] Noto‘g‘ri ma’lumot qizil toastni backendning o‘z sarlavhasi va matni bilan (ilova urinishlarni o‘zi sanamaydi) va ikkala maydon qizil holda ko‘rsatadi; keyingi tahrir qizil maydonlarni tozalaydi.
-- [ ] Kirish davomida tugma spinner va «Kirilmoqda…» ni ko‘rsatadi; toastlar umumiy `showTopToast` orqali ko‘rsatiladi (`public/toast/test_uz.md` ga qarang).
+- [ ] Birinchi yuborishdan oldin hech narsa qizil emas; bo‘sh maydon bilan yuborish tepada «Login va parolni kiriting» xato toastini chiqaradi va har bir bo‘sh maydonni qizil qiladi (maydonlar tagida matn yo‘q, `2.1` maketidagidek); maydonni tuzatish qizillikni darhol olib tashlaydi. Qizil chegara/belgi asta paydo bo‘ladi va tozalanganda silliq qaytadi; fokusda yashil chegara va halo asta paydo bo‘ladi va so‘nadi. Sarlavha «Kirish», uning tagida «Sizga berilgan login va parolni kiriting».
+- [ ] Noto‘g‘ri ma’lumot xato toastini backendning o‘z matni bilan (ilova urinishlarni o‘zi sanamaydi) va ikkala maydon qizil holda ko‘rsatadi; keyingi tahrir qizil maydonlarni tozalaydi.
+- [ ] Kirish davomida tugma spinner va «Kirilmoqda…» ni ko‘rsatadi; toastlar umumiy `showToast` orqali ko‘rsatiladi (`public/toast/test_uz.md` ga qarang).
 - [ ] Parol ko‘zi yashirishni almashtiradi; mock rejimida demo-hisob chiplari login va parolni to‘ldiradi; shartlar qatori klaviatura yopiqda pastda turadi, ochiqda esa siljiydi.
 
 ## 4. Mantiqiy/biznes test

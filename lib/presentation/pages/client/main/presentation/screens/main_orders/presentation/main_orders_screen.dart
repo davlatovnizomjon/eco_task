@@ -9,15 +9,15 @@ import 'package:eco_task/infrastructure/repository/tasks_repository.dart';
 import 'package:eco_task/presentation/public/errors/error_state.dart';
 import 'package:eco_task/presentation/public/button/primary_button.dart';
 import 'package:eco_task/presentation/public/widgets/refresh_list.dart';
+import 'package:eco_task/presentation/public/widgets/round_empty_state.dart';
 import 'package:eco_task/presentation/public/widgets/task_card.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
 
 import '../bloc/bloc.dart';
-import 'widgets/main_empty_state.dart';
 
-/// The active orders (new, in progress, in review) on the client's home page, without a header. The "Buyurtma berish"
-/// button sits under the cards; with no orders it moves into the empty state, and while loading or after a failed load
-/// it is hidden. Provides [MainOrdersBloc] over the app-wide [TasksRepository].
+/// The active orders (new, in progress, in review) on the client's home page, without a header. There is no bottom
+/// button (the header "+" places an order); only the empty state has its own "Buyurtma berish". Provides
+/// [MainOrdersBloc] over the app-wide [TasksRepository].
 class MainOrdersScreen extends StatelessWidget {
   /// Reloads the whole home page when the "Internet yo‘q" dialog confirms the connection is back.
   final VoidCallback onRetry;
@@ -54,11 +54,19 @@ class _MainOrdersView extends StatelessWidget {
       builder: (context, state) {
         final bloc = context.read<MainOrdersBloc>();
         // The very first frame (before the load starts) already shows the skeleton, never a flash of the empty state.
-        if (state.status.isLoading || state.status == ScreenStatus.initial) return const TaskCardSkeleton();
+        if (state.status.isLoading || state.status == ScreenStatus.initial) return const TaskCardSkeleton(count: 3);
         final failed = state.status.isError;
-        final list = RefreshList(
-          // RefreshList adds 8 above the first card: 4 + 8 = the 12 between the app bar and the list.
-          padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 16.h),
+        return RefreshList(
+          // 12 under the app bar and between the cards, 24 under the last one (iOS: from the screen edge; elsewhere the
+          // system navigation bar is added, or it would cover the card).
+          exactPadding: true,
+          padding: EdgeInsets.fromLTRB(
+            16.w,
+            12.h,
+            16.w,
+            24.h + (Theme.of(context).platform == TargetPlatform.iOS ? 0 : MediaQuery.of(context).viewPadding.bottom),
+          ),
+          gap: 12,
           onRefresh: () async {
             bloc.add(const MainOrdersRefreshed());
             await bloc.stream.firstWhere((s) => !s.refreshing);
@@ -67,7 +75,31 @@ class _MainOrdersView extends StatelessWidget {
           isLoadingMore: state.isLoadingMore,
           isError: failed,
           errorPlaceholder: ErrorState.of(state.failure, onRetry: () => bloc.add(const MainOrdersStarted())),
-          emptyPlaceholder: MainEmptyState(onOrder: () => context.push(Routes.taskNew.path)),
+          emptyPlaceholder: RoundEmptyState(
+            icon: AppIcons.tasks,
+            title: TrWords.coEmptyT.tr(),
+            message: TrWords.coEmptyD2.tr(),
+            // PrimaryButton fills the width it is offered; IntrinsicWidth makes it hug its label like the design.
+            action: IntrinsicWidth(
+              child: PrimaryButton(
+                text: TrWords.coOrderBtn.tr(),
+                icon: AppIcons.plus,
+                height: 52.h,
+                padding: EdgeInsets.symmetric(horizontal: 22.w),
+                decoration: BoxDecoration(
+                  color: theme.cardColor,
+                  borderRadius: 14.circular,
+                  border: Border.all(color: theme.line),
+                ),
+                textStyle: theme.textStyle.copyWith(fontSize: 16.sp, fontWeight: FontWeight.w600, color: theme.text),
+                onPressed: () async {
+                  await context.push(Routes.taskNew.path);
+                  // No pull-to-refresh on the empty list: reload so that a new order appears.
+                  if (!bloc.isClosed) bloc.add(const MainOrdersRefreshed());
+                },
+              ),
+            ),
+          ),
           children: state.items
               .map(
                 (task) => TaskCard(
@@ -77,23 +109,6 @@ class _MainOrdersView extends StatelessWidget {
                 ),
               )
               .toList(growable: false),
-        );
-        // No orders (or a failed load): the list alone; its empty state carries its own button.
-        if (state.items.isEmpty) return list;
-        // The order button sits under the list, always visible.
-        return Column(
-          children: [
-            Expanded(child: list),
-            Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, MediaQuery.of(context).padding.bottom + 16.h),
-              child: PrimaryButton(
-                text: TrWords.coOrderBtn.tr(),
-                icon: AppIcons.plus,
-                height: 52.h,
-                onPressed: () => context.push(Routes.taskNew.path),
-              ),
-            ),
-          ],
         );
       },
     );

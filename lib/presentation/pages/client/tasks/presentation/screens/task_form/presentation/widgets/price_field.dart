@@ -57,18 +57,35 @@ class PriceField extends StatelessWidget {
                     child: Container(
                       padding: 3.w.all,
                       decoration: BoxDecoration(color: theme.cardColorLight, borderRadius: 10.circular),
-                      child: Row(
+                      child: Stack(
                         children: [
-                          _Unit(
-                            label: TrWords.coFSum.tr(),
-                            selected: state.currency == 'uzs',
-                            onTap: () => bloc.add(const TaskFormCurrencyChanged('uzs')),
+                          // The green thumb glides under the chosen side.
+                          AnimatedPositionedDirectional(
+                            duration: _Unit.slide,
+                            curve: Curves.easeOutCubic,
+                            start: state.currency == 'uzs' ? 0 : _Unit.width.w + 2.w,
+                            top: 0,
+                            width: _Unit.width.w,
+                            height: 30.h,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(color: theme.primary, borderRadius: 8.circular),
+                            ),
                           ),
-                          2.w.width,
-                          _Unit(
-                            label: r'$',
-                            selected: state.currency == 'usd',
-                            onTap: () => bloc.add(const TaskFormCurrencyChanged('usd')),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 2.w,
+                            children: [
+                              _Unit(
+                                label: TrWords.coFSum.tr(),
+                                selected: state.currency == 'uzs',
+                                onTap: () => bloc.add(const TaskFormCurrencyChanged('uzs')),
+                              ),
+                              _Unit(
+                                label: r'$',
+                                selected: state.currency == 'usd',
+                                onTap: () => bloc.add(const TaskFormCurrencyChanged('usd')),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -84,8 +101,14 @@ class PriceField extends StatelessWidget {
   }
 }
 
-/// One side of the currency switch.
+/// One side of the currency switch: its label, which turns white as the thumb arrives under it.
 class _Unit extends StatelessWidget {
+  /// Width of a side (and of the thumb) in design pixels.
+  static const width = 50;
+
+  /// How long the thumb and the label colors take to change.
+  static const slide = Duration(milliseconds: 260);
+
   /// Text of the side.
   final String label;
 
@@ -102,18 +125,19 @@ class _Unit extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox(
+        width: width.w,
         height: 30.h,
-        constraints: BoxConstraints(minWidth: 46.w),
-        padding: EdgeInsets.symmetric(horizontal: 10.w),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: selected ? theme.primary : null, borderRadius: 8.circular),
-        child: Text(
-          label,
-          style: theme.textStyle.copyWith(
-            fontSize: 14.sp,
-            fontWeight: FontWeight.w700,
-            color: selected ? theme.onPrimary : theme.textSecondary,
+        child: Center(
+          child: AnimatedDefaultTextStyle(
+            duration: slide,
+            style: theme.textStyle.copyWith(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w700,
+              color: selected ? theme.onPrimary : theme.textSecondary,
+            ),
+            child: Text(label),
           ),
         ),
       ),

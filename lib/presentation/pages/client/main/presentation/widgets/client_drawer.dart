@@ -12,14 +12,15 @@ import 'package:eco_task/infrastructure/repository/session_repository.dart';
 import 'package:eco_task/presentation/pages/_auth/presentation/legal_page_launcher.dart';
 import 'package:eco_task/presentation/pages/client/profile/profile.dart';
 import 'package:eco_task/presentation/public/dialogs/confirm_dialog.dart';
+import 'package:eco_task/presentation/public/dialogs/dispatcher_sheet/dispatcher_sheet.dart';
+import 'package:eco_task/presentation/public/dialogs/language_sheet.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
 
 import 'drawer_header.dart';
 import 'drawer_row.dart';
-import 'language_menu.dart';
 
-/// Left menu of the client: the account header (avatar, name, phone), then Profil, Arxiv, Bildirishnomalar (with the
-/// unread counter), Maxfiylik siyosati and Biz haqimizda, and "Chiqish" pinned to the bottom. It does its own work: every
+/// Left menu of the client: the account header (avatar, name, phone), then Profilni tahrirlash, Buyurtmalar tarixi, Bildirishnomalar (with the
+/// unread counter), Dispetcher (its contacts sheet), Til (the language sheet), Maxfiylik siyosati and Biz haqimizda, and "Chiqish" pinned to the bottom. It does its own work: every
 /// row pushes its screen (or opens the privacy page / the sign-out question) WITHOUT closing the menu, so the menu stays
 /// open behind the pushed screen and is still there when the user comes back. It reads the account and the unread
 /// counter itself and signs out through the shell's [ProfileBloc].
@@ -76,19 +77,9 @@ class ClientDrawer extends StatelessWidget {
             child: Column(
               children: [
                 DrawerRow(
-                  icon: AppIcons.user,
+                  icon: AppIcons.edit,
                   title: TrWords.coMenuProfile.tr(),
                   onTap: () => context.push(Routes.profileEdit.path),
-                ),
-                // Builder: the popup is anchored to this very row.
-                Builder(
-                  builder: (rowContext) => DrawerRow(
-                    icon: AppIcons.globe,
-                    tone: StatusTone.neutral,
-                    title: TrWords.coMenuLang.tr(),
-                    value: TrWords.coLangUz.tr(),
-                    onTap: () => LanguageMenu.show(rowContext),
-                  ),
                 ),
                 DrawerRow(
                   icon: AppIcons.tasks,
@@ -104,6 +95,19 @@ class ClientDrawer extends StatelessWidget {
                     badge: count,
                     onTap: () => context.push(Routes.notifications.path),
                   ),
+                ),
+                DrawerRow(
+                  icon: AppIcons.headset,
+                  tone: StatusTone.info,
+                  title: TrWords.coDispTitle.tr(),
+                  onTap: () => DispatcherSheet.show(context),
+                ),
+                DrawerRow(
+                  icon: AppIcons.globe,
+                  tone: StatusTone.info,
+                  title: TrWords.pfLang.tr(),
+                  value: LanguageSheet.currentName(context),
+                  onTap: () => LanguageSheet.show(context),
                 ),
                 DrawerRow(
                   icon: AppIcons.shield,

@@ -8,7 +8,7 @@ import '../widgets/app_icon.dart';
 import '../button/primary_button.dart';
 
 /// Confirmation of an irreversible action (delete, leave, log out): a red tile, a title, an explanation and the
-/// "cancel" / solid red confirm pair. While [onConfirm] runs both buttons are locked and the confirm one spins.
+/// "cancel" / solid red confirm pair. While [onConfirm] runs both buttons ignore taps but keep their colors, and the confirm one shows only a spinner.
 class ConfirmDialog extends StatefulWidget {
   /// SVG asset of the tile glyph.
   final String icon;
@@ -71,6 +71,8 @@ class _ConfirmDialogState extends State<ConfirmDialog> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // The board pads the dialog 24 on top, 4 more than the shared dialog does.
+          4.h.height,
           AppIcon.tile(widget.icon, tone: StatusTone.error, size: 52),
           16.h.height,
           Text(
@@ -97,10 +99,14 @@ class _ConfirmDialogState extends State<ConfirmDialog> {
           Row(
             children: [
               Expanded(
-                child: PrimaryButton.unActive(
-                  text: TrWords.cCancel.tr(),
-                  height: 48.h,
-                  onPressed: _busy ? null : () => Navigator.pop(context),
+                // Locked while busy by ignoring taps: a null handler would repaint it as a disabled (gray) button.
+                child: IgnorePointer(
+                  ignoring: _busy,
+                  child: PrimaryButton.unActive(
+                    text: TrWords.cCancel.tr(),
+                    height: 48.h,
+                    onPressed: () => Navigator.pop(context),
+                  ),
                 ),
               ),
               10.w.width,
@@ -111,7 +117,7 @@ class _ConfirmDialogState extends State<ConfirmDialog> {
                   isLoading: _busy,
                   onPressed: _confirm,
                   decoration: BoxDecoration(color: theme.red, borderRadius: 12.circular),
-                  textStyle: theme.textStyle.copyWith(fontWeight: FontWeight.w600, color: theme.cardColor),
+                  textStyle: theme.textStyle.copyWith(fontWeight: FontWeight.w600, color: const Color(0xFFFFFFFF)),
                 ),
               ),
             ],

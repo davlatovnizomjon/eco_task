@@ -2,154 +2,155 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:eco_task/constants/constants.dart';
-import 'package:eco_task/domain/common/enums/status_tone.dart';
+import 'package:eco_task/helpers/media_picker.dart';
+import 'package:eco_task/helpers/response_helper.dart';
 import 'package:eco_task/infrastructure/dto/models/file_attachment.dart';
-import 'package:eco_task/presentation/public/dialogs/pick_source_sheet.dart';
 import 'package:eco_task/presentation/public/dialogs/photo_viewer.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
+import 'package:eco_task/presentation/public/widgets/app_loader.dart';
 import 'package:eco_task/presentation/public/widgets/auth_image.dart';
 
 import '../../bloc/bloc.dart';
 
-/// "Files" field of a task form: a 3-column grid of photo thumbnails with a corner "x", one row per document, and an
-/// "add photo" tile that asks for the camera, the gallery or a document. Uploads happen at once; the form keeps the
+/// "Rasmlar" field of the order form: a dashed camera tile that adds photos from the gallery followed by the
+/// 72 px thumbnails of the photos already uploaded, each with a corner "x". Uploads happen at once; the form keeps the
 /// ids.
 class TaskFilesField extends StatelessWidget {
   /// Builds the field.
   const TaskFilesField({super.key});
 
+  /// Opens the gallery straight away (several photos at once) and hands each to the bloc; a refused permission shows
+  /// the error toast.
+  Future<void> _pick(BuildContext context) async {
+    final bloc = context.read<TaskFormBloc>();
+    try {
+      for (final photo in await MediaPicker.photos()) {
+        if (!bloc.isClosed) bloc.add(TaskFormFilePicked(photo));
+      }
+    } catch (_) {
+      if (context.mounted) showScreenResponse(context, const UnExpectedErrorResponse());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    /// Bloc of the form.
     final bloc = context.read<TaskFormBloc>();
     return BlocBuilder<TaskFormBloc, TaskFormState>(
-      buildWhen: (a, b) => a.attachments != b.attachments || a.uploading != b.uploading,
+      buildWhen: (a, b) => a.attachments != b.attachments || a.uploading != b.uploading || a.sending != b.sending,
       builder: (context, state) {
         final images = [
           for (final a in state.attachments)
             if (a.kind == FileKind.image) a,
         ];
-        final docs = [
-          for (final a in state.attachments)
-            if (a.kind == FileKind.document) a,
-        ];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Text(TrWords.coFPhotos.tr(), style: theme.fieldLabel),
+            6.h.height,
+            Wrap(
+              spacing: 8.w,
+              runSpacing: 8.h,
               children: [
-                Expanded(child: Text(TrWords.flFiles.tr(), style: theme.fieldLabel)),
-                Text(
-                  TrWords.flCounts.tr(args: ['${images.length}', '10', '${docs.length}', '5']),
-                  style: theme.cardSubtitle.copyWith(fontSize: 12.sp),
+                Semantics(
+                  button: true,
+                  label: TrWords.coFPhotoAdd.tr(),
+                  child: CustomPaint(
+                    foregroundPainter: _DashedBorder(color: theme.line, radius: 12.r),
+                    child: Material(
+                      color: theme.cardColor,
+                      borderRadius: 12.circular,
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: state.uploading || state.sending ? null : () => _pick(context),
+                        child: SizedBox.square(
+                          dimension: 72.w,
+                          child: Center(
+                            child: state.uploading
+                                ? AppLoader(size: 22.w)
+                                : AppIcon(AppIcons.camera, size: 24.sp, color: theme.primary),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ],
-            ),
-            8.h.height,
-            GridView.count(
-              crossAxisCount: 3,
-              mainAxisSpacing: 8.h,
-              crossAxisSpacing: 8.w,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              children: [
                 for (final (i, a) in images.indexed)
-                  GestureDetector(
-                    onTap: () => PhotoViewer.show(context, count: images.length, initial: i, files: images),
+                  SizedBox(
+                    width: 72.w,
+                    height: 72.w,
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        AuthImage(a.id, radius: 14.r),
+                        AuthImage(a.id, radius: 12.r),
+                        // Above the picture, so the press effect is not hidden by it.
+                        Material(
+                          type: MaterialType.transparency,
+                          borderRadius: 12.circular,
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => PhotoViewer.show(context, count: images.length, initial: i, files: images),
+                          ),
+                        ),
                         Positioned(
-                          top: 5.w,
-                          right: 5.w,
-                          child: GestureDetector(
-                            onTap: () => bloc.add(TaskFormFileRemoved(a.id)),
-                            child: Container(
-                              width: 22.w,
-                              height: 22.w,
-                              decoration: const BoxDecoration(color: Color(0x8C000000), shape: BoxShape.circle),
-                              child: AppIcon(AppIcons.x, size: 12.sp, color: const Color(0xFFFFFFFF)),
+                          top: 4.w,
+                          right: 4.w,
+                          child: Semantics(
+                            button: true,
+                            label: TrWords.coFPhotoDel.tr(),
+                            child: Material(
+                              color: const Color(0x8C000000),
+                              shape: const CircleBorder(),
+                              clipBehavior: Clip.antiAlias,
+                              child: InkWell(
+                                onTap: state.sending ? null : () => bloc.add(TaskFormFileRemoved(a.id)),
+                                child: SizedBox.square(
+                                  dimension: 22.w,
+                                  child: Center(
+                                    child: AppIcon(AppIcons.x, size: 12.sp, color: const Color(0xFFFFFFFF)),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                GestureDetector(
-                  onTap: state.uploading
-                      ? null
-                      : () async {
-                          for (final f in await PickSourceSheet.show(context)) {
-                            bloc.add(TaskFormFilePicked(f));
-                          }
-                        },
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: theme.cardColor,
-                      borderRadius: 14.circular,
-                      border: Border.all(color: theme.line),
-                    ),
-                    child: state.uploading
-                        ? Center(
-                            child: SizedBox(
-                              width: 22.w,
-                              height: 22.w,
-                              child: CircularProgressIndicator(strokeWidth: 2.w, color: theme.primary),
-                            ),
-                          )
-                        : Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              AppIcon(AppIcons.camera, size: 26.sp, color: theme.primary),
-                              4.h.height,
-                              Text(
-                                TrWords.flAddPhoto.tr(),
-                                textAlign: TextAlign.center,
-                                style: theme.textStyle.copyWith(
-                                  fontSize: 12.sp,
-                                  fontWeight: FontWeight.w600,
-                                  color: theme.primary,
-                                ),
-                              ),
-                            ],
-                          ),
-                  ),
-                ),
               ],
             ),
-            for (final d in docs)
-              Container(
-                margin: EdgeInsets.only(top: 8.h),
-                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-                decoration: BoxDecoration(
-                  color: theme.cardColor,
-                  borderRadius: 12.circular,
-                  border: Border.all(color: theme.line),
-                ),
-                child: Row(
-                  children: [
-                    AppIcon.tile(AppIcons.file, tone: StatusTone.info, size: 40),
-                    12.w.width,
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(d.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textStyle),
-                          Text(d.sizeLabel, style: theme.cardSubtitle),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => bloc.add(TaskFormFileRemoved(d.id)),
-                      icon: AppIcon(AppIcons.x, size: 18.sp, color: theme.grayText),
-                    ),
-                  ],
-                ),
-              ),
           ],
         );
       },
     );
   }
+}
+
+/// A 1.5 px dashed rounded outline (Flutter has no dashed border of its own).
+class _DashedBorder extends CustomPainter {
+  /// Color of the dashes.
+  final Color color;
+
+  /// Corner radius of the outline.
+  final double radius;
+
+  /// Builds the painter.
+  const _DashedBorder({required this.color, required this.radius});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final outline = Path()
+      ..addRRect(RRect.fromRectAndRadius((Offset.zero & size).deflate(0.75), Radius.circular(radius)));
+    for (final metric in outline.computeMetrics()) {
+      for (var start = 0.0; start < metric.length; start += 8) {
+        canvas.drawPath(metric.extractPath(start, start + 5), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorder old) => old.color != color || old.radius != radius;
 }

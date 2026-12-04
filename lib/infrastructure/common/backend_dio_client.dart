@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:easy_localization/easy_localization.dart';
 import 'package:eco_task/constants/constants.dart';
 
 import 'package:eco_task/domain/common/enums/user_role.dart';
@@ -31,9 +30,6 @@ class BackendDioClient extends DioClient {
   /// Builds the live client over [session].
   BackendDioClient(super.session);
 
-  /// Page size of the calendar's month request (the backend maximum).
-  static const _calendarPage = 100;
-
   @override
   Future<Response<dynamic>> request(
     String path, {
@@ -64,6 +60,8 @@ class BackendDioClient extends DioClient {
         result = await _notifications(method, seg, body, query);
       case 'dashboard':
         result = BackendMapper.dashboard(await _raw('reports/dashboard/'));
+      case 'reports' when seg.length > 1 && seg[1] == 'overview':
+        result = await _raw('reports/overview/', query: query);
       case 'reports' when seg.length > 1 && seg[1] == 'stats':
         result = BackendMapper.stats(await _raw('reports/stats/', query: query));
       case 'reports' when seg.length > 1 && seg[1] == 'export':
@@ -119,7 +117,7 @@ class BackendDioClient extends DioClient {
     // Name, phone and photo are the caller's own business (`auth/me/`, open to every role); the login is an account
     // change only staff may make through `users/{me}/`.
     var data = const <String, dynamic>{};
-    if (body['name'] != null || body['phone'] != null || body['avatarUrl'] != null) {
+    if (body['name'] != null || body['phone'] != null || body['avatarUrl'] != null || body['avatarId'] != null) {
       data = await _raw(
         'auth/me/',
         method: 'PATCH',
@@ -127,6 +125,7 @@ class BackendDioClient extends DioClient {
           if (body['name'] != null) 'full_name': body['name'],
           if (body['phone'] != null) 'phone': body['phone'],
           if (body['avatarUrl'] != null) 'avatar_url': body['avatarUrl'],
+          if (body['avatarId'] != null) 'avatar_id': body['avatarId'],
         },
       ) as Map<String, dynamic>;
     }
@@ -151,7 +150,6 @@ class BackendDioClient extends DioClient {
   /// Routes the `tasks/...` family.
   Future<Object?> _tasks(String method, List<String> seg, Map<String, dynamic> body, Map<String, dynamic> query) async {
     if (seg.length == 1) return method == 'POST' ? _createTask(body) : _taskList(query);
-    if (seg[1] == 'calendar') return _calendar(query);
     final id = seg[1];
     if (seg.length == 2 && method == 'DELETE') {
       await _raw('tasks/$id/', method: 'DELETE');
@@ -164,14 +162,12 @@ class BackendDioClient extends DioClient {
       return _taskDetail(id);
     }
     if (seg.length == 2) return method == 'PUT' ? _editTask(id, body) : _taskDetail(id);
-    if (seg.length > 3 || seg[2] == 'expenses' || seg[2] == 'pay') throw _unsupported();
+    if (seg.length > 3) throw _unsupported();
     switch (seg[2]) {
       case 'cancel':
         await _move(id, 'CANCELED', reason: '${body['reason'] ?? ''}');
       case 'fail':
         await _move(id, 'FAILED', reason: '${body['reason'] ?? ''}');
-      case 'progress':
-        await _progress(id, body);
       case 'comments':
         await _raw('tasks/$id/comments/', method: 'POST', data: {'body': body['text']});
       case 'submit':
@@ -181,8 +177,10 @@ class BackendDioClient extends DioClient {
         final current = await _raw('tasks/$id/') as Map;
         if (current['status'] == 'OPEN') await _move(id, 'IN_PROGRESS');
         await _move(id, 'COMPLETED');
-      case 'return':
-        await _move(id, 'IN_PROGRESS', reason: '${body['reason'] ?? ''}');
+      case 'confirm':
+        await _move(id, 'OPEN');
+      case 'take':
+        await _move(id, 'IN_PROGRESS');
       default:
         throw _unsupported();
     }
@@ -247,23 +245,6 @@ class BackendDioClient extends DioClient {
     return BackendMapper.task(parts[0], history: parts[1] as List, comments: parts[2] as List);
   }
 
-  /// `GET tasks/calendar?month=YYYY-M` → every task due in that month.
-  Future<Object?> _calendar(Map<String, dynamic> q) async {
-    final parts = '${q['month']}'.split('-').map(int.parse).toList();
-    final params = <String, dynamic>{
-      'due_after': BackendMapper.date(DateTime(parts[0], parts[1])),
-      'due_before': BackendMapper.date(DateTime(parts[0], parts[1] + 1, 0)),
-      'page_size': _calendarPage,
-      'ordering': 'due_date',
-    };
-    final out = <Object?>[];
-    for (var page = 1; ; page++) {
-      final data = await _raw('tasks/', query: {...params, 'page': page}) as Map;
-      out.addAll([for (final row in data['results'] as List) BackendMapper.task(row)]);
-      if (data['next'] == null) return out;
-    }
-  }
-
   /// Body of `POST tasks/` / `PATCH tasks/{id}/` for an app `TaskDraft`.
   Map<String, dynamic> _taskBody(Map<String, dynamic> draft) {
     final expected = '${draft['expected'] ?? ''}'.trim();
@@ -287,6 +268,7 @@ class BackendDioClient extends DioClient {
       },
       if (!isClient && '${draft['client'] ?? ''}'.isNotEmpty) 'client_name': draft['client'],
       if (!isClient) 'client_is_org': draft['clientIsOrg'] ?? false,
+      if (!isClient && '${draft['clientId'] ?? ''}'.isNotEmpty) 'client': int.parse('${draft['clientId']}'),
       'attachment_ids': draft['attachmentIds'] ?? const <int>[],
       'address': draft['address'] ?? '',
     };
@@ -316,23 +298,11 @@ class BackendDioClient extends DioClient {
   Future<void> _move(String id, String to, {String reason = ''}) =>
       _raw('tasks/$id/transition/', method: 'POST', data: {'to_status': to, if (reason.isNotEmpty) 'reason': reason});
 
-  /// Worker progress: the first report starts the task, "cannot be done" fails it, a note becomes a comment.
-  Future<void> _progress(String id, Map<String, dynamic> body) async {
-    final note = '${body['note'] ?? ''}'.trim();
-    if (body['cant'] == true) {
-      await _move(id, 'FAILED', reason: note.isEmpty ? TrWords.cCantDo.tr() : note);
-      return;
-    }
-    if (note.isNotEmpty) await _raw('tasks/$id/comments/', method: 'POST', data: {'body': note});
-    final current = await _raw('tasks/$id/') as Map;
-    if (current['status'] == 'OPEN') await _move(id, 'IN_PROGRESS');
-  }
-
-  /// Result submission: starts the task if needed, then moves it to review with the text as the reason.
+  /// Finishing: starts the task if needed, then completes it with the text as the reason.
   Future<void> _submit(String id, String text) async {
     final current = await _raw('tasks/$id/') as Map;
     if (current['status'] == 'OPEN') await _move(id, 'IN_PROGRESS');
-    await _move(id, 'REVIEW', reason: text);
+    await _move(id, 'COMPLETED', reason: text);
   }
 
   // ─── users ─────────────────────────────────────────────────────────────────
@@ -356,6 +326,8 @@ class BackendDioClient extends DioClient {
               'contact_person': body['contactPerson'] ?? '',
               'note': body['note'] ?? '',
             },
+            if ('${body['role']}' != 'client' && '${body['specialty'] ?? ''}'.isNotEmpty)
+              'specialty': body['specialty'],
           },
         );
         return BackendMapper.user(created);
@@ -387,6 +359,8 @@ class BackendDioClient extends DioClient {
             if (body.containsKey('isOrg')) 'is_org': body['isOrg'],
             if (body.containsKey('contactPerson')) 'contact_person': body['contactPerson'],
             if (body.containsKey('note')) 'note': body['note'],
+            if (body.containsKey('specialty')) 'specialty': body['specialty'],
+            if (body.containsKey('role')) 'role': '${body['role']}'.toUpperCase(),
           },
         ),
       );
@@ -397,7 +371,7 @@ class BackendDioClient extends DioClient {
       await _raw('users/$id/', method: 'PATCH', data: {'role': '${body['role']}'.toUpperCase()});
     }
     final user = await _raw('users/$id/') as Map;
-    return {'userId': '$id', 'role': '${user['role']}'.toLowerCase(), 'flags': const <String, bool>{}};
+    return {'userId': id, 'role': '${user['role']}'.toLowerCase(), 'flags': const <String, bool>{}};
   }
 
   // ─── notifications ─────────────────────────────────────────────────────────
@@ -416,6 +390,7 @@ class BackendDioClient extends DioClient {
     if (seg.length > 1 && seg[1] == 'unread-count') {
       return _raw('notifications/unread-count/');
     }
+    if (seg.length > 1 && seg[1] == 'announce') return _raw('notifications/announce/', method: 'POST', data: body);
     if (method == 'POST') {
       final id = int.tryParse('${body['id']}');
       await _raw(

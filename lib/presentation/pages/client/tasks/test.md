@@ -8,7 +8,7 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 
 ## 2. Mobile/Web Integration Test
 
-- [ ] Card (public `TaskCard`, shared by every role): colored left edge, the code (`ECO-2042`), the status pill, a ONE-line title, the short address and the date on their own lines and, under a hairline, “Narxi” with the price; without a price the price row is absent.
+- [ ] Card (public `TaskCard`, identical for every role): colored left edge, the code (`ECO-2042`), the status pill, a ONE-line title, the full address on one line (ends in “…”), the date and, under a hairline, “Narxi” with the price, or a gray “Kelishilmagan” when none is agreed; the row is absent only when the person may not see money (the server sends no `agreed_value`).
 - [ ] Accent and pill colors: Yangi gray, Jarayonda blue, Bajarildi green, Bekor qilindi red.
 
 ## 3. UI Test

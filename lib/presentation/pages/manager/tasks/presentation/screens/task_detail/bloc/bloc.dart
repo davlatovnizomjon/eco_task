@@ -22,10 +22,8 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
   TaskDetailBloc({required this.repository, required this.taskId}) : super(const TaskDetailState()) {
     on<TaskDetailStarted>((event, emit) => _load(emit, refreshing: false));
     on<TaskDetailRefreshed>((event, emit) => _load(emit, refreshing: true));
-    on<TaskDetailApproved>((event, emit) => _act(emit, () => repository.approve(taskId), close: true));
-    on<TaskDetailReturned>(
-      (event, emit) => _act(emit, () => repository.returnForRework(taskId, reason: event.reason, extend: event.extend)),
-    );
+    on<TaskDetailApproved>((event, emit) => _act(emit, () => repository.confirm(taskId), close: true));
+    on<TaskDetailRejected>((event, emit) => _act(emit, () => repository.cancelTask(taskId), close: true));
     on<TaskDetailDeleted>(_onDeleted);
   }
 

@@ -103,6 +103,26 @@ def test_visibility_matrix(owner, assistant, worker, worker2, client_user, clien
     assert api_as(worker).get(URL).data["count"] == 1
 
 
+def test_client_order_waits_in_review_until_the_company_confirms_it(owner, assistant, worker, client_user):
+    t = create(client_user).data["id"]
+    assert Task.objects.get(pk=t).status == Status.REVIEW
+    assert api_as(worker).get(f"{URL}{t}/").status_code == 404  # not offered to workers yet
+    assert api_as(owner).put(f"{URL}{t}/assignees/", {"worker_ids": [worker.pk]}, format="json").status_code == 409
+    assert api_as(client_user).post("/api/v1/conversations/", {"task_id": t}, format="json").status_code == 404
+    assert move(client_user, t, "OPEN").status_code == 403
+    assert move(assistant, t, "OPEN").data["status"] == "OPEN"
+
+
+def test_a_free_open_task_is_taken_by_one_worker(owner, worker, worker2):
+    t = make_task(owner)
+    assert api_as(worker).get(f"{URL}{t}/").status_code == 200
+    assert api_as(worker).post(f"{URL}{t}/comments/", {"body": "hi"}, format="json").status_code == 404
+    assert move(worker, t, "IN_PROGRESS").data["status"] == "IN_PROGRESS"
+    assert TaskAssignment.objects.filter(task_id=t, worker=worker, unassigned_at__isnull=True).exists()
+    assert api_as(worker2).get(f"{URL}{t}/").status_code == 404
+    assert move(worker2, t, "IN_PROGRESS").status_code == 404
+
+
 def test_foreign_user_cannot_modify_via_id_guess(owner, worker, worker2):
     t = make_task(owner, [worker.pk])
     assert move(worker2, t, "IN_PROGRESS").status_code == 404
@@ -145,35 +165,25 @@ def test_duplicate_active_assignment_blocked_by_database(owner, worker):
 
 
 # --- transitions --------------------------------------------------------------------------
-def test_full_happy_path_with_approval(owner, assistant, worker):
+def test_full_happy_path(owner, worker):
     t = make_task(owner, [worker.pk])
     assert move(worker, t, "IN_PROGRESS").data["status"] == "IN_PROGRESS"
-    assert move(worker, t, "COMPLETED").status_code == 403  # approval required
-    assert move(worker, t, "REVIEW").data["status"] == "REVIEW"
-    r = move(assistant, t, "COMPLETED")
-    assert r.data["status"] == "COMPLETED" and r.data["completed_at"] and r.data["approved_by"] == assistant.pk
+    r = move(worker, t, "COMPLETED")
+    assert r.data["status"] == "COMPLETED" and r.data["completed_at"]
     assert [h["to_status"] for h in api_as(owner).get(f"{URL}{t}/history/").data] == [
-        "OPEN", "IN_PROGRESS", "REVIEW", "COMPLETED",
+        "OPEN", "IN_PROGRESS", "COMPLETED",
     ]  # fmt: skip
 
 
-def test_worker_completes_directly_when_approval_disabled(owner, worker, settings):
-    settings.TASK_COMPLETION_REQUIRES_APPROVAL = False
-    t = make_task(owner, [worker.pk])
-    move(worker, t, "IN_PROGRESS")
-    assert move(worker, t, "COMPLETED").status_code == 200
-
-
-def test_return_for_rework_requires_reason(owner, worker):
-    t = make_task(owner, [worker.pk])
-    move(worker, t, "IN_PROGRESS")
-    move(worker, t, "REVIEW")
-    assert move(owner, t, "IN_PROGRESS").status_code == 400
-    assert move(owner, t, "IN_PROGRESS", reason="Photos missing").status_code == 200
-
-
 @pytest.mark.parametrize(
-    "src,dst", [("OPEN", "COMPLETED"), ("OPEN", "REVIEW"), ("COMPLETED", "OPEN"), ("FAILED", "IN_PROGRESS")]
+    "src,dst",
+    [
+        ("OPEN", "COMPLETED"),
+        ("IN_PROGRESS", "REVIEW"),
+        ("REVIEW", "COMPLETED"),
+        ("COMPLETED", "OPEN"),
+        ("FAILED", "IN_PROGRESS"),
+    ],
 )
 def test_invalid_transitions_rejected(owner, src, dst):
     task = Task.objects.get(pk=make_task(owner))
@@ -202,10 +212,6 @@ def test_assigned_worker_reports_a_task_they_could_not_do(owner, worker):
     t = make_task(owner, [worker.pk])
     r = move(worker, t, "FAILED", reason="Gate was locked")
     assert r.status_code == 200 and r.data["status"] == "FAILED" and r.data["failure_reason"] == "Gate was locked"
-    t2 = make_task(owner, [worker.pk])
-    assert move(worker, t2, "IN_PROGRESS").status_code == 200
-    assert move(worker, t2, "REVIEW").status_code == 200
-    assert move(worker, t2, "FAILED", reason="late").status_code == 403  # in review only a manager decides
 
 
 def test_unassigned_worker_cannot_progress_and_client_cannot_start(owner, worker, worker2, client_user):
@@ -308,23 +314,20 @@ def test_worker_submits_the_finish_figures_and_profit_is_derived(owner, worker):
     task_id = make_task(owner, [worker.pk], agreed_value="300", currency="USD")
     assert move(worker, task_id, "IN_PROGRESS").status_code == 200
     figures = {"client_paid": "200", "expense_amount": "100", "finish_note": "2 ta ko'chat", "finish_currency": "UZS"}
-    r = move(worker, task_id, "REVIEW", **figures)
+    r = move(worker, task_id, "COMPLETED", **figures)
     assert r.status_code == 200, r.data
     assert r.data["client_paid"] == "200.00" and r.data["expense_amount"] == "100.00"
     assert r.data["profit"] == "100.00" and r.data["finish_note"] == "2 ta ko'chat"
     # The currency of the figures never rewrites the agreed price.
     assert r.data["finish_currency"] == "UZS"
     assert r.data["currency"] == "USD" and r.data["agreed_value"] == "300.00"
-    # Approving keeps what the worker entered.
-    approved = move(owner, task_id, "COMPLETED")
-    assert approved.status_code == 200 and approved.data["profit"] == "100.00"
 
 
 def test_finish_figures_are_rejected_on_other_moves_and_negative_values(owner, worker):
     task_id = make_task(owner, [worker.pk])
     assert move(worker, task_id, "IN_PROGRESS", client_paid="5").status_code == 400
     assert move(worker, task_id, "IN_PROGRESS").status_code == 200
-    assert move(worker, task_id, "REVIEW", client_paid="-1").status_code == 400
+    assert move(worker, task_id, "COMPLETED", client_paid="-1").status_code == 400
     assert not Task.objects.filter(pk=task_id).exclude(client_paid=None).exists()
 
 
@@ -376,3 +379,11 @@ def test_comment_of_a_foreign_task_is_404(owner, worker, worker2):
     task_id = make_task(owner, [worker.pk])
     comment = api_as(worker).post(f"{URL}{task_id}/comments/", {"body": "n"}, format="json").data["id"]
     assert api_as(worker2).delete(f"{URL}{task_id}/comments/{comment}/").status_code == 404
+
+
+def test_client_phone_is_sent_to_staff_but_not_to_workers(owner, worker, client_user):
+    client_user.phone = "+998901234567"
+    client_user.save(update_fields=["phone"])
+    task_id = make_task(owner, [worker.pk], client=client_user.pk)
+    assert api_as(owner).get(f"{URL}{task_id}/").data["client_phone"] == "+998901234567"
+    assert api_as(worker).get(f"{URL}{task_id}/").data["client_phone"] == ""

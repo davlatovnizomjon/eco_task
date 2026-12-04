@@ -24,7 +24,7 @@ import 'package:eco_task/presentation/public/widgets/role_pill.dart';
 import 'package:eco_task/presentation/public/widgets/setting_row.dart';
 import 'package:eco_task/presentation/public/widgets/smart_loading.dart';
 import 'package:eco_task/presentation/public/widgets/auth_image.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
 import 'package:eco_task/utils/formatters/phone_formatter.dart';
 

@@ -1,17 +1,15 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:eco_task/constants/constants.dart';
-import 'package:eco_task/helpers/dialog_helpers.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 
 /// What a long press on a message can do; the room turns each into an event.
 enum MessageAction {
   /// Answer the message ("Javob berish").
   reply,
-
-  /// Put an emoji on the message.
-  react,
 
   /// Copy the text to the clipboard.
   copy,
@@ -26,17 +24,15 @@ enum MessageAction {
   delete,
 }
 
-/// The pick of [MessageActionsSheet]: an action, plus the emoji for [MessageAction.react].
-typedef MessageChoice = ({MessageAction action, String? emoji});
-
-/// Bottom sheet opened by a long press on a message: a row of quick emojis (the one already chosen is highlighted)
-/// above the actions copy, edit, pin / unpin and delete. Resolves to the choice, or null when dismissed.
+/// Menu opened by a long press on a message (board 3.3): the screen blurs and dims, the pressed message stays in view
+/// and a panel under it lists reply, copy, pin / unpin, edit (own) and delete. Resolves to the choice, or null when
+/// dismissed.
 class MessageActionsSheet extends StatelessWidget {
-  /// Text of the message, shown as a one-line preview.
-  final String preview;
+  /// The pressed message drawn as it is in the thread.
+  final Widget preview;
 
-  /// Emoji the caller already put on the message, if any.
-  final String? mine;
+  /// True when the message is the signed-in person's (it and the panel sit at the right).
+  final bool mine;
 
   /// True when the caller wrote the message (enables edit).
   final bool canEdit;
@@ -47,7 +43,7 @@ class MessageActionsSheet extends StatelessWidget {
   /// True when this very message is the pinned one (the action reads "unpin").
   final bool pinned;
 
-  /// Builds the sheet.
+  /// Builds the overlay; use [show].
   const MessageActionsSheet({
     super.key,
     required this.preview,
@@ -57,94 +53,105 @@ class MessageActionsSheet extends StatelessWidget {
     required this.pinned,
   });
 
-  /// The quick reactions offered.
-  static const emojis = ['👍', '❤️', '😂', '😊', '🙏', '👏', '🔥', '✅', '🎉', '😢', '😮'];
-
-  /// Opens the sheet; copying is handled here (clipboard) and still reported as the choice.
-  static Future<MessageChoice?> show(
+  /// Opens the menu; copying is handled here (clipboard) and still reported as the choice.
+  static Future<MessageAction?> show(
     BuildContext context, {
-    required String preview,
-    required String? mine,
+    required Widget preview,
+    required String text,
+    required bool mine,
     required bool canEdit,
     required bool canDelete,
     required bool pinned,
   }) async {
-    /// What the person picked; null when the sheet was dismissed.
-    final choice = await showBottomDialog<MessageChoice>(
-      MessageActionsSheet(preview: preview, mine: mine, canEdit: canEdit, canDelete: canDelete, pinned: pinned),
-      context,
+    /// What the person picked; null when the menu was dismissed.
+    final choice = await showGeneralDialog<MessageAction>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: const Color(0x590A140E),
+      transitionDuration: const Duration(milliseconds: 140),
+      pageBuilder: (_, _, _) =>
+          MessageActionsSheet(preview: preview, mine: mine, canEdit: canEdit, canDelete: canDelete, pinned: pinned),
+      transitionBuilder: (_, animation, _, child) => FadeTransition(opacity: animation, child: child),
     );
-    if (choice?.action == MessageAction.copy) await Clipboard.setData(ClipboardData(text: preview));
+    if (choice == MessageAction.copy) await Clipboard.setData(ClipboardData(text: text));
     return choice;
   }
 
   @override
   Widget build(BuildContext context) {
     /// One action row: glyph, label, red when destructive.
-    Widget row(MessageAction action, String icon, String label, {bool danger = false}) => InkWell(
-      onTap: () => Navigator.pop(context, (action: action, emoji: null) as MessageChoice),
+    Widget row(int i, MessageAction action, String icon, String label, {bool danger = false}) => InkWell(
+      onTap: () => Navigator.pop(context, action),
       child: Container(
         height: 48.h,
+        padding: EdgeInsets.symmetric(horizontal: 16.w),
         decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: theme.line, width: 0.5)),
+          border: i == 0 ? null : Border(top: BorderSide(color: theme.line, width: 0.5)),
         ),
         child: Row(
           children: [
             AppIcon(icon, size: 20.sp, color: danger ? theme.red : theme.text),
             14.w.width,
-            Text(
-              label,
-              style: theme.textStyle.copyWith(
-                fontSize: 16.sp,
-                fontWeight: FontWeight.w400,
-                color: danger ? theme.red : theme.text,
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textStyle.copyWith(
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.w600,
+                  color: danger ? theme.red : theme.text,
+                ),
               ),
             ),
           ],
         ),
       ),
     );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          height: 44.h,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              for (final e in emojis)
-                GestureDetector(
-                  onTap: () => Navigator.pop(context, (action: MessageAction.react, emoji: e) as MessageChoice),
-                  child: Container(
-                    width: 44.w,
-                    margin: EdgeInsets.only(right: 6.w),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: mine == e ? theme.primaryTint : theme.cardColorLight,
-                      shape: BoxShape.circle,
-                      border: mine == e ? Border.all(color: theme.primary) : null,
+    final rows = [
+      (MessageAction.reply, AppIcons.reply, TrWords.ch2Reply.tr(), false),
+      (MessageAction.copy, AppIcons.copy, TrWords.ch2Copy.tr(), false),
+      (MessageAction.pin, AppIcons.pin, (pinned ? TrWords.ch2Unpin : TrWords.ch2Pin).tr(), false),
+      if (canEdit) (MessageAction.edit, AppIcons.edit, TrWords.ch2Edit.tr(), false),
+      if (canDelete) (MessageAction.delete, AppIcons.trash, TrWords.ch2Delete.tr(), true),
+    ];
+    return BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+      child: Material(
+        type: MaterialType.transparency,
+        child: SafeArea(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12.w),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              children: [
+                preview,
+                10.h.height,
+                Container(
+                  width: 220.w,
+                  decoration: BoxDecoration(borderRadius: 14.circular, boxShadow: theme.menuShadow),
+                  child: ClipRRect(
+                    borderRadius: 14.circular,
+                    // The surface is a Material so the rows' press effect is painted over it.
+                    child: Material(
+                      color: theme.cardColor,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final (i, (action, icon, label, danger)) in rows.indexed)
+                            row(i, action, icon, label, danger: danger),
+                        ],
+                      ),
                     ),
-                    child: Text(e, style: TextStyle(fontSize: 22.sp)),
                   ),
                 ),
-            ],
+              ],
+            ),
           ),
         ),
-        12.h.height,
-        Text(
-          preview,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: theme.cardSubtitle.copyWith(fontSize: 14.sp),
-        ),
-        10.h.height,
-        row(MessageAction.reply, AppIcons.reply, TrWords.ch2Reply.tr()),
-        row(MessageAction.copy, AppIcons.copy, TrWords.ch2Copy.tr()),
-        if (canEdit) row(MessageAction.edit, AppIcons.edit, TrWords.ch2Edit.tr()),
-        row(MessageAction.pin, AppIcons.pin, (pinned ? TrWords.ch2Unpin : TrWords.ch2Pin).tr()),
-        if (canDelete) row(MessageAction.delete, AppIcons.trash, TrWords.ch2Delete.tr(), danger: true),
-      ],
+      ),
     );
   }
 }

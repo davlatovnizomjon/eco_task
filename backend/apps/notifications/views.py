@@ -7,13 +7,13 @@ from rest_framework.views import APIView
 from apps.core.pagination import StandardPagination
 
 from .models import DeviceToken, Notification
-from .services import register_device, unregister_device
+from .services import ANNOUNCE_ROLES, announce, register_device, unregister_device
 
 
 class NotificationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Notification
-        fields = ["id", "kind", "title", "task", "conversation", "service_request", "read_at", "created_at"]
+        fields = ["id", "kind", "title", "body", "task", "conversation", "service_request", "read_at", "created_at"]
         read_only_fields = fields
 
 
@@ -93,3 +93,22 @@ class Devices(APIView):
             return Response({"error": {"code": "invalid_token", "message": "token is required."}}, status=400)
         unregister_device(request.user, token)
         return Response(status=204)
+
+
+class AnnounceSerializer(serializers.Serializer):
+    audience = serializers.ChoiceField(choices=list(ANNOUNCE_ROLES))
+    title = serializers.CharField(max_length=200)
+    body = serializers.CharField(max_length=500)
+
+
+class Announce(APIView):
+    @extend_schema(
+        tags=["notifications"],
+        request=AnnounceSerializer,
+        responses=inline_serializer("AnnounceResult", {"recipients": serializers.IntegerField()}),
+    )
+    def post(self, request):
+        data = AnnounceSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        v = data.validated_data
+        return Response({"recipients": announce(request.user, v["audience"], v["title"].strip(), v["body"].strip())})

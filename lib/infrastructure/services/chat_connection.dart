@@ -118,7 +118,7 @@ abstract class ChatConnection {
   Stream<ChatEvent> get events;
 
   /// Sends [body]; the server answers with `message.new` and `message.ack` for [clientMsgId].
-  void send(String body, String clientMsgId, {int? replyTo, int? attachmentId});
+  void send(String body, String clientMsgId, {int? replyTo, int? attachmentId, ChatLocation? location});
 
   /// Tells the server the signed-in user has read up to [messageId].
   void markRead(int messageId);
@@ -238,12 +238,13 @@ class WebSocketChatConnection implements ChatConnection {
   void _write(Map<String, dynamic> frame) => _channel?.sink.add(jsonEncode(frame));
 
   @override
-  void send(String body, String clientMsgId, {int? replyTo, int? attachmentId}) => _write({
+  void send(String body, String clientMsgId, {int? replyTo, int? attachmentId, ChatLocation? location}) => _write({
     'type': 'message.send',
     'body': body,
     'client_msg_id': clientMsgId,
-    if (replyTo != null) 'reply_to': replyTo,
-    if (attachmentId != null) 'attachment_id': attachmentId,
+    'reply_to': ?replyTo,
+    'attachment_id': ?attachmentId,
+    if (location != null) ...location.toJson(),
   });
 
   @override

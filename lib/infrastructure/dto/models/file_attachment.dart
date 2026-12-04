@@ -34,8 +34,18 @@ class FileAttachment {
   /// Length of a voice note or video, in milliseconds; null for other kinds.
   final int? durationMs;
 
+  /// When the file was uploaded; null when the API did not say.
+  final DateTime? createdAt;
+
   /// Builds an attachment.
-  const FileAttachment({required this.id, required this.kind, required this.name, this.size = 0, this.durationMs});
+  const FileAttachment({
+    required this.id,
+    required this.kind,
+    required this.name,
+    this.size = 0,
+    this.durationMs,
+    this.createdAt,
+  });
 
   /// Parses the API object.
   factory FileAttachment.fromJson(Map<String, dynamic> json) => FileAttachment(
@@ -44,6 +54,7 @@ class FileAttachment {
     name: '${json['name'] ?? ''}',
     size: (json['size'] as num?)?.toInt() ?? 0,
     durationMs: (json['duration_ms'] as num?)?.toInt(),
+    createdAt: json['created_at'] == null ? null : DateTime.tryParse('${json['created_at']}')?.toLocal(),
   );
 
   /// Serializes back to the API's shape (used by the mock backend).
@@ -53,6 +64,7 @@ class FileAttachment {
     'name': name,
     'size': size,
     'duration_ms': durationMs,
+    'created_at': createdAt?.toUtc().toIso8601String(),
   };
 
   /// Size written for people: `240 KB`, `1.2 MB`.

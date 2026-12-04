@@ -18,6 +18,12 @@ final class MyTaskRefreshed extends MyTaskEvent {
   const MyTaskRefreshed();
 }
 
+/// The worker tapped "take" on a free task.
+final class MyTaskTaken extends MyTaskEvent {
+  /// Takes the task and starts it.
+  const MyTaskTaken();
+}
+
 /// "Done" was tapped.
 final class MyTaskCompleted extends MyTaskEvent {
   /// Hands the result to the manager; the screen pops afterwards.

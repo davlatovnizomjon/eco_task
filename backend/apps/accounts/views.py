@@ -7,10 +7,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.errors import DomainError
-from apps.core.policies import Cap, Role, can
+from apps.core.policies import Cap, can
 
 from . import services
-from .models import AuthToken, User, hash_token
+from .models import AuthToken, hash_token
 from .serializers import (
     LoginResponseSerializer,
     LoginSerializer,
@@ -75,7 +75,8 @@ class MeView(APIView):
     def patch(self, request):
         data = MeUpdateSerializer(data=request.data, partial=True)
         data.is_valid(raise_exception=True)
-        return Response(MeSerializer(services.update_me(request.user, data.validated_data)).data)
+        user = services.update_me(request.user, data.validated_data, absolute_url=request.build_absolute_uri)
+        return Response(MeSerializer(user).data)
 
 
 class PasswordChangeView(APIView):
@@ -94,15 +95,6 @@ def _manages_accounts(user) -> bool:
     return can(user, Cap.MANAGE_USERS) or can(user, Cap.MANAGE_STAFF)
 
 
-def _visible_users(user):
-    """Owner: everyone. Assistant: active workers and clients only. Others: nobody (use /auth/me/)."""
-    if can(user, Cap.MANAGE_USERS):
-        return User.objects.all()
-    if user.role == Role.ASSISTANT:
-        return User.objects.filter(role__in=[Role.WORKER, Role.CLIENT], is_active=True)
-    return User.objects.none()
-
-
 @extend_schema_view(
     get=extend_schema(
         tags=["users"],
@@ -115,7 +107,7 @@ def _visible_users(user):
 )
 class UserListCreate(generics.ListCreateAPIView):
     def get_queryset(self):
-        qs = _visible_users(self.request.user).order_by("id")
+        qs = services.visible_users(self.request.user).order_by("id")
         params = self.request.query_params
         roles = [r.strip().upper() for r in params.get("role", "").split(",") if r.strip()]
         if roles:
@@ -146,7 +138,7 @@ class UserDetail(generics.RetrieveUpdateAPIView):
     http_method_names = ["get", "patch", "delete", "head", "options"]
 
     def get_queryset(self):
-        return _visible_users(self.request.user)  # unknown or unauthorized ids both give 404 (no IDOR oracle)
+        return services.visible_users(self.request.user)  # unknown or unauthorized ids both give 404 (no IDOR oracle)
 
     def get_serializer_class(self):
         return UserSerializer if _manages_accounts(self.request.user) else UserBriefSerializer

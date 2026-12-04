@@ -18,7 +18,7 @@ import 'package:eco_task/presentation/public/widgets/large_title_header.dart';
 import 'package:eco_task/presentation/public/widgets/refresh_list.dart';
 import 'package:eco_task/presentation/public/widgets/role_pill.dart';
 import 'package:eco_task/presentation/public/widgets/setting_row.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
 import 'package:eco_task/presentation/routes/home_tab.dart';
 import 'package:eco_task/utils/formatters/phone_formatter.dart';

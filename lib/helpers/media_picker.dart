@@ -50,12 +50,19 @@ abstract final class MediaPicker {
   /// Photos from the gallery (several at once) or one shot from the camera.
   static Future<List<PickedFile>> photos({bool camera = false}) async {
     final files = camera
-        ? [if (await _images.pickImage(source: ImageSource.camera, imageQuality: 85, maxWidth: 2048) case final f?) f]
+        ? [?await _images.pickImage(source: ImageSource.camera, imageQuality: 85, maxWidth: 2048)]
         : await _images.pickMultiImage(imageQuality: 85, maxWidth: 2048);
     return [
       for (final f in files)
         PickedFile(bytes: await f.readAsBytes(), name: f.name, contentType: PickedFile.typeOf(f.name)),
     ];
+  }
+
+  /// One photo from the gallery, scaled down for a profile picture; null when cancelled.
+  static Future<PickedFile?> photo() async {
+    final file = await _images.pickImage(source: ImageSource.gallery, imageQuality: 85, maxWidth: 1024);
+    if (file == null) return null;
+    return PickedFile(bytes: await file.readAsBytes(), name: file.name, contentType: PickedFile.typeOf(file.name));
   }
 
   /// One document (PDF, Word, Excel or text).

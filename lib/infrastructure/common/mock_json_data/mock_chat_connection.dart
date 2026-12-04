@@ -40,7 +40,7 @@ class MockChatConnection implements ChatConnection {
   }
 
   @override
-  void send(String body, String clientMsgId, {int? replyTo, int? attachmentId}) {
+  void send(String body, String clientMsgId, {int? replyTo, int? attachmentId, ChatLocation? location}) {
     final chat = MockChat.instance;
     final (message, created) = chat.send(
       me(),
@@ -49,6 +49,7 @@ class MockChatConnection implements ChatConnection {
       clientMsgId,
       replyTo: replyTo,
       attachmentId: attachmentId,
+      location: location,
     );
     Future<void>.delayed(const Duration(milliseconds: 150), () {
       if (created) _emit(ChatMessageArrived(ChatMessage.fromJson(chat.messageJson(conversationId, message))));

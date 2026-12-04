@@ -47,3 +47,4 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 - [ ] Bajarildi yoki bajarilmadi deb yopilgan vazifa dashboarddagi «mening vazifalarim» to‘plamida boshqa ko‘rinmaydi.
 - [ ] O‘chirish avval tasdiqlashni talab qiladi; dialogni yopish hech narsani o‘zgartirmaydi.
 - [ ] Sheet’da yozilgan sabab bajarilmagan vazifada saqlangan sababning o‘zi.
+- [ ] Xodim o‘z vazifalarini va hech kim olmagan barcha ochiq vazifalarni ko‘radi. Ochiq vazifada bitta tugma — “Vazifani olish”: vazifa uniki bo‘lib “Jarayonda”ga o‘tadi va “Bajarilmadi” / “Bajarildi” chiqadi. Ikkinchi xodimga xato chiqadi. “Bajarildi” vazifani darhol yakunlaydi (tekshiruvsiz). Tasdiqlanmagan mijoz buyurtmalari ko‘rinmaydi.

@@ -9,7 +9,6 @@ from apps.audit.services import record
 from apps.core.errors import DomainError
 from apps.core.policies import Cap, Role, can
 from apps.notifications.services import notify, task_audience
-from apps.projects.models import Project
 
 from . import transitions
 from .models import Status, Task, TaskAssignment, TaskComment, TaskHistory
@@ -19,7 +18,7 @@ EDITABLE_BY_STAFF = {
     "currency", "client_name", "client_is_org", "address", "latitude", "longitude", "remind_at",
 }  # fmt: skip
 
-# What a client may change on their own order while nobody has started it.
+# What a client may change on their own order while no worker has taken it.
 EDITABLE_BY_CLIENT = {
     "title", "description", "start_date", "due_date", "due_time", "agreed_value", "currency", "address",
     "latitude", "longitude", "remind_at",
@@ -28,7 +27,7 @@ EDITABLE_BY_CLIENT = {
 
 def _owns_open_order(actor: User, task: Task) -> bool:
     """A client may edit or delete an order they created until work on it starts."""
-    return actor.role == Role.CLIENT and task.creator_id == actor.pk and task.status == Status.OPEN
+    return actor.role == Role.CLIENT and task.creator_id == actor.pk and task.status in (Status.REVIEW, Status.OPEN)
 
 
 def _check_project_client(project, client):
@@ -40,6 +39,13 @@ def _next_number() -> int:
     """The next order number. Callers run inside a transaction; the unique column rejects a racing duplicate."""
     top = Task.objects.aggregate(top=Max("number"))["top"]
     return (top or 1000) + 1
+
+
+def _auto_accepts() -> bool:
+    """True when the company lets clients' orders skip the confirmation step."""
+    from apps.legal.models import CompanySettings
+
+    return CompanySettings.current().auto_accept_orders
 
 
 @transaction.atomic
@@ -67,8 +73,10 @@ def create_task(actor: User, data: dict) -> Task:
     if data.get("client") is None and data.get("project") is not None and data["project"].client_id:
         data["client"] = data["project"].client
     _check_project_client(data.get("project"), data.get("client"))
-    task = Task.objects.create(creator=actor, number=_next_number(), **data)
-    TaskHistory.objects.create(task=task, from_status="", to_status=Status.OPEN, actor=actor)
+    # A client's order waits for the company's confirmation; the company's own tasks are open at once.
+    first = Status.REVIEW if actor.role == Role.CLIENT and not _auto_accepts() else Status.OPEN
+    task = Task.objects.create(creator=actor, number=_next_number(), status=first, **data)
+    TaskHistory.objects.create(task=task, from_status="", to_status=first, actor=actor)
     record(actor, "task.created", task)
     if actor.role == Role.CLIENT:
         # The client gets a receipt; the company people who can confirm the order hear about it.
@@ -152,6 +160,8 @@ def set_assignees(actor: User, task: Task, worker_ids: list[int]) -> Task:
     task = Task.objects.select_for_update().get(pk=task.pk)
     if task.status in (Status.COMPLETED, Status.FAILED, Status.CANCELED):
         raise DomainError("Closed tasks cannot be reassigned.", "task_closed", 409)
+    if task.status == Status.REVIEW and worker_ids:
+        raise DomainError("Confirm the order before assigning workers.", "order_not_confirmed", 409)
     wanted = set(worker_ids)
     workers = {u.pk: u for u in User.objects.filter(pk__in=wanted, role=Role.WORKER, is_active=True)}
     if set(workers) != wanted:
@@ -193,11 +203,11 @@ def transition(
     if not transitions.allowed(actor, task, is_assignee, to_status):
         raise DomainError("You may not perform this status change.", "forbidden", 403)
     reason = reason.strip()
-    client_cancel = key == (Status.OPEN, Status.CANCELED) and actor.role == Role.CLIENT
+    client_cancel = to_status == Status.CANCELED and actor.role == Role.CLIENT
     if (key in transitions.REASON_REQUIRED or client_cancel) and not reason:
         raise DomainError("A reason is required for this change.", "reason_required", 400)
     finish = {k: v for k, v in (finish or {}).items() if k in FINISH_KEYS}
-    if finish and to_status not in (Status.REVIEW, Status.COMPLETED):
+    if finish and to_status != Status.COMPLETED:
         raise DomainError("Finishing figures only go with finishing the work.", "finish_data_not_allowed", 400)
     previous = task.status
     task.status = to_status
@@ -208,13 +218,17 @@ def transition(
     now = timezone.now()
     task.completed_at = now if to_status == Status.COMPLETED else None
     task.failure_reason = reason if to_status == Status.FAILED else ""
+    # A worker who takes a free task becomes its assignee.
+    if key == (Status.OPEN, Status.IN_PROGRESS) and actor.role == Role.WORKER and not is_assignee:
+        TaskAssignment.objects.create(task=task, worker=actor, assigned_by=actor)
+        record(actor, "task.assignees_changed", task, added=[actor.pk], removed=[])
     if to_status == Status.COMPLETED and can(actor, Cap.APPROVE_TASK):
         task.approved_by, task.approved_at = actor, now
     task.version += 1
     task.save()
     TaskHistory.objects.create(task=task, from_status=previous, to_status=to_status, actor=actor, reason=reason)
     record(actor, "task.status_changed", task, from_status=previous, to_status=to_status)
-    if key == (Status.OPEN, Status.IN_PROGRESS):
+    if key == (Status.REVIEW, Status.OPEN):
         notify(
             task_audience(task), "task.confirmed", f"Order confirmed: ECO-{task.number} · {task.title}", task=task,
             exclude=actor,
@@ -256,7 +270,3 @@ def add_comment(actor: User, task: Task, body: str, internal: bool = False) -> T
     return TaskComment.objects.create(
         task=task, author=actor, body=body, is_internal=internal and actor.role != Role.CLIENT
     )
-
-
-def project_for(actor: User, project_id) -> Project | None:
-    return Project.objects.filter(pk=project_id).first() if project_id else None

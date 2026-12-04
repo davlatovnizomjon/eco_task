@@ -43,6 +43,7 @@ abstract final class BackendMapper {
     return {
       'id': '${u['id']}',
       'name': _name(u),
+      'hasName': '${u['full_name'] ?? ''}'.trim().isNotEmpty,
       'phone': u['phone'] ?? '',
       'role': u['role'],
       'color': _color(u['id']),
@@ -50,6 +51,7 @@ abstract final class BackendMapper {
       'isOrg': u['is_org'] ?? false,
       'contactPerson': u['contact_person'] ?? '',
       'note': u['note'] ?? '',
+      'specialty': u['specialty'] ?? '',
       'avatarUrl': u['avatar_url'] ?? '',
       'isVerified': u['is_verified'] ?? true,
     };
@@ -100,10 +102,12 @@ abstract final class BackendMapper {
     final t = _map(json);
     final rows = [for (final h in history) _map(h)]
       ..sort((a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'));
-    final submitted = rows.where((h) => h['to_status'] == 'REVIEW').firstOrNull;
+    // The result text travels with the move that finished the work.
+    final submitted = rows.where((h) => h['to_status'] == 'COMPLETED').firstOrNull;
     final value = double.tryParse('${t['agreed_value'] ?? ''}');
     final canceled = rows.where((h) => h['to_status'] == 'CANCELED').firstOrNull;
     final dueTime = '${t['due_time'] ?? ''}';
+    int? money(String key) => double.tryParse('${t[key] ?? ''}')?.round();
     return {
       'id': '${t['id']}',
       'title': t['title'],
@@ -114,6 +118,7 @@ abstract final class BackendMapper {
       'due': t['due_date'] == null ? '${t['created_at']}' : '${t['due_date']}${dueTime.isEmpty ? '' : 'T$dueTime'}',
       'hasTime': dueTime.isNotEmpty,
       'reward': value?.round() ?? 0,
+      'priceHidden': !t.containsKey('agreed_value'),
       'result': submitted == null ? '' : submitted['reason'] ?? '',
       'submittedAt': submitted?['created_at'],
       'assignees': [
@@ -136,6 +141,11 @@ abstract final class BackendMapper {
       'number': t['number'] ?? 0,
       'latitude': double.tryParse('${t['latitude'] ?? ''}'),
       'longitude': double.tryParse('${t['longitude'] ?? ''}'),
+      'clientId': t['client'] == null ? '' : '${_map(t['client'])['id']}',
+      'clientPhone': t['client_phone'] ?? '',
+      'clientPaid': money('client_paid'),
+      'expense': money('expense_amount'),
+      'finishCurrency': '${t['finish_currency'] ?? ''}'.toLowerCase(),
       'cancelReason': canceled == null ? '' : '${canceled['reason'] ?? ''}',
     };
   }
@@ -168,12 +178,22 @@ abstract final class BackendMapper {
   static Map<String, dynamic> dashboard(Object? json) {
     final d = _map(json);
     return {
+      'total': d['total'],
+      'inProgress': d['in_progress'],
+      'completed': d['completed'],
+      'canceled': d['canceled'],
+      'weekTotal': d['week_total'],
+      'weekPercent': d['week_percent'],
+      'weekDelta': d['week_delta'],
       'inReview': d['in_review'],
       'overdue': d['overdue'],
       'pendingExpenses': 0,
       'pendingNew': d['pending_new'],
       'pendingClient': d['pending_client'],
       'dueToday': [for (final t in (d['due_today'] as List? ?? const [])) task(t)],
+      'mine': [for (final t in (d['mine'] as List? ?? const [])) task(t)],
+      'staffCount': d['staff_count'] ?? 0,
+      'clientCount': d['client_count'] ?? 0,
       'team': [
         for (final row in (d['team'] as List? ?? const []))
           {
@@ -191,9 +211,10 @@ abstract final class BackendMapper {
   static Map<String, dynamic> logEntry(Map<String, dynamic> h) {
     final from = '${h['from_status']}';
     final kind = switch ('${h['to_status']}') {
-      'OPEN' => 'created',
-      'IN_PROGRESS' => from == 'REVIEW' ? 'returned' : 'started',
-      'REVIEW' => 'submitted',
+      'OPEN' => from == 'REVIEW' ? 'confirmed' : 'created',
+      'IN_PROGRESS' => 'started',
+      // A client's order is born waiting for confirmation.
+      'REVIEW' => 'created',
       'COMPLETED' => 'done',
       'FAILED' => 'failed',
       _ => 'canceled',
@@ -212,6 +233,9 @@ abstract final class BackendMapper {
       'task.created' => ('orderCreated', [title.replaceFirst(RegExp(r'^Order created:\s*'), '')]),
       'task.confirmed' => ('orderConfirmed', [title.replaceFirst(RegExp(r'^Order confirmed:\s*'), '')]),
       'profile.verified' => ('profileVerified', const <String>[]),
+      // Company announcements carry their own texts: the headline and, separately, the message.
+      'promo' => ('promo', [title]),
+      'app.update' => ('appUpdate', [title]),
       'task.client_order' => ('request', [title.replaceFirst(RegExp(r'^New client order:\s*'), ''), '']),
       _ => ('taskStatus', [title, '']),
     };
@@ -221,7 +245,7 @@ abstract final class BackendMapper {
       'kind': kind,
       'at': n['created_at'],
       'titleArgs': args,
-      'bodyArgs': args,
+      'bodyArgs': kind == 'promo' || kind == 'appUpdate' ? ['${n['body'] ?? ''}'] : args,
       'isRead': n['read_at'] != null,
       'taskId': n['task'] == null ? '' : '${n['task']}',
     };

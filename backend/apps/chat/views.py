@@ -30,6 +30,12 @@ from .serializers import (
 
 def _members(conversation, viewer) -> list[dict]:
     """Participants with their read markers. Clients only ever see staff names, never other clients."""
+    if conversation.kind == Kind.GENERAL:
+        read = dict(Membership.objects.filter(conversation=conversation).values_list("user_id", "last_read_message_id"))
+        return [
+            {**UserBriefSerializer(u).data, "last_read_message_id": read.get(u.pk, 0)}
+            for u in services.staff_room_users().order_by("full_name", "pk")
+        ]
     rows = Membership.objects.filter(conversation=conversation, left_at__isnull=True).select_related("user")
     out = []
     for m in rows:
@@ -69,6 +75,8 @@ class ConversationList(APIView):
             if other is None:
                 raise DomainError("User not found.", "not_found", 404)
             conversation = services.open_direct(user, other)
+        elif v["kind"] == Kind.GENERAL:
+            conversation = services.open_general(user)
         elif v["kind"] == Kind.TASK:
             conversation = services.open_task_chat(user, v["task"])
         else:
@@ -144,6 +152,8 @@ class MessageList(APIView):
         parameters=[
             OpenApiParameter("before", int, description="Return messages with id below this."),
             OpenApiParameter("limit", int),
+            OpenApiParameter("q", str, description="Only live messages whose text contains this."),
+            OpenApiParameter("media", bool, description="Only live messages that carry a file."),
         ],
         responses=MessagePageSerializer,
     )
@@ -162,6 +172,10 @@ class MessageList(APIView):
         )
         if before:
             qs = qs.filter(pk__lt=before)
+        if query := request.query_params.get("q", "").strip():
+            qs = qs.filter(deleted_at__isnull=True, body__icontains=query[:100])
+        if request.query_params.get("media") in ("1", "true"):
+            qs = qs.filter(deleted_at__isnull=True, attachment__isnull=False)
         rows = list(qs[: limit + 1])
         return Response({"results": MessageSerializer(rows[:limit], many=True).data, "has_more": len(rows) > limit})
 
@@ -181,6 +195,7 @@ class MessageList(APIView):
             v.get("client_msg_id", ""),
             v.get("reply_to"),
             v.get("attachment_id"),
+            (v["latitude"], v["longitude"], v.get("place", "")) if "latitude" in v else None,
         )
         return Response(
             MessageSerializer(message).data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK

@@ -18,7 +18,7 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 
 - [ ] Open the dashboard, pull to refresh, tap the avatar (opens the profile tab), the bell (opens notifications), the employees and clients cards, the weekly card (opens the reports tab), the “Rating” link, the “All” link, both “Tasdiq kutmoqda” rows (open the tasks tab) and every “+” of an empty block (opens the new-task form); each lands on the right screen.
 - [ ] On a new company, the three first-step rows open the staff form, the client form and the new-task form.
-- [ ] Swipe vertically on the “my tasks” stack: the front card changes and the dots on the right follow; tapping a card opens its details.
+- [ ] Swipe vertically on the “my tasks” stack: the front card changes and the dots on the right follow; tapping a card opens its details. The front card is the shared `TaskCard`.
 - [ ] Run on a real or emulated Android/iOS device with `AppConfig.useMockData = true` and again against the live API.
 
 ## 3. UI Test

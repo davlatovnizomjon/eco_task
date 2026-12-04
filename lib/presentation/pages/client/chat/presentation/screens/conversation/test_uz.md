@@ -9,7 +9,7 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 
 ## 2. Mobil/Web integratsiya testi
 
-- [ ] Buyurtma sahifasi → Chat (faqat Jarayonda): yuqorida “Chat”, buyurtma kodi va mas’ul avatarlari (bosilsa telefonlar bilan ro‘yxat).
+- [ ] Buyurtma sahifasi → Chat (faqat Jarayonda): yuqorida faqat orqaga tugmasi, “Chat” va buyurtma kodi — mas’ul avatarlari yo‘q (ular buyurtma sahifasida).
 - [ ] Xabar yuborilganda o‘ngda darhol (optimistik) belgi bilan ko‘rinadi; xodim javobi chapda muallif ismi bilan chiqadi.
 - [ ] Qisqich rasm qo‘shadi; yuborish tugmasi faqat matn bo‘lganda faol.
 - [ ] Bo‘sh chatda “Hozircha xabar yo‘q”; yuklanayotganda skelet qatorlar; oflaynda tepada ogohlantirish.
@@ -17,3 +17,5 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 ## 3. UI testi
 
 - [ ] Klaviatura ochiq bo‘lganda 320 px da toshmaydi; ikkala mavzu to‘g‘ri.
+- [ ] Chat ochilganda 6.7 taxtadagi shimmer chiqadi (pastda kun yozuvi va oltita pufakcha, meniki o‘ngda, boshqalarniki chapda; sarlavha va yozish paneli joyida) va birinchi ulanish paytida to‘q sariq “Aloqa uzildi” yozuvi ko‘rinmaydi; u faqat aloqa haqiqatan uzilganda chiqadi.
+- [ ] Yozish paneli: tik turgan qisqich, maydon va dumaloq yuborish tugmasi (samolyotcha o‘ngga qaragan, markazda) bir xil balandlikda, bir qatorda.

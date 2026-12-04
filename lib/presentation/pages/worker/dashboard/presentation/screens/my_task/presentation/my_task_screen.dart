@@ -5,12 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/presentation/public/widgets/auth_image.dart';
 import 'package:eco_task/domain/common/enums/screen_status.dart';
+import 'package:eco_task/domain/common/enums/task_status.dart';
 import 'package:eco_task/helpers/response_helper.dart';
 import 'package:eco_task/infrastructure/dto/models/task_model.dart';
 import 'package:eco_task/infrastructure/repository/chat_repository.dart';
 import 'package:eco_task/infrastructure/repository/tasks_repository.dart';
 import 'package:eco_task/presentation/public/dialogs/action_menu.dart';
-import 'package:eco_task/presentation/public/dialogs/confirm_dialog.dart';
 import 'package:eco_task/presentation/public/dialogs/document_viewer.dart';
 import 'package:eco_task/presentation/public/dialogs/photo_viewer.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
@@ -133,7 +133,17 @@ class _MyTaskViewState extends State<_MyTaskView> {
                         children: [_head(task), _info(context, task), if (task.comments.isNotEmpty) _note(task)],
                       ),
               ),
-              if (task != null && task.status.isOpen)
+              // A new (open) task is first taken; finishing and failing come once it is in progress.
+              if (task != null && task.status == TaskStatus.fresh)
+                BottomActionBar(
+                  child: PrimaryButton(
+                    text: TrWords.mtTake.tr(),
+                    height: 52.h,
+                    isLoading: state.busy,
+                    onPressed: state.busy ? null : () => bloc.add(const MyTaskTaken()),
+                  ),
+                ),
+              if (task != null && task.status == TaskStatus.prog)
                 BottomActionBar(
                   child: Row(
                     children: [

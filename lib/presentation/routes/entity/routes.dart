@@ -26,6 +26,12 @@ enum Routes {
   /// Info page of a conversation (profile or group info); `:id` is the conversation id.
   chatInfo('/chat/:id/info'),
 
+  /// Search inside one room.
+  chatSearch('/chat/:id/search'),
+
+  /// Photos, videos and files of one room.
+  chatMedia('/chat/:id/media'),
+
   /// Edit a group chat (title, members); `:id` is the conversation id.
   groupEdit('/chat/:id/edit'),
 
@@ -59,9 +65,6 @@ enum Routes {
   /// One statistics screen of the report tab (admin and manager); `:kind` is a `StatsKind` name.
   stats('/reports/:kind'),
 
-  /// Calendar opened from the profile (worker).
-  calendar('/calendar'),
-
   /// Task details; `:id` is the task id.
   taskDetail('/tasks/:id'),
 
@@ -73,21 +76,6 @@ enum Routes {
 
   /// Edit a task (boss); `:id` is the task id.
   taskEdit('/tasks/:id/edit'),
-
-  /// Add an expense to a task (worker); `:id` is the task id.
-  expenseForm('/tasks/:id/expense'),
-
-  /// Submit the result of a task (worker); `:id` is the task id.
-  resultSubmit('/tasks/:id/submit'),
-
-  /// Review queue of results and expenses (boss).
-  review('/review'),
-
-  /// Expenses and payouts (boss).
-  expenses('/expenses'),
-
-  /// Approve or reject one expense; `:taskId` and `:expenseId`.
-  expenseReview('/expenses/:taskId/:expenseId'),
 
   /// Staff and client directory (boss).
   team('/team'),
@@ -101,23 +89,14 @@ enum Routes {
   /// Every task of a staff member, with done / failed tabs; `:id` is the account id.
   employeeTasks('/team/:id/tasks'),
 
+  /// Send an announcement to the people (admin settings).
+  announce('/announce'),
+
+  /// Edit one of the company's public texts; `:kind` is `about`, `terms` or `privacy` (admin settings).
+  companyText('/company/:kind'),
+
   /// Inbox opened from a boss dashboard bell.
-  notifications('/notifications'),
-
-  /// A worker's closed tasks.
-  history('/history'),
-
-  /// Settings › language.
-  settingsLanguage('/settings/language'),
-
-  /// Settings › appearance.
-  settingsAppearance('/settings/appearance'),
-
-  /// Settings › notifications.
-  settingsNotifications('/settings/notifications'),
-
-  /// Settings › deadline reminders.
-  settingsReminder('/settings/reminder');
+  notifications('/notifications');
 
   /// Binds a route to its URL path.
   const Routes(this.path);
@@ -130,8 +109,4 @@ enum Routes {
 
   /// The concrete location with `:kind` replaced by [kind].
   String ofKind(String kind) => path.replaceFirst(':kind', kind);
-
-  /// The concrete location of [expenseReview] for a task and expense.
-  String ofExpense(String taskId, String expenseId) =>
-      path.replaceFirst(':taskId', taskId).replaceFirst(':expenseId', expenseId);
 }

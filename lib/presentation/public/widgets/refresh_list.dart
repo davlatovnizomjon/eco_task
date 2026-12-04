@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import 'package:eco_task/constants/constants.dart';
 
+import 'app_loader.dart';
+
 /// The scroll container of every data screen: pull-to-refresh, bottom-inset
 /// padding, always-scrollable physics (so refresh works on short or empty
-/// content) and optional "load the next page" when the user nears the end.
+/// content) and optional "load the next page" when the user nears the end. An EMPTY list has no pull-to-refresh.
 class RefreshList extends StatefulWidget {
   /// Content of the list, already laid out as widgets.
   final List<Widget> children;
@@ -15,7 +17,7 @@ class RefreshList extends StatefulWidget {
   /// Fetches the next page when the user scrolls near the end; null disables paging.
   final VoidCallback? onLoadMore;
 
-  /// True while the next page is loading — a spinner row is appended.
+  /// True while the next page is loading — a platform spinner row is appended.
   final bool isLoadingMore;
 
   /// Space around the content before the bottom inset is added.
@@ -24,13 +26,16 @@ class RefreshList extends StatefulWidget {
   /// Space between consecutive [children].
   final double gap;
 
+  /// True to use [padding] exactly as given, without the extra top gap and bottom system inset added otherwise.
+  final bool exactPadding;
+
   /// True when the load failed: with no [children], [errorPlaceholder] is shown instead of [emptyPlaceholder].
   final bool isError;
 
   /// Shown (still scrollable, so pull-to-refresh works) when [children] is empty and [isError] is true.
   final Widget? errorPlaceholder;
 
-  /// Shown (still scrollable, so pull-to-refresh works) when [children] is empty and [isError] is false.
+  /// Shown, still and without pull-to-refresh, when [children] is empty and [isError] is false.
   final Widget? emptyPlaceholder;
 
   /// Builds the list.
@@ -42,6 +47,7 @@ class RefreshList extends StatefulWidget {
     this.isLoadingMore = false,
     this.padding = EdgeInsets.zero,
     this.gap = 12,
+    this.exactPadding = false,
     this.isError = false,
     this.errorPlaceholder,
     this.emptyPlaceholder,
@@ -79,34 +85,34 @@ class _RefreshListState extends State<RefreshList> {
 
   @override
   Widget build(BuildContext context) {
+    // An empty list is still: no pull-to-refresh on it at all (a failed load keeps it, to try again).
+    if (widget.children.isEmpty && !widget.isError && widget.emptyPlaceholder != null) return widget.emptyPlaceholder!;
     return RefreshIndicator(
       color: theme.primary,
       backgroundColor: theme.cardColor,
       onRefresh: widget.onRefresh,
+      elevation: 0.1,
       child: widget.children.isEmpty && _placeholder != null
           ? _placeholder!
           : ListView.separated(
               controller: _controller,
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(
-                widget.padding.left,
-                widget.padding.top + 8.h,
-                widget.padding.right,
-                widget.padding.bottom + 16.h + ScreenSize.bottomInset(context),
-              ),
+              padding: widget.exactPadding
+                  ? widget.padding
+                  : EdgeInsets.fromLTRB(
+                      widget.padding.left,
+                      widget.padding.top + 8.h,
+                      widget.padding.right,
+                      widget.padding.bottom + 16.h + ScreenSize.bottomInset(context),
+                    ),
               itemCount: widget.children.length + (widget.isLoadingMore ? 1 : 0),
               separatorBuilder: (_, _) => widget.gap.h.height,
               itemBuilder: (_, i) => i < widget.children.length
                   ? widget.children[i]
                   : Padding(
                       padding: 12.h.vertical,
-                      child: Center(
-                        child: SizedBox(
-                          width: 24.w,
-                          height: 24.w,
-                          child: CircularProgressIndicator(strokeWidth: 2.w, color: theme.primary),
-                        ),
-                      ),
+                      // The platform's own spinner: the iOS wheel on iOS, the green ring on Android.
+                      child: Center(child: AppLoader(size: 24.w)),
                     ),
             ),
     );

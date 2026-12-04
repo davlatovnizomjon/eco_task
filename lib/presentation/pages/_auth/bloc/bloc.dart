@@ -42,7 +42,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 
   /// Signs in. A locked account is ignored (the screen shows the lock banner and a disabled button) and an empty field
-  /// is answered with an amber toast, both without a request; a 401 shows the backend's wording in a red toast and a
+  /// is answered with an error toast, both without a request; a 401 shows the backend's message in an error toast and a
   /// 429 locks sign-in for the time the backend names.
   Future<void> _onSubmitted(AuthSubmitted event, Emitter<AuthState> emit) async {
     if (state.locked) return;
@@ -64,8 +64,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
             status: ScreenStatus.initial,
             credentialsWrong: true,
             toast: AuthToast.wrong,
-            toastTitle: failure!.title,
-            toastMessage: failure.message,
+            toastMessage: failure!.message,
             toastSeq: state.toastSeq + 1,
           ),
         );

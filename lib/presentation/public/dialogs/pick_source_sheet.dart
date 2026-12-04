@@ -38,7 +38,7 @@ class PickSourceSheet extends StatelessWidget {
       case PickSource.gallery:
         return MediaPicker.photos();
       case PickSource.document:
-        return [if (await MediaPicker.document() case final f?) f];
+        return [?await MediaPicker.document()];
       case null:
         return const [];
     }

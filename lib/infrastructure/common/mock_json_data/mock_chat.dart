@@ -1,6 +1,7 @@
 import 'package:eco_task/domain/common/enums/chat_kind.dart';
 import 'package:eco_task/domain/common/enums/user_role.dart';
 import 'package:eco_task/infrastructure/dto/models/app_user.dart';
+import 'package:eco_task/infrastructure/dto/models/chat_message.dart';
 
 import 'mock_files.dart';
 import 'mock_seed.dart';
@@ -34,6 +35,9 @@ class MockChatMessage {
 
   /// Id of the attached file in `MockFiles`.
   int? attachmentId;
+
+  /// The shared place of a location message.
+  ChatLocation? location;
 
   /// Reaction of each person: user id → emoji.
   final Map<String, String> reactions = {};
@@ -106,6 +110,7 @@ class MockChat {
     'deleted': m.deleted,
     'reply_to': _quote(chat, m.replyTo),
     'attachment': m.deleted || m.attachmentId == null ? null : MockFiles.instance.meta(m.attachmentId!)?.toJson(),
+    'location': m.deleted ? null : m.location?.toJson(),
     'reactions': [
       for (final emoji in m.reactions.values.toSet())
         {
@@ -152,12 +157,22 @@ class MockChat {
     _add(group, 'boris', 'Tushunarli, tayyorlab qo‘yaman.', at: MockSeed.ago(60));
     final worker = _Chat('c${_chatSeq++}', ChatKind.direct, {'boris', 'malika'});
     _add(worker, 'malika', 'Boris, mijozga qo‘ng‘iroq qilib qo‘ydingizmi?', at: MockSeed.ago(25));
-    _chats.addAll([dm, group, worker]);
+    final general = _Chat('c${_chatSeq++}', ChatKind.general, {}, title: 'Umumiy chat');
+    _add(
+      general,
+      'jamshid',
+      'Assalomu alaykum! Bugun ECO-2041 15:00 da. Ko‘chatlar omborda tayyor.',
+      at: MockSeed.ago(95),
+    );
+    _add(general, 'boris', 'Ombordan o‘zim olib boraman.', at: MockSeed.ago(80));
+    _chats.addAll([dm, group, worker, general]);
   }
 
   /// Chats [me] may open.
-  Iterable<_Chat> _mine(AppUser me) =>
-      _chats.where((c) => c.kind == ChatKind.task ? me.role != UserRole.client : c.members.contains(me.id));
+  Iterable<_Chat> _mine(AppUser me) => _chats.where(
+    (c) =>
+        c.kind == ChatKind.task || c.kind == ChatKind.general ? me.role != UserRole.client : c.members.contains(me.id),
+  );
 
   /// Chat [id] if [me] may open it, else 404 (same answer for unknown and forbidden).
   _Chat _chat(AppUser me, String id) =>
@@ -174,7 +189,14 @@ class MockChat {
       'task': chat.taskId,
       'unread_count': chat.messages.where((m) => m.id > marker && m.sender != me.id).length,
       'last_message': last == null ? null : _json(chat, last),
-      'members': chat.kind == ChatKind.task ? const [] : [for (final id in chat.members) _brief(id)],
+      'members': switch (chat.kind) {
+        ChatKind.task => const [],
+        ChatKind.general => [
+          for (final u in MockStore.instance.users)
+            if (u.role != UserRole.client) _brief(u.id),
+        ],
+        _ => [for (final id in chat.members) _brief(id)],
+      },
       'muted': chat.muted.contains(me.id),
       'avatar': chat.avatarId == null ? null : MockFiles.instance.meta(chat.avatarId!)?.toJson(),
       'pinned_message': chat.pinned == null ? null : _json(chat, chat.messages.firstWhere((m) => m.id == chat.pinned)),
@@ -246,8 +268,9 @@ class MockChat {
       chat.title = title;
     }
     if (body['avatar_id'] != null) {
-      if (chat.kind != ChatKind.group || !me.role.isBoss)
+      if (chat.kind != ChatKind.group || !me.role.isBoss) {
         throw const MockFailure(403, 'Guruh rasmini o‘zgartirish mumkin emas.');
+      }
       chat.avatarId = (body['avatar_id'] as num).toInt();
     }
     if (body['muted'] != null) body['muted'] == true ? chat.muted.add(me.id) : chat.muted.remove(me.id);
@@ -298,8 +321,9 @@ class MockChat {
       if (message.sender != me.id) throw const MockFailure(403, 'Faqat o‘z xabaringizni tahrirlay olasiz.');
       if (message.deleted) throw const MockFailure(409, 'O‘chirilgan xabarni tahrirlab bo‘lmaydi.');
       final text = '${body['body']}'.trim();
-      if (text.isEmpty || text.length > 4000)
+      if (text.isEmpty || text.length > 4000) {
         throw const MockFailure(400, 'Xabar 1–4000 belgidan iborat bo‘lishi kerak.');
+      }
       message
         ..text = text
         ..editedAt = DateTime.now();
@@ -345,6 +369,9 @@ class MockChat {
           (c) => c.kind == ChatKind.direct && c.members.containsAll({me.id, other.id}),
           orElse: () => _create(_Chat('c${_chatSeq++}', ChatKind.direct, {me.id, other.id})),
         );
+      case ChatKind.general:
+        if (me.role == UserRole.client) throw const MockFailure(403, 'Bu chat xodimlar uchun.');
+        chat = _chats.firstWhere((c) => c.kind == ChatKind.general);
       case ChatKind.task:
         final taskId = '${body['task']}';
         chat = _chats.firstWhere(
@@ -369,7 +396,13 @@ class MockChat {
   Map<String, dynamic> _history(_Chat chat, Map<String, dynamic> query) {
     final limit = (int.tryParse('${query['limit'] ?? 30}') ?? 30).clamp(1, 100);
     final before = int.tryParse('${query['before'] ?? 0}') ?? 0;
-    final rows = chat.messages.reversed.where((m) => before == 0 || m.id < before).toList();
+    final needle = '${query['q'] ?? ''}'.trim().toLowerCase();
+    final media = '${query['media'] ?? ''}' == '1';
+    final rows = chat.messages.reversed
+        .where((m) => before == 0 || m.id < before)
+        .where((m) => needle.isEmpty || !m.deleted && m.text.toLowerCase().contains(needle))
+        .where((m) => !media || !m.deleted && m.attachmentId != null)
+        .toList();
     return {
       'results': [for (final m in rows.take(limit)) _json(chat, m)],
       'has_more': rows.length > limit,
@@ -386,6 +419,13 @@ class MockChat {
       '${body['client_msg_id'] ?? ''}',
       replyTo: (body['reply_to'] as num?)?.toInt(),
       attachmentId: (body['attachment_id'] as num?)?.toInt(),
+      location: body['latitude'] == null
+          ? null
+          : ChatLocation(
+              latitude: (body['latitude'] as num).toDouble(),
+              longitude: (body['longitude'] as num).toDouble(),
+              place: '${body['place'] ?? ''}',
+            ),
     ).$1,
   );
 
@@ -397,10 +437,11 @@ class MockChat {
     String clientId, {
     int? replyTo,
     int? attachmentId,
+    ChatLocation? location,
   }) {
     final chat = _chat(me, chatId);
     final body = text.trim();
-    if ((body.isEmpty && attachmentId == null) || body.length > 4000) {
+    if ((body.isEmpty && attachmentId == null && location == null) || body.length > 4000) {
       throw const MockFailure(400, 'Xabar 1–4000 belgidan iborat bo‘lishi kerak.');
     }
     if (clientId.isNotEmpty) {
@@ -409,7 +450,8 @@ class MockChat {
     }
     final stored = _add(chat, me.id, body, clientId: clientId)
       ..replyTo = replyTo
-      ..attachmentId = attachmentId;
+      ..attachmentId = attachmentId
+      ..location = location;
     return (stored, true);
   }
 

@@ -36,6 +36,15 @@ final class ConversationFileSent extends ConversationEvent {
   const ConversationFileSent(this.file);
 }
 
+/// The user shared a place (the phone's position); it is sent as a message of its own.
+final class ConversationLocationSent extends ConversationEvent {
+  /// The place to send.
+  final ChatLocation location;
+
+  /// Builds the event.
+  const ConversationLocationSent(this.location);
+}
+
 /// "Javob berish" was chosen on [message], or the reply bar was closed (null).
 final class ConversationReplyChanged extends ConversationEvent {
   /// The message being answered; null clears the reply bar.
@@ -112,4 +121,13 @@ final class ConversationPinned extends ConversationEvent {
 
   /// Carries the id.
   const ConversationPinned(this.id);
+}
+
+/// The room's notifications were switched.
+final class ConversationMuted extends ConversationEvent {
+  /// True to silence them.
+  final bool muted;
+
+  /// Carries the wanted value.
+  const ConversationMuted(this.muted);
 }

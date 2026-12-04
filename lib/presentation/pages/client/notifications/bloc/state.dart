@@ -33,8 +33,12 @@ class NotificationsState extends Equatable {
   /// True while a refresh is in flight; pull-to-refresh awaits it.
   final bool refreshing;
 
+  /// One-shot: the store page to open now; reset by the next emit.
+  final String? storeUrl;
+
   /// Builds the initial state on the "all" tab.
   const NotificationsState({
+    this.storeUrl,
     this.status = ScreenStatus.initial,
     this.response,
     this.failure,
@@ -49,6 +53,7 @@ class NotificationsState extends Equatable {
   /// Copies the state, resetting [response] unless a new one is passed so the
   /// same message can fire again on a later emit.
   NotificationsState copyWith({
+    String? storeUrl,
     ScreenStatus? status,
     Object? response = _absent,
     ScreenResponse? failure,
@@ -59,6 +64,7 @@ class NotificationsState extends Equatable {
     bool? isLoadingMore,
     bool? refreshing,
   }) => NotificationsState(
+    storeUrl: storeUrl,
     status: status ?? this.status,
     response: identical(response, _absent) ? null : response as ScreenResponse?,
     failure: failure ?? this.failure,
@@ -71,5 +77,16 @@ class NotificationsState extends Equatable {
   );
 
   @override
-  List<Object?> get props => [status, response, failure, group, items, page, lastPage, isLoadingMore, refreshing];
+  List<Object?> get props => [
+    storeUrl,
+    status,
+    response,
+    failure,
+    group,
+    items,
+    page,
+    lastPage,
+    isLoadingMore,
+    refreshing,
+  ];
 }

@@ -293,7 +293,7 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     emit(
       state.copyWith(
         conversation: state.conversation?.copyWith(
-          pinned: message == null ? null : message.copyWith(sender: sender ?? message.sender),
+          pinned: message?.copyWith(sender: sender ?? message.sender),
           clearPinned: message == null,
         ),
       ),

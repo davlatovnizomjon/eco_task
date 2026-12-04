@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:eco_task/helpers/response_helper.dart';
+import 'package:eco_task/infrastructure/repository/chat_repository.dart';
 import 'package:eco_task/infrastructure/repository/notifications_repository.dart';
 
 part 'event.dart';
@@ -13,8 +14,11 @@ class MainBloc extends Bloc<MainEvent, MainState> {
   /// Owner of the reactive unread counter; owned by the app root.
   final NotificationsRepository repository;
 
+  /// Owner of the chat tab's unread counter; owned by the app root.
+  final ChatRepository chat;
+
   /// Wires the handlers of the shell.
-  MainBloc({required this.repository}) : super(const MainState()) {
+  MainBloc({required this.repository, required this.chat}) : super(const MainState()) {
     on<MainStarted>(_onStarted);
   }
 
@@ -22,6 +26,7 @@ class MainBloc extends Bloc<MainEvent, MainState> {
   Future<void> _onStarted(MainStarted event, Emitter<MainState> emit) async {
     try {
       await repository.refreshUnread();
+      await chat.refreshGeneralUnread();
     } catch (e) {
       emit(state.copyWith(response: e is ScreenResponse ? e : const UnExpectedErrorResponse()));
     }

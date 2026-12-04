@@ -11,7 +11,7 @@ import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/presentation/public/button/primary_button.dart';
 import 'package:eco_task/presentation/public/widgets/card_widget.dart';
 import 'package:eco_task/presentation/public/widgets/filter_pill.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/avatar_stack.dart';
 import 'package:eco_task/utils/formatters/date_formatter.dart';
 
 import '../../bloc/bloc.dart';

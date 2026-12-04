@@ -12,7 +12,7 @@ final class TaskDetailStarted extends TaskDetailEvent {
   const TaskDetailStarted();
 }
 
-/// Pull-to-refresh — reload the order.
+/// Reload the order, e.g. after it was edited.
 final class TaskDetailRefreshed extends TaskDetailEvent {
   /// Reloads while keeping the current order visible.
   const TaskDetailRefreshed();

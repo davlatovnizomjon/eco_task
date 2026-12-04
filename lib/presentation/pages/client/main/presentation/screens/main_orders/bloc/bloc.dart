@@ -12,20 +12,45 @@ import 'package:eco_task/infrastructure/repository/tasks_repository.dart';
 part 'event.dart';
 part 'state.dart';
 
-/// Drives the home page order list: the client's orders with status new, in progress, in review (soonest first), server-paged and served cache-first,
-/// with pull-to-refresh and load-more.
+/// Drives the home page order list: the client's orders with status new, in progress, in review (newest first), server-paged and served cache-first,
+/// with pull-to-refresh and load-more; it reloads itself whenever an order is written.
 class MainOrdersBloc extends Bloc<MainOrdersEvent, MainOrdersState> {
   /// Data source of every order request; owned by the app root.
   final TasksRepository repository;
 
   /// Which orders this list shows.
-  static const _query = TaskQuery(statuses: {TaskStatus.fresh, TaskStatus.prog, TaskStatus.rev}, sort: TaskSort.due);
+  static const _query = TaskQuery(
+    statuses: {TaskStatus.fresh, TaskStatus.prog, TaskStatus.rev},
+    sort: TaskSort.created,
+  );
 
   /// Wires the handlers of the list.
   MainOrdersBloc({required this.repository}) : super(const MainOrdersState()) {
     on<MainOrdersStarted>((event, emit) => _fetch(emit, refreshing: false));
     on<MainOrdersRefreshed>((event, emit) => _fetch(emit, refreshing: true));
     on<MainOrdersMoreRequested>(_onMore);
+    on<MainOrdersChanged>(_onChanged);
+    repository.changes.addListener(_changed);
+  }
+
+  /// Asks for a quiet reload after any write to the orders, wherever it was made.
+  void _changed() => add(const MainOrdersChanged());
+
+  @override
+  Future<void> close() {
+    repository.changes.removeListener(_changed);
+    return super.close();
+  }
+
+  /// Swaps in a fresh first page while the cards stay on screen, so a canceled order simply leaves the list. A failure
+  /// keeps what is shown.
+  Future<void> _onChanged(MainOrdersChanged event, Emitter<MainOrdersState> emit) async {
+    try {
+      final fresh = await repository.getTasks(_query);
+      emit(
+        state.copyWith(status: ScreenStatus.success, items: fresh.items, page: fresh.page, lastPage: fresh.lastPage),
+      );
+    } catch (_) {}
   }
 
   /// Loads page 1. A non-empty cache is emitted first as `success`, then replaced by the fresh page; an error keeps a

@@ -8,10 +8,9 @@ import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/domain/common/enums/call_kind.dart';
 import 'package:eco_task/domain/common/enums/chat_kind.dart';
 import 'package:eco_task/domain/common/enums/screen_status.dart';
-import 'package:eco_task/domain/common/enums/status_tone.dart';
 import 'package:eco_task/infrastructure/dto/models/chat_message.dart';
 import 'package:eco_task/presentation/public/dialogs/confirm_dialog.dart';
-import 'package:eco_task/presentation/public/toast/toast_helpers.dart';
+import 'package:eco_task/presentation/public/toast/toast.dart';
 import 'package:eco_task/helpers/response_helper.dart';
 import 'package:eco_task/helpers/voice_recorder.dart';
 import 'package:eco_task/infrastructure/repository/chat_repository.dart';
@@ -187,13 +186,7 @@ class _ConversationViewState extends State<_ConversationView> {
         // Tapping the emoji already chosen takes it back.
         bloc.add(ConversationReacted(m.id, mineEmoji == choice.emoji ? null : choice.emoji));
       case MessageAction.copy:
-        showTopToast(
-          context,
-          icon: AppIcons.check,
-          tone: StatusTone.primary,
-          title: TrWords.ch2Copied.tr(),
-          message: '',
-        );
+        showToast(context, TrWords.ch2Copied.tr(), kind: ToastKind.success);
       case MessageAction.edit:
         setState(() => _editing = m);
         _input.text = m.body;
@@ -265,7 +258,7 @@ class _ConversationViewState extends State<_ConversationView> {
             children: [
               InnerBar(
                 actions: [
-                  if (conversation.kind != ChatKind.task)
+                  if (conversation.kind != ChatKind.task && conversation.kind != ChatKind.general)
                     HeaderAction(
                       icon: AppIcons.handset,
                       onTap: () => context.push(
@@ -275,7 +268,7 @@ class _ConversationViewState extends State<_ConversationView> {
                 ],
                 center: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: conversation.kind == ChatKind.task
+                  onTap: conversation.kind == ChatKind.task || conversation.kind == ChatKind.general
                       ? null
                       : () => context.push(Routes.chatInfo.of(conversation.id)),
                   child: Column(

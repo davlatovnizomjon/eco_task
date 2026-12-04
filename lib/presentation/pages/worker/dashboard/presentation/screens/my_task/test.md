@@ -47,3 +47,4 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 - [ ] A task closed as done or failed no longer appears in the dashboard “my tasks” stack.
 - [ ] Deleting needs the confirmation first; dismissing the dialog changes nothing.
 - [ ] The reason typed in the sheet is the one stored on the failed task.
+- [ ] A worker sees their own tasks and every open task nobody holds. An open task has one button, “Vazifani olish”: the task becomes theirs, turns “Jarayonda” and shows “Bajarilmadi” / “Bajarildi”. A second worker gets an error. “Bajarildi” completes the task at once (no review). Client orders awaiting confirmation are not visible.

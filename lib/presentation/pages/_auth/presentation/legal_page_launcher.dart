@@ -4,7 +4,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:eco_task/constants/app_config.dart';
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/domain/common/enums/legal_kind.dart';
-import 'package:eco_task/domain/common/enums/status_tone.dart';
 import 'package:eco_task/presentation/public/toast/toast.dart';
 
 /// Opens the web page of [kind] (terms of use or privacy policy) served by the backend at `<API_HOST>/legal/<kind>/` in
@@ -18,11 +17,5 @@ Future<void> openLegalPage(BuildContext context, LegalKind kind) async {
     opened = false;
   }
   if (opened || !context.mounted) return;
-  showTopToast(
-    context,
-    icon: AppIcons.alert,
-    tone: StatusTone.warn,
-    title: TrWords.cLoadFailed.tr(),
-    message: TrWords.cLoadFailedDesc.tr(),
-  );
+  showToast(context, TrWords.cLoadFailed.tr(), kind: ToastKind.error);
 }

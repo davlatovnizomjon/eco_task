@@ -4,13 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/domain/common/enums/screen_status.dart';
-import 'package:eco_task/domain/common/enums/status_tone.dart';
 import 'package:eco_task/helpers/response_helper.dart';
 import 'package:eco_task/infrastructure/repository/files_repository.dart';
 import 'package:eco_task/infrastructure/repository/tasks_repository.dart';
 import 'package:eco_task/presentation/public/toast/toast.dart';
 import 'package:eco_task/presentation/public/button/primary_button.dart';
 import 'package:eco_task/presentation/public/errors/error_state.dart';
+import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/presentation/public/widgets/inner_bar.dart';
 import 'package:eco_task/presentation/public/widgets/input_box.dart';
 import 'package:eco_task/presentation/public/widgets/smart_loading.dart';
@@ -20,8 +20,8 @@ import 'widgets/price_field.dart';
 import 'widgets/task_files_field.dart';
 import 'widgets/when_field.dart';
 
-/// Create (or, with [editId], edit) an order on one page: title, description, photos, address, date and time, price
-/// and the "Yuborish" / "Saqlash" button. Provides [TaskFormBloc] over the app-wide task and files repositories.
+/// Create (or, with [editId], edit) an order on one page: title, description, photos, address, date and time and price
+/// scroll, the "Yuborish" / "Saqlash" button is pinned at the bottom. Provides [TaskFormBloc] over the app-wide task and files repositories.
 class TaskFormScreen extends StatelessWidget {
   /// Id of the order to edit; null creates a new one.
   final String? editId;
@@ -57,13 +57,7 @@ class _TaskFormView extends StatelessWidget {
         if (state.response != null) showScreenResponse(context, state.response!);
         if (state.saved) {
           if (!editing) {
-            showTopToast(
-              context,
-              icon: AppIcons.checkc,
-              tone: StatusTone.primary,
-              title: TrWords.coSentT.tr(),
-              message: TrWords.coSentD.tr(),
-            );
+            showToast(context, TrWords.coSentT.tr(), kind: ToastKind.success);
           }
           context.pop();
         }
@@ -141,52 +135,88 @@ class _FormBodyState extends State<_FormBody> {
   @override
   Widget build(BuildContext context) {
     final bloc = context.read<TaskFormBloc>();
-    return ListView(
-      padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 16.h + MediaQuery.of(context).padding.bottom),
+    return Column(
       children: [
-        BlocBuilder<TaskFormBloc, TaskFormState>(
-          buildWhen: (a, b) => a.visibleTitleError != b.visibleTitleError,
-          builder: (context, state) => InputBox(
-            controller: _title,
-            title: TrWords.coFTitle.tr(),
-            hint: TrWords.coFTitleHint.tr(),
-            errorText: state.visibleTitleError,
-            onChanged: (v) => bloc.add(TaskFormTitleChanged(v)),
+        // The fields scroll; the send button stays at the bottom (above the keyboard when it is open).
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 16.h),
+            children: [
+              BlocBuilder<TaskFormBloc, TaskFormState>(
+                buildWhen: (a, b) => a.visibleTitleError != b.visibleTitleError,
+                builder: (context, state) => InputBox(
+                  controller: _title,
+                  title: TrWords.coFTitle.tr(),
+                  hint: TrWords.coFTitleHint.tr(),
+                  errorText: state.visibleTitleError,
+                  onChanged: (v) => bloc.add(TaskFormTitleChanged(v)),
+                ),
+              ),
+              16.h.height,
+              InputBox(
+                controller: _description,
+                title: TrWords.coFDesc.tr(),
+                hint: TrWords.coFDescHint.tr(),
+                lines: 3,
+                onChanged: (v) => bloc.add(TaskFormDescriptionChanged(v)),
+              ),
+              16.h.height,
+              const TaskFilesField(),
+              16.h.height,
+              BlocBuilder<TaskFormBloc, TaskFormState>(
+                buildWhen: (a, b) => a.visibleAddressError != b.visibleAddressError,
+                builder: (context, state) => InputBox(
+                  controller: _address,
+                  title: TrWords.coFAddr.tr(),
+                  hint: TrWords.coFAddrHint.tr(),
+                  errorText: state.visibleAddressError,
+                  rightGap: 4,
+                  rightWidget: Semantics(
+                    button: true,
+                    label: TrWords.coFMap.tr(),
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        // There is no map picker yet; the button says so instead of doing nothing.
+                        onTap: () => showToast(context, TrWords.coFMapSoon.tr()),
+                        customBorder: const CircleBorder(),
+                        child: SizedBox.square(
+                          dimension: 40.w,
+                          child: Center(
+                            child: AppIcon(AppIcons.pin, size: 22.sp, color: theme.primary),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  onChanged: (v) => bloc.add(TaskFormAddressChanged(v)),
+                ),
+              ),
+              16.h.height,
+              const WhenField(),
+              16.h.height,
+              PriceField(controller: _price),
+            ],
           ),
         ),
-        16.h.height,
-        InputBox(
-          controller: _description,
-          title: TrWords.coFDesc.tr(),
-          hint: TrWords.coFDescHint.tr(),
-          lines: 3,
-          onChanged: (v) => bloc.add(TaskFormDescriptionChanged(v)),
-        ),
-        16.h.height,
-        const TaskFilesField(),
-        16.h.height,
-        BlocBuilder<TaskFormBloc, TaskFormState>(
-          buildWhen: (a, b) => a.visibleAddressError != b.visibleAddressError,
-          builder: (context, state) => InputBox(
-            controller: _address,
-            title: TrWords.coFAddr.tr(),
-            hint: TrWords.coFAddrHint.tr(),
-            errorText: state.visibleAddressError,
-            onChanged: (v) => bloc.add(TaskFormAddressChanged(v)),
+        Padding(
+          // 34 above the screen edge on iOS, as on the board; elsewhere the system navigation bar is added.
+          padding: EdgeInsets.fromLTRB(
+            16.w,
+            0,
+            16.w,
+            34.h + (Theme.of(context).platform == TargetPlatform.iOS ? 0 : MediaQuery.of(context).padding.bottom),
           ),
-        ),
-        16.h.height,
-        const WhenField(),
-        16.h.height,
-        PriceField(controller: _price),
-        24.h.height,
-        BlocBuilder<TaskFormBloc, TaskFormState>(
-          buildWhen: (a, b) => a.sending != b.sending,
-          builder: (context, state) => PrimaryButton(
-            text: (widget.editing ? TrWords.coFSave : TrWords.coFSend).tr(),
-            height: 52.h,
-            isLoading: state.sending,
-            onPressed: state.sending ? null : () => bloc.add(const TaskFormSubmitted()),
+          child: BlocBuilder<TaskFormBloc, TaskFormState>(
+            buildWhen: (a, b) => a.sending != b.sending,
+            builder: (context, state) => PrimaryButton(
+              text: (widget.editing ? TrWords.coFSave : TrWords.coFSend).tr(),
+              height: 52.h,
+              decoration: BoxDecoration(color: theme.primary, borderRadius: 14.circular),
+              textStyle: theme.textStyle.copyWith(fontSize: 16.sp, fontWeight: FontWeight.w600, color: theme.onPrimary),
+              isLoading: state.sending,
+              onPressed: state.sending ? null : () => bloc.add(const TaskFormSubmitted()),
+            ),
           ),
         ),
       ],

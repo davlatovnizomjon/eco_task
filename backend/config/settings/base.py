@@ -29,7 +29,6 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.chat",
     "apps.files",
-    "apps.finance",
     "apps.reports",
     "apps.releases",
     "apps.legal",
@@ -173,7 +172,6 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
 
 # --- Business policy ----------------------------------------------------------------------
 CURRENCY = env.get("CURRENCY", "UZS")  # single-currency policy; amounts are Decimal(14, 2)
-TASK_COMPLETION_REQUIRES_APPROVAL = env.boolean("TASK_COMPLETION_REQUIRES_APPROVAL", True)
 CHAT_MAX_MESSAGE_CHARS = 4000
 CALL_RING_SECONDS = env.integer("CALL_RING_SECONDS", 45)  # an unanswered call becomes MISSED after this long
 CHAT_MESSAGES_PER_MINUTE = env.integer("CHAT_MESSAGES_PER_MINUTE", 60)

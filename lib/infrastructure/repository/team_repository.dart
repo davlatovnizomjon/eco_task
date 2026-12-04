@@ -3,7 +3,6 @@ import '../common/api_links.dart';
 import '../dto/models/app_user.dart';
 import '../dto/models/new_account.dart';
 import '../dto/models/paged_list.dart';
-import '../dto/models/permissions_model.dart';
 
 import 'package:eco_task/infrastructure/common/dio_client.dart';
 
@@ -57,16 +56,5 @@ class TeamRepository {
     final response = await dioClient.delete(ApiLinks.user(id));
     ApiCache.invalidate();
     return (response.data as Map)['result'] == 'deleted';
-  }
-
-  /// Loads the permission switches of staff member [id].
-  Future<PermissionsModel> getPermissions(String id) async =>
-      PermissionsModel.fromJson((await dioClient.get(ApiLinks.permissions(id))).data as Map<String, dynamic>);
-
-  /// Saves the permission switches and role of a staff member.
-  Future<PermissionsModel> savePermissions(PermissionsModel value) async {
-    final response = await dioClient.put(ApiLinks.permissions(value.userId), data: value.toJson());
-    ApiCache.invalidate();
-    return PermissionsModel.fromJson(response.data as Map<String, dynamic>);
   }
 }

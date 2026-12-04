@@ -2,6 +2,7 @@ import pytest
 from rest_framework.test import APIClient
 
 from apps.legal.models import LegalDocument
+from tests.conftest import api_as
 
 pytestmark = pytest.mark.django_db
 
@@ -78,3 +79,34 @@ def test_web_pages_link_to_each_other():
     html = APIClient().get("/legal/terms/").content.decode()
     assert 'href="/legal/privacy/"' in html and 'aria-current="page"' in html
 
+
+def test_about_carries_the_picture_and_the_instagram_account():
+    LegalDocument.objects.all().delete()
+    document = make("about", title="Eco Task haqida", message="Matn")
+    r = APIClient().get("/api/v1/legal/about/")
+    assert r.status_code == 200
+    assert (r.data["image_url"], r.data["instagram"], r.data["instagram_url"]) == ("", "", "")
+    document.instagram, document.image_url = "@eco.task", "https://example.com/a.jpg"
+    document.save()
+    r = APIClient().get("/api/v1/legal/about/")
+    assert r.data["instagram"] == "@eco.task" and r.data["instagram_url"] == "https://instagram.com/eco.task"
+    assert r.data["image_url"] == "https://example.com/a.jpg"
+
+
+def test_owner_edits_texts_and_company_settings(owner, assistant):
+    api = api_as(owner)
+    edited = api.put("/api/v1/legal/terms/edit/", {"message": "1. Yangi shartlar", "title": "Shartlar"}, format="json")
+    assert edited.status_code == 200
+    assert api_as(assistant).put("/api/v1/legal/terms/edit/", {"message": "x"}, format="json").status_code == 403
+    about = api.put(
+        "/api/v1/legal/about/edit/",
+        {"title": "Biz", "message": "Matn", "instagram": "ecotasks.uz"},
+        format="json",
+    )
+    assert about.data["instagram"] == "@ecotasks.uz"
+    assert api.get("/api/v1/legal/settings/").data == {"auto_accept_orders": False, "default_currency": "USD"}
+    assert api.patch("/api/v1/legal/settings/", {"auto_accept_orders": True}, format="json").status_code == 200
+    assert (
+        api_as(assistant).patch("/api/v1/legal/settings/", {"default_currency": "UZS"}, format="json").status_code
+        == 403
+    )

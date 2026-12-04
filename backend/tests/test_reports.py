@@ -6,7 +6,7 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.core.policies import Role
 from apps.reports import services
-from apps.tasks.models import Status, Task
+from apps.tasks.models import Status, Task, TaskAssignment
 from tests.conftest import api_as, make_user
 
 pytestmark = pytest.mark.django_db
@@ -120,8 +120,8 @@ def test_tasks_stats_split_adds_up_and_counts_overdue(owner, worker):
     )
     Task.objects.create(creator=owner, title="Review", status=Status.REVIEW)
     r = get(owner, kind="tasks", period="year").data
-    assert r["total"] == 4 and sum(r["split"]) == 4
-    assert r["split"] == [1, 2, 1, 0]  # done, in progress (+review), new, closed badly
+    assert r["total"] == 4 and sum(r["split"]) == 3  # an unconfirmed order is in no group
+    assert r["split"] == [1, 1, 1, 0]  # done, in progress, new, closed badly
     assert r["facts"][1] == 1  # overdue
     assert len(r["bars"]) == 12 and sum(r["bars"]) == 1
     assert r["delta"] is None  # nothing in the previous window
@@ -222,7 +222,7 @@ def test_dashboard_counts_waiting_tasks_by_creator_kind(owner, client_user, work
     Task.objects.create(creator=owner, title="Review", status=Status.REVIEW)
     r = api_as(owner).get("/api/v1/reports/dashboard/")
     assert r.status_code == 200
-    assert (r.data["pending_new"], r.data["pending_client"], r.data["in_review"]) == (1, 1, 1)
+    assert (r.data["pending_new"], r.data["pending_client"], r.data["in_review"]) == (2, 1, 1)
 
 
 def test_dashboard_lists_today_and_overdue_tasks_soonest_first(owner):
@@ -235,11 +235,52 @@ def test_dashboard_lists_today_and_overdue_tasks_soonest_first(owner):
     assert r.data["overdue"] == 1
 
 
-def test_dashboard_forbidden_for_worker(worker):
-    assert api_as(worker).get("/api/v1/reports/dashboard/").status_code == 403
-
-
 def test_assistant_dashboard_is_scoped_by_visible_tasks(assistant, owner):
     Task.objects.create(creator=owner, title="Any", status=Status.OPEN)
     assert api_as(assistant).get("/api/v1/reports/dashboard/").data["pending_new"] == 1
     make_user("w3", Role.WORKER)
+
+
+def test_dashboard_counts_tasks_by_state_and_weekly_share(owner):
+    today = timezone.localdate()
+    Task.objects.create(
+        creator=owner, title="Done", status=Status.COMPLETED, completed_at=timezone.now(), due_date=today
+    )
+    Task.objects.create(creator=owner, title="Doing", status=Status.IN_PROGRESS, due_date=today)
+    Task.objects.create(creator=owner, title="Gone", status=Status.CANCELED, due_date=today)
+    data = api_as(owner).get("/api/v1/reports/dashboard/").data
+    assert (data["total"], data["in_progress"], data["completed"], data["canceled"]) == (3, 1, 1, 1)
+    assert (data["week_total"], data["week_percent"], data["week_delta"]) == (2, 50, 0)
+
+
+def test_dashboard_lists_the_admins_personal_tasks_and_directory_counts(owner, worker, client_user):
+    own = Task.objects.create(creator=owner, title="Mine", status=Status.OPEN, due_date=timezone.localdate())
+    Task.objects.create(creator=owner, title="For a client", client=client_user, status=Status.OPEN)
+    held = Task.objects.create(creator=owner, title="Held", status=Status.OPEN)
+    TaskAssignment.objects.create(task=held, worker=worker, assigned_by=owner)
+    r = api_as(owner).get("/api/v1/reports/dashboard/")
+    assert [str(t["id"]) for t in r.data["mine"]] == [str(own.pk)]
+    assert r.data["staff_count"] == 2 and r.data["client_count"] == 1  # owner + worker, one client
+    assert api_as(worker).get("/api/v1/reports/dashboard/").data["mine"] == []
+
+
+def test_overview_money_and_months(owner, assistant, worker):
+    api = api_as(owner)
+    first = api.get("/api/v1/reports/overview/", {"currency": "USD"})
+    assert first.status_code == 200
+    body = first.data
+    assert set(body) >= {"income", "expense", "profit", "tasks", "unfinished_value", "monthly", "year", "first_year"}
+    assert len(body["monthly"]) == 12
+    assert body["tasks"]["total"] == sum(body["tasks"][k] for k in ("done", "active", "canceled"))
+    # Workers never see money or the report.
+    assert api_as(worker).get("/api/v1/reports/overview/").status_code == 403
+
+
+def test_export_file_kinds(owner, worker):
+    for kind in ("staff", "clients", "finance", "tasks", "all"):
+        response = api_as(owner).get("/api/v1/reports/export-file/", {"kind": kind})
+        assert response.status_code == 200
+        assert response["Content-Type"].endswith("spreadsheetml.sheet")
+        assert response.content[:2] == b"PK"  # an xlsx is a zip
+    assert api_as(owner).get("/api/v1/reports/export-file/", {"kind": "nope"}).status_code == 400
+    assert api_as(worker).get("/api/v1/reports/export-file/", {"kind": "staff"}).status_code == 403

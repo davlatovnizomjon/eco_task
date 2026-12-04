@@ -21,8 +21,19 @@ class SectionHead extends StatelessWidget {
   /// True to draw a small chevron after the action link.
   final bool chevron;
 
+  /// Font size of the title in design pixels.
+  final double size;
+
   /// Builds the heading.
-  const SectionHead(this.title, {super.key, this.action, this.onAction, this.note, this.chevron = false});
+  const SectionHead(
+    this.title, {
+    super.key,
+    this.action,
+    this.onAction,
+    this.note,
+    this.chevron = false,
+    this.size = 16,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +53,7 @@ class SectionHead extends StatelessWidget {
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: theme.textStyle.copyWith(fontSize: 16.sp, fontWeight: FontWeight.w700),
+            style: theme.textStyle.copyWith(fontSize: size.sp, fontWeight: FontWeight.w700),
           ),
         ),
         if (action != null)

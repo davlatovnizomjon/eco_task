@@ -1,24 +1,24 @@
-# Settings sheets: appearance (admin) — Test Plan
+# Settings tab (admin) — board 5.1, 5.10
 
 A plan for an AI to execute against; nothing here is run unless the user asks.
 
-## 1. API Test
+## 1. API test
 
-- [ ] No network endpoints: this feature only reads/writes local state (see sections 2–4).
+### `CompanyRepository.getSettings` / `saveSettings` — GET and PATCH `legal/settings/`
 
-## 2. Mobile/Web Integration Test
+- [ ] GET answers `auto_accept_orders` and `default_currency` (`USD` or `UZS`) to any signed-in person; PATCH changes them for the owner only (others 403).
 
-- [ ] The choice persists through `LocalStore` and is restored after an app restart: theme mode and notification switch.
-- [ ] Run on a real or emulated Android/iOS device with `AppConfig.useMockData = true` and again against the live API.
+## 2. Mobile/Web integration test
 
-## 3. UI Test
+- [ ] “Foydalanuvchilar” opens the staff and client lists; “E’lon yuborish” opens the announcement form; “Biz haqimizda”, “Foydalanish shartlari” and “Maxfiylik siyosati” open their editors.
+- [ ] The “Avtomatik qabul qilish” switch saves at once and goes back with an error toast when the server refuses. With it on, a client's new order is open (“Yangi”) without confirmation.
+- [ ] “Valyuta” opens a two-item menu (`$`, so‘m) under the row; the pick is saved and becomes the currency a new task starts with.
 
-- [ ] No overflow or clipping at a small phone width (320 px) and a tablet width (768 px); long names and translated strings truncate with an ellipsis.
-- [ ] Light and dark themes both read correctly; switching the theme in the profile repaints this screen without losing its state.
-- [ ] Uzbek Latin, Uzbek Cyrillic and Russian all render without missing keys or layout breaks.
-- [ ] The design matches the `Eco Tasks — mobile app` board of this screen 1:1 (sizes, colors, radii, icons) in light and dark themes.
-- [ ] Both sheets open from the profile rows with a grab handle, a title and a close action; the active option is bold with a green check.
-- [ ] Choosing the dark theme repaints the whole app at once, including the screens already open under the sheet.
+## 3. UI test
 
-## 4. Logical/Business Test
+- [ ] Large “Sozlamalar” title and three cards under small captions (Foydalanuvchilar, Ish jarayoni, Kompaniya); a short page does not scroll; the last card clears the floating tab bar.
+- [ ] Account actions that used to live here (appearance, login and password, language, sign-out) are in the side menu.
 
+## 4. Logical/Business test
+
+- [ ] The appearance sheet reads and writes the app-wide `SettingsRepository`; there is no bloc for it.

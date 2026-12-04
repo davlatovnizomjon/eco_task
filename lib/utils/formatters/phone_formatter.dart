@@ -12,6 +12,9 @@ class PhoneFormatter {
   /// Country code every stored number carries.
   static const _countryCode = '998';
 
+  /// The code as a field shows it in front of the typed part.
+  static const countryPrefix = '+$_countryCode';
+
   /// Digits in a full national number, country code included.
   static const _fullLength = 12;
 
@@ -31,6 +34,15 @@ class PhoneFormatter {
     return '+${digits.substring(0, 3)} ${digits.substring(3, 5)} '
         '${digits.substring(5, 8)} ${digits.substring(8, 10)} '
         '${digits.substring(10)}';
+  }
+
+  /// The part of [raw] after the country code, as `90 123 45 67` — the text of a field that shows [countryPrefix] itself.
+  static String national(String? raw) {
+    var digits = digitsOf(raw);
+    if (digits.startsWith(_countryCode)) digits = digits.substring(_countryCode.length);
+    return const LocalPhoneInputFormatter()
+        .formatEditUpdate(TextEditingValue.empty, TextEditingValue(text: digits))
+        .text;
   }
 
   /// The API form of [raw] — `+998901234567`, or an empty string when the
@@ -70,6 +82,35 @@ class PhoneInputFormatter extends TextInputFormatter {
     if (digits.length > 12) digits = digits.substring(0, 12);
 
     final buffer = StringBuffer('+');
+    for (var i = 0; i < digits.length; i++) {
+      if (_spaceAfter.contains(i)) buffer.write(' ');
+      buffer.write(digits[i]);
+    }
+    final text = buffer.toString();
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+}
+
+/// Types only the part after the country code, as `90 123 45 67`, for a field that draws [PhoneFormatter.countryPrefix]
+/// itself. A pasted full number loses its code.
+class LocalPhoneInputFormatter extends TextInputFormatter {
+  /// Builds the formatter.
+  const LocalPhoneInputFormatter();
+
+  /// Digit positions after which a space is inserted.
+  static const _spaceAfter = {2, 5, 7};
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    var digits = PhoneFormatter.digitsOf(newValue.text);
+    // Only a whole pasted number is 12 digits long: typing never gets there.
+    if (digits.length >= 12 && digits.startsWith('998')) digits = digits.substring(3);
+    if (digits.length > 9) digits = digits.substring(0, 9);
+
+    final buffer = StringBuffer();
     for (var i = 0; i < digits.length; i++) {
       if (_spaceAfter.contains(i)) buffer.write(' ');
       buffer.write(digits[i]);

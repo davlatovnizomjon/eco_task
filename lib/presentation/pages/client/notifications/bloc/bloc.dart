@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:eco_task/domain/common/enums/screen_status.dart';
 import 'package:eco_task/helpers/response_helper.dart';
+import 'package:eco_task/infrastructure/repository/app_update_repository.dart';
 import 'package:eco_task/infrastructure/repository/notifications_repository.dart';
 import 'package:eco_task/domain/common/enums/notification_kind.dart';
 import 'package:eco_task/infrastructure/dto/models/notification_model.dart';
@@ -11,13 +12,26 @@ part 'event.dart';
 part 'state.dart';
 
 /// Drives the inbox: a filtered, server-paged list served cache-first, plus the
-/// mark-as-read actions.
+/// mark-as-read actions, which update the rows in place.
 class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
   /// Data source of the inbox; owned by the app root.
   final NotificationsRepository repository;
 
+  /// Knows where the app can be updated from; owned by the app root.
+  final AppUpdateRepository updates;
+
   /// Wires the handlers of the inbox.
-  NotificationsBloc({required this.repository}) : super(const NotificationsState()) {
+  NotificationsBloc({required this.repository, required this.updates}) : super(const NotificationsState()) {
+    on<NotificationsStoreRequested>((event, emit) async {
+      try {
+        final url = (await updates.check()).storeUrl;
+        // No published link: say that something went wrong instead of doing nothing.
+        if (url.isEmpty) return emit(state.copyWith(response: const UnExpectedErrorResponse()));
+        emit(state.copyWith(storeUrl: url));
+      } catch (e) {
+        emit(state.copyWith(response: e is ScreenResponse ? e : const UnExpectedErrorResponse()));
+      }
+    });
     on<NotificationsStarted>((event, emit) => _fetch(emit, refreshing: false));
     on<NotificationsRefreshed>((event, emit) => _fetch(emit, refreshing: true));
     on<NotificationsGroupChanged>((event, emit) {
@@ -91,13 +105,25 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
     }
   }
 
-  /// Marks one entry (or all) as read and reloads the list and the badge.
+  /// Marks one entry (or all) as read: the request runs in the background and, once the server confirms it, only the
+  /// rows already on screen are updated — nothing is reloaded, so no loading is ever shown.
   Future<void> _onMarkedRead(NotificationsMarkedRead event, Emitter<NotificationsState> emit) async {
+    /// True for the rows this request is about and that are still unread.
+    bool concerns(NotificationModel n) => !n.isRead && (event.id == null || n.id == event.id);
+    // An entry that is already read needs no request.
+    if (!state.items.any(concerns)) return;
     try {
       await repository.markRead(id: event.id);
-      await _fetch(emit, refreshing: false);
+      emit(state.copyWith(items: [for (final n in state.items) concerns(n) ? n.asRead() : n]));
     } catch (e) {
       emit(state.copyWith(response: e is ScreenResponse ? e : const UnExpectedErrorResponse()));
+      return;
+    }
+    // The badge of the menu follows; a failure here changes nothing on this page.
+    try {
+      await repository.refreshUnread();
+    } catch (_) {
+      // It is counted again on the next load.
     }
   }
 }

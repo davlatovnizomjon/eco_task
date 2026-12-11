@@ -62,6 +62,12 @@ enum Routes {
   /// A voice or video call; `:id` is the call id, or `new` to start one (query `conversation` and `kind`).
   call('/call/:id'),
 
+  /// The admin's report screen (opened from the side menu).
+  reports('/reports'),
+
+  /// The admin's settings screen (opened from the side menu).
+  settings('/settings'),
+
   /// One statistics screen of the report tab (admin and manager); `:kind` is a `StatsKind` name.
   stats('/reports/:kind'),
 

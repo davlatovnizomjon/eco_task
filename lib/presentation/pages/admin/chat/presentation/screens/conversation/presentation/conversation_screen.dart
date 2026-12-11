@@ -391,7 +391,7 @@ class _ConversationViewState extends State<_ConversationView> {
                               onTap: () => context.push(Routes.chatMedia.of(conversation.id)),
                             ),
                             (
-                              icon: AppIcons.bell,
+                              icon: conversation.muted ? AppIcons.bell : AppIcons.bellOff,
                               label: (conversation.muted ? TrWords.admMenuUnmute : TrWords.admMenuMute).tr(),
                               danger: false,
                               onTap: () => bloc.add(ConversationMuted(!conversation.muted)),

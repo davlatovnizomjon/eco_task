@@ -1,6 +1,7 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/domain/common/enums/stats_kind.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
 
@@ -10,6 +11,7 @@ import 'company_text/company_text.dart';
 import 'notifications/notifications.dart';
 import 'profile/profile.dart';
 import 'reports/reports.dart';
+import 'settings/settings.dart';
 import 'tasks/tasks.dart';
 import 'team/team.dart';
 
@@ -26,6 +28,8 @@ const adminRoutes = <Routes>{
   Routes.taskDetail,
   Routes.taskEdit,
   Routes.myTask,
+  Routes.reports,
+  Routes.settings,
   Routes.stats,
   Routes.team,
   Routes.memberForm,
@@ -52,6 +56,9 @@ Widget adminScreen(Routes route, GoRouterState s) {
       editId: s.pathParameters['id'],
       pickStaff: s.uri.queryParameters['pick'] == 'staff',
     ),
+    // Both open from the side menu, above the shell, so each gets its own page background.
+    Routes.reports => Scaffold(backgroundColor: theme.background, body: const ReportsScreen()),
+    Routes.settings => Scaffold(backgroundColor: theme.background, body: const SettingsScreen()),
     Routes.stats => StatsScreen(kind: StatsKind.fromName(s.pathParameters['kind'])),
     Routes.myTask => TaskDetailScreen(taskId: s.pathParameters['id']!),
     Routes.team => const TeamScreen(),

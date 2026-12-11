@@ -6,20 +6,16 @@ import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/infrastructure/repository/chat_repository.dart';
 import 'package:eco_task/infrastructure/repository/notifications_repository.dart';
 import 'package:eco_task/infrastructure/repository/session_repository.dart';
-import 'package:eco_task/presentation/pages/admin/dashboard/dashboard.dart';
 import 'package:eco_task/presentation/pages/admin/profile/profile.dart';
-import 'package:eco_task/presentation/pages/admin/reports/reports.dart';
-import 'package:eco_task/presentation/pages/admin/settings/settings.dart';
 import 'package:eco_task/presentation/pages/admin/tasks/tasks.dart';
-import 'package:eco_task/presentation/public/widgets/floating_tab_bar.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
-import 'package:eco_task/presentation/routes/home_tab.dart';
 
 import '../bloc/bloc.dart';
 import 'widgets/admin_drawer.dart';
+import 'widgets/chat_fab.dart';
 
-/// Provides [MainBloc] (unread badge refresh). Signed-in UI of the admin role: five sections (home, tasks, chat,
-/// reports, profile) kept alive under a floating bottom tab bar; every other screen is pushed from them.
+/// Provides [MainBloc] (unread badge refresh). Signed-in UI of the admin role: ONE home page, the task list, with the
+/// side menu ([AdminDrawer]) and the round general-chat button; there is no tab bar, every other screen is pushed.
 class AdminShell extends StatelessWidget {
   /// Builds the admin shell.
   const AdminShell({super.key});
@@ -38,49 +34,29 @@ class AdminShell extends StatelessWidget {
         // Signs out from the side menu.
         BlocProvider(create: (ctx) => ProfileBloc(session: RepositoryProvider.of<SessionRepository>(ctx))),
       ],
-      child: ValueListenableBuilder<int>(
-        valueListenable: homeTab,
-        builder: (context, selected, _) {
-          const sections = <Widget>[
-            DashboardScreen(),
-            TasksScreen(),
-            // The chat tab opens the general room above the shell, so it has no section of its own.
-            SizedBox.shrink(),
-            ReportsScreen(),
-            SettingsScreen(),
-          ];
-          final index = selected.clamp(0, sections.length - 1);
-          return Scaffold(
-            backgroundColor: theme.background,
-            drawer: const AdminDrawer(),
-            body: Stack(
-              children: [
-                Positioned.fill(
-                  child: IndexedStack(index: index, children: sections),
-                ),
-                FloatingTabBar(
-                  selected: index,
-                  onSelected: (i) async {
-                    if (i != 2) {
-                      homeTab.value = i;
-                      return;
-                    }
+      child: Scaffold(
+        backgroundColor: theme.background,
+        drawer: const AdminDrawer(),
+        body: Stack(
+          children: [
+            // The task list is the whole home page: reports, settings and everything else open from the menu.
+            const Positioned.fill(child: TasksScreen()),
+            Positioned(
+              right: 20.w,
+              bottom: 16.h + MediaQuery.of(context).padding.bottom.clamp(14.h, 60.h),
+              child: Builder(
+                builder: (context) => ChatFab(
+                  unread: chatUnread,
+                  onTap: () async {
                     final bloc = context.read<MainBloc>();
                     await context.push(Routes.chat.of('general'));
                     if (!bloc.isClosed) bloc.add(const MainStarted());
                   },
-                  items: [
-                    TabBarItem(icon: AppIcons.home, label: TrWords.navHome.tr()),
-                    TabBarItem(icon: AppIcons.tasks, label: TrWords.tasksTitle.tr()),
-                    TabBarItem(icon: AppIcons.msg, label: TrWords.admNavChat.tr(), badge: chatUnread, cta: true),
-                    TabBarItem(icon: AppIcons.chart, label: TrWords.dashReportShort.tr()),
-                    TabBarItem(icon: AppIcons.settings, label: TrWords.admNavSettings.tr()),
-                  ],
                 ),
-              ],
+              ),
             ),
-          );
-        },
+          ],
+        ),
       ),
     );
   }

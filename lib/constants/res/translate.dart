@@ -2401,6 +2401,27 @@ abstract final class TrWords {
   /// Chiqish
   static const admLogout = 'adm.logout';
 
+  /// UI text slot `adm.st_wait`, shown as "Kutilmoqda" in Uzbek.
+  static const admStWait = 'adm.st_wait';
+
+  /// UI text slot `adm.st_open`, shown as "Ochiq" in Uzbek.
+  static const admStOpen = 'adm.st_open';
+
+  /// UI text slot `adm.st_prog`, shown as "Bajarilmoqda" in Uzbek.
+  static const admStProg = 'adm.st_prog';
+
+  /// UI text slot `adm.to_top`, shown as "Tepaga qaytish" in Uzbek.
+  static const admToTop = 'adm.to_top';
+
+  /// UI text slot `adm.no_addr`, shown as "Manzil ko‘rsatilmagan" in Uzbek.
+  static const admNoAddr = 'adm.no_addr';
+
+  /// UI text slot `adm.no_time`, shown as "Vaqt belgilanmagan" in Uzbek.
+  static const admNoTime = 'adm.no_time';
+
+  /// UI text slot `adm.search_none_d2`, shown as "Boshqa so‘z bilan qidirib ko‘ring" in Uzbek.
+  static const admSearchNoneD2 = 'adm.search_none_d2';
+
   /// Hammasi
   static const admAll = 'adm.all';
 

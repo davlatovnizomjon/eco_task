@@ -17,8 +17,18 @@ class LargeTitleHeader extends StatelessWidget {
   /// Replaces the title text (home greeting row); the title is then only used for semantics.
   final Widget? custom;
 
+  /// Widget before the title (a back button on a pushed screen); omitted when null.
+  final Widget? leading;
+
   /// Builds the header.
-  const LargeTitleHeader({super.key, required this.title, this.actions = const [], this.bottom, this.custom});
+  const LargeTitleHeader({
+    super.key,
+    required this.title,
+    this.actions = const [],
+    this.bottom,
+    this.custom,
+    this.leading,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +47,7 @@ class LargeTitleHeader extends StatelessWidget {
                 custom ??
                 Row(
                   children: [
+                    if (leading != null) ...[leading!, 4.w.width],
                     Expanded(
                       child: Text(
                         title,

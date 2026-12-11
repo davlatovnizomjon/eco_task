@@ -952,7 +952,14 @@
     "me": "You",
     "media_photos": "Photos and videos",
     "media_files": "Files",
-    "media_empty": "No files yet"
+    "media_empty": "No files yet",
+    "st_wait": "Pending",
+    "st_open": "Open",
+    "st_prog": "In progress",
+    "to_top": "Back to top",
+    "no_addr": "No address",
+    "no_time": "No time set",
+    "search_none_d2": "Try another word"
   },
   "rpt": {
     "title": "Report",

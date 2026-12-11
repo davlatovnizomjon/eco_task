@@ -51,7 +51,7 @@ class PinnedBanner extends StatelessWidget {
               ),
             ),
             10.w.width,
-            AppIcon(AppIcons.pin, size: 18.sp, color: theme.grayText),
+            AppIcon(AppIcons.pushpin, size: 18.sp, color: theme.grayText),
           ],
         ),
       ),

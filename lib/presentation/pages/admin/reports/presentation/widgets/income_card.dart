@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:eco_task/constants/constants.dart';
+import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/infrastructure/dto/models/report_overview.dart';
 import 'package:eco_task/presentation/public/widgets/shimmer_box.dart';
 import 'package:eco_task/utils/formatters/money_formatter.dart';
@@ -144,7 +145,7 @@ class IncomeCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _Mini(
-                  icon: Icons.north_east_rounded,
+                  icon: AppIcons.trendUp,
                   color: theme.primary,
                   label: TrWords.rptProfit.tr(),
                   value: figure(overview?.profit, mini.copyWith(color: theme.primary), 80, 18),
@@ -153,7 +154,7 @@ class IncomeCard extends StatelessWidget {
               8.w.width,
               Expanded(
                 child: _Mini(
-                  icon: Icons.south_east_rounded,
+                  icon: AppIcons.trendDown,
                   color: theme.warn,
                   label: TrWords.rptExpense.tr(),
                   value: figure(overview?.expense, mini.copyWith(color: theme.warn), 80, 18),
@@ -170,7 +171,7 @@ class IncomeCard extends StatelessWidget {
 /// One of the two small cards under the amount: a tinted arrow tile, a caption and the figure.
 class _Mini extends StatelessWidget {
   /// Arrow glyph.
-  final IconData icon;
+  final String icon;
 
   /// Color of the tile and the figure.
   final Color color;
@@ -202,7 +203,9 @@ class _Mini extends StatelessWidget {
               color: Color.alphaBlend(color.withValues(alpha: 0.14), theme.cardColor),
               borderRadius: 9.circular,
             ),
-            child: Icon(icon, size: 16.sp, color: color),
+            child: Center(
+              child: AppIcon(icon, size: 16.sp, color: color),
+            ),
           ),
           8.w.width,
           Expanded(

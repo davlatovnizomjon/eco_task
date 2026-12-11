@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/domain/common/enums/screen_status.dart';
 import 'package:eco_task/helpers/response_helper.dart';
 import 'package:eco_task/infrastructure/repository/reports_repository.dart';
 import 'package:eco_task/presentation/public/widgets/empty_view.dart';
-import 'package:eco_task/presentation/public/widgets/floating_tab_bar.dart';
 import 'package:eco_task/presentation/public/widgets/header_action.dart';
 import 'package:eco_task/presentation/public/widgets/large_title_header.dart';
-import 'package:eco_task/presentation/routes/home_tab.dart';
 
 import '../overview/bloc/bloc.dart';
 import 'dialogs/export_sheet/export_sheet.dart';
@@ -51,6 +50,7 @@ class _ReportsView extends StatelessWidget {
           children: [
             LargeTitleHeader(
               title: TrWords.rptTitle.tr(),
+              leading: HeaderAction(icon: AppIcons.left, onTap: () => context.pop()),
               actions: [
                 Semantics(
                   button: true,
@@ -76,7 +76,7 @@ class _ReportsView extends StatelessWidget {
                       onRetry: () => bloc.add(const OverviewRefreshed()),
                     )
                   : Padding(
-                      padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, FloatingTabBar.inset(context)),
+                      padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 24.h + MediaQuery.of(context).padding.bottom),
                       child: Column(
                         children: [
                           IncomeCard(
@@ -88,8 +88,8 @@ class _ReportsView extends StatelessWidget {
                           TasksCard(
                             overview: overview,
                             currency: state.currency,
-                            // The tasks are the shell's second tab.
-                            onOpenTasks: () => homeTab.value = 1,
+                            // The task list is the shell's home page, right under this screen.
+                            onOpenTasks: () => context.pop(),
                           ),
                           12.h.height,
                           Expanded(

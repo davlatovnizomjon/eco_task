@@ -36,8 +36,8 @@ Project-specific decisions that refine (never weaken) the shared skills.
    channel on the same REST API with the client's own token; service requests are the backend's `apps/client_requests`
    (staff manage them through `PATCH /requests/{id}/`).
 8. **One UI folder per role.** `pages/` contains only `auth` and `admin` (OWNER), `manager` (ASSISTANT), `worker`,
-   `client`. Each role has `main/` (admin, manager, worker: five sections under the floating bottom
-   `FloatingTabBar`; client: one home page with a left menu), its own copy of each feature it uses (own bloc/screens/tests; profile is
+   `client`. Each role has `main/` (manager, worker: five sections under the floating bottom
+   `FloatingTabBar`; admin: the task list as ONE home page with a left menu and a round chat button, reports and settings opened from the menu; client: one home page with a left menu), its own copy of each feature it uses (own bloc/screens/tests; profile is
    `ProfileFrame` + the role's profile screen) and `<role>_routes.dart`, the route table the router consults by role.
    Roles never import each other; the duplication is deliberate so each UI evolves independently. `homeTab` is the
    selected section; keep the section order so indexes other screens assign (1 = tasks, 3 = calendar/notifications) hold.

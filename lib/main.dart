@@ -53,7 +53,7 @@ Future<void> main() async {
 
   runApp(
     EasyLocalization(
-      supportedLocales: const [Locale('uz'), Locale('ru'), Locale('en')],
+      supportedLocales: const [Locale('uz'), Locale('uz', 'Cyrl'), Locale('ru')],
       fallbackLocale: const Locale('uz'),
       path: 'assets/translations',
       child: EcoTasksApp(session: session, settings: SettingsRepository(local), loginLock: LoginLockRepository(local)),

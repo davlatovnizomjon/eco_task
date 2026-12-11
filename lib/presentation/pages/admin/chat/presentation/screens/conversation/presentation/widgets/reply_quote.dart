@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:eco_task/constants/constants.dart';
+import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/infrastructure/dto/models/chat_message.dart';
 import 'package:eco_task/infrastructure/dto/models/file_attachment.dart';
 
@@ -66,7 +67,7 @@ class ReplyQuote extends StatelessWidget {
               onTap: onClose,
               child: Padding(
                 padding: EdgeInsets.only(left: 8.w),
-                child: Icon(Icons.close_rounded, size: 18.sp, color: theme.grayText),
+                child: AppIcon(AppIcons.x, size: 18.sp, color: theme.grayText),
               ),
             ),
         ],

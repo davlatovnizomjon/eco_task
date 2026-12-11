@@ -29,6 +29,10 @@ class RefreshList extends StatefulWidget {
   /// True to use [padding] exactly as given, without the extra top gap and bottom system inset added otherwise.
   final bool exactPadding;
 
+  /// Controller of the list's scroll, when the screen needs the offset (a shadow under the header, "back to top"); the
+  /// list creates its own when null.
+  final ScrollController? controller;
+
   /// True when the load failed: with no [children], [errorPlaceholder] is shown instead of [emptyPlaceholder].
   final bool isError;
 
@@ -46,6 +50,7 @@ class RefreshList extends StatefulWidget {
     this.onLoadMore,
     this.isLoadingMore = false,
     this.padding = EdgeInsets.zero,
+    this.controller,
     this.gap = 12,
     this.exactPadding = false,
     this.isError = false,
@@ -59,8 +64,11 @@ class RefreshList extends StatefulWidget {
 
 /// Owns the scroll controller that detects "near the end".
 class _RefreshListState extends State<RefreshList> {
+  /// The list's own controller, used when the screen passes none.
+  final _own = ScrollController();
+
   /// Controller observed for the load-more trigger.
-  final _controller = ScrollController();
+  ScrollController get _controller => widget.controller ?? _own;
 
   @override
   void initState() {
@@ -69,8 +77,18 @@ class _RefreshListState extends State<RefreshList> {
   }
 
   @override
+  void didUpdateWidget(RefreshList old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      (old.controller ?? _own).removeListener(_onScroll);
+      _controller.addListener(_onScroll);
+    }
+  }
+
+  @override
   void dispose() {
-    _controller.dispose();
+    _controller.removeListener(_onScroll);
+    _own.dispose();
     super.dispose();
   }
 

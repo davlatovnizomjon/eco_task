@@ -112,7 +112,7 @@ class MessageActionsSheet extends StatelessWidget {
     final rows = [
       (MessageAction.reply, AppIcons.reply, TrWords.ch2Reply.tr(), false),
       (MessageAction.copy, AppIcons.copy, TrWords.ch2Copy.tr(), false),
-      (MessageAction.pin, AppIcons.pin, (pinned ? TrWords.ch2Unpin : TrWords.ch2Pin).tr(), false),
+      (MessageAction.pin, AppIcons.pushpin, (pinned ? TrWords.ch2Unpin : TrWords.ch2Pin).tr(), false),
       if (canEdit) (MessageAction.edit, AppIcons.edit, TrWords.ch2Edit.tr(), false),
       if (canDelete) (MessageAction.delete, AppIcons.trash, TrWords.ch2Delete.tr(), true),
     ];

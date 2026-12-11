@@ -6,17 +6,16 @@ import 'package:go_router/go_router.dart';
 
 import 'package:eco_task/infrastructure/repository/session_repository.dart';
 import 'package:eco_task/presentation/pages/admin/profile/profile.dart';
-import 'package:eco_task/presentation/pages/admin/settings/settings.dart';
 import 'package:eco_task/domain/common/enums/status_tone.dart';
 import 'package:eco_task/presentation/public/dialogs/confirm_dialog.dart';
-import 'package:eco_task/presentation/public/dialogs/language_sheet.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
 
 import 'drawer_header.dart';
 import 'drawer_row.dart';
+import 'language_popover.dart';
 
-/// The admin's side menu, built like the client's: the account header (avatar, name, phone, "Admin"), "Profilni tahrirlash"
-/// "Til" (the language sheet) and "Chiqish" pinned to the bottom. Signs out through the shell's
+/// The admin's side menu (board 4.1): the account header (avatar, name, phone), "Hisobot", "Sozlamalar", "Profilni
+/// tahrirlash", "Til" (opens the [LanguagePopover] under the row) and "Chiqish" pinned to the bottom. Signs out through the shell's
 /// [ProfileBloc].
 class AdminDrawer extends StatelessWidget {
   /// Builds the menu.
@@ -63,29 +62,32 @@ class AdminDrawer extends StatelessWidget {
                 child: Column(
                   children: [
                     DrawerRow(
+                      icon: AppIcons.chart,
+                      tone: StatusTone.info,
+                      title: TrWords.dashReportShort.tr(),
+                      onTap: () => context.push(Routes.reports.path),
+                    ),
+                    DrawerRow(
+                      icon: AppIcons.settings,
+                      tone: StatusTone.warn,
+                      title: TrWords.admNavSettings.tr(),
+                      onTap: () => context.push(Routes.settings.path),
+                    ),
+                    DrawerRow(
                       icon: AppIcons.edit,
                       title: TrWords.admEditProfile.tr(),
                       // The menu stays open behind the pushed screen.
                       onTap: () => context.push(Routes.profileEdit.path),
                     ),
-                    DrawerRow(
-                      icon: AppIcons.system,
-                      tone: StatusTone.neutral,
-                      title: TrWords.pfLook.tr(),
-                      onTap: () => ThemeSheet.show(context),
-                    ),
-                    DrawerRow(
-                      icon: AppIcons.key,
-                      tone: StatusTone.neutral,
-                      title: TrWords.accLoginPwd.tr(),
-                      onTap: () => context.push(Routes.loginChange.path),
-                    ),
-                    DrawerRow(
-                      icon: AppIcons.globe,
-                      tone: StatusTone.info,
-                      title: TrWords.pfLang.tr(),
-                      value: LanguageSheet.currentName(context),
-                      onTap: () => LanguageSheet.show(context),
+                    // The row's own context anchors the language menu right under it.
+                    Builder(
+                      builder: (rowContext) => DrawerRow(
+                        icon: AppIcons.globe,
+                        tone: StatusTone.neutral,
+                        title: TrWords.pfLang.tr(),
+                        value: LanguagePopover.currentName(context),
+                        onTap: () => LanguagePopover.show(rowContext),
+                      ),
                     ),
                   ],
                 ),

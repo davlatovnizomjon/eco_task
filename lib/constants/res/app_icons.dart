@@ -252,4 +252,40 @@ abstract final class AppIcons {
 
   /// SVG asset of the `xc` glyph.
   static const xc = 'assets/icons/xc.svg';
+
+  /// SVG asset of the `eco` glyph.
+  static const eco = 'assets/icons/eco.svg';
+
+  /// SVG asset of the `locate` glyph.
+  static const locate = 'assets/icons/locate.svg';
+
+  /// SVG asset of the `lock2` glyph.
+  static const lock2 = 'assets/icons/lock2.svg';
+
+  /// SVG asset of the `mail` glyph.
+  static const mail = 'assets/icons/mail.svg';
+
+  /// SVG asset of the `menu` glyph.
+  static const menu = 'assets/icons/menu.svg';
+
+  /// SVG asset of the `pinf` glyph.
+  static const pinFilled = 'assets/icons/pinf.svg';
+
+  /// SVG asset of the `sort` glyph.
+  static const sort = 'assets/icons/sort.svg';
+
+  /// SVG asset of the `stop` glyph.
+  static const stop = 'assets/icons/stop.svg';
+
+  /// SVG asset of the `pushpin` glyph.
+  static const pushpin = 'assets/icons/pushpin.svg';
+
+  /// SVG asset of the `bell_off` glyph.
+  static const bellOff = 'assets/icons/bell_off.svg';
+
+  /// SVG asset of the `trend_up` glyph.
+  static const trendUp = 'assets/icons/trend_up.svg';
+
+  /// SVG asset of the `trend_down` glyph.
+  static const trendDown = 'assets/icons/trend_down.svg';
 }

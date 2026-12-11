@@ -1,33 +1,31 @@
-# Admin UI (bottom tab bar) — Test Plan
+# Admin UI (home page + side menu) — Test Plan
 
 A plan for an AI to execute against; nothing here is run unless the user asks.
 
 ## 1. API Test
 
-- [ ] No endpoints of its own: the sections reuse the repositories of their features; see their plans.
-- [ ] Auth error: an expired token on any section → 401 → the session is cleared and the router returns to sign-in.
+- [ ] No endpoints of its own: the home page reuses the repositories of its features; see their plans.
+- [ ] Auth error: an expired token on any screen → 401 → the session is cleared and the router returns to sign-in.
 
 ## 2. Mobile/Web Integration Test
 
-- [ ] Sign in as `jamshid` (admin): the floating bottom bar shows Asosiy, Vazifalar, Chat, Hisobot and Sozlamalar.
+- [ ] Sign in as `jamshid` (admin): the home page is the task list (“Vazifalar”); there is NO bottom tab bar and NO dashboard.
 - [ ] Run on a real or emulated Android/iOS device with `AppConfig.useMockData = true` and again against the live API.
 
 ## 3. UI Test
 
-- [ ] The bar is a rounded pill floating 12 px from the sides and above the system gesture area; the selected ordinary tab has a tinted pill that slides to the new tab in about 280 ms while the icon and label colours fade; it also slides when the tab is changed from elsewhere in the app.
-- [ ] The Chat slot is the round primary (green) call-to-action circle with the white chat glyph and no label; nothing white or tinted shows around the circle; its red unread badge sits at the circle's top right. The other tabs show their label and no badge.
-- [ ] No overflow or clipping at a small phone width (320 px) and a tablet width (768 px); the five items stay equally wide.
-- [ ] Light and dark themes both read correctly; Uzbek, Russian and English render without missing keys.
+- [ ] Header (boards 1.x): burger (opens the side menu), “Vazifalar” 20 px bold, bell with a red unread badge (opens notifications) and “+” (opens the new-task form); a translucent surface with a hairline underneath.
+- [ ] Under it a 44 px search field and a 44 px filter button (see the tasks plan).
+- [ ] The round chat button sits at the bottom right (58 px, green gradient, 20 px from the right edge): a white unread pill at its top right, two rings that expand and fade every 2.4 s and a short wiggle of the chat glyph; with “reduce motion” on, nothing moves. A tap opens the general chat; coming back refreshes the badges.
+- [ ] No overflow or clipping at 320 px and 768 px widths; light and dark themes both read correctly; Uzbek Latin, Uzbek Cyrillic and Russian render without missing keys.
 
 ## 4. Logical/Business Test
 
-- [ ] Section state is kept when switching tabs (`IndexedStack`); every other screen opens above the shell with a Back chevron.
-- [ ] Any screen can switch the selected tab through `homeTab` (0 home, 1 tasks, 2 chat, 3 reports, 4 profile).
-- [ ] Signing out from the profile asks for confirmation, clears the session and resets the selected tab to home.
+- [ ] “Hisobot” and “Sozlamalar” are pushed screens (with a Back chevron) opened from the side menu; going back returns to the task list.
+- [ ] Signing out from the menu asks for confirmation, clears the session and returns to sign-in.
 
-## 5. Side menu (boards 1.7, 1.11)
+## 5. Side menu (board 4.1)
 
-- [ ] The home avatar opens the menu: name, phone, “Admin”, “Profilni tahrirlash”, “Til” (language sheet), “Chiqish” (asks to confirm).
-- [ ] Board 1.1: the tab bar reads Asosiy, Vazifalar, Chat, Hisobot, Sozlamalar; Chat is the round green slot with the unread badge, and the last tab has the gear glyph.
-- [ ] The side menu looks like the client's: the header (avatar, name, phone, “Admin” chip), a 56 px “Profilni tahrirlash” row with a tinted tile and chevron, “Chiqish” in red pinned to the bottom; a “Til” row below it (globe tile, current language name) that opens the O‘zbekcha / Русский / English sheet; picking one switches the whole app at once and is remembered. A tap on a row splashes; the menu stays open behind the pushed screen.
-- [ ] Board 1.1: the bottom bar is the rounded floating pill (`FloatingTabBar`); the Chat slot is the green circle with the unread badge. The home header has the avatar, the greeting, the bell and a menu button; the avatar and the menu button both open the side menu.
+- [ ] The burger opens the menu (304 px wide, 24 px radius on the right edge, dimmed scrim): the account header (64 px avatar, name 16 px bold, phone), then exactly four rows — “Hisobot”, “Sozlamalar”, “Profilni tahrirlash” and “Til” (current language on the right) — and “Chiqish” in red pinned to the bottom behind a hairline (asks to confirm). There is NO “Admin” chip, NO theme row and NO “Login va parol” row.
+- [ ] “Til” (board 4.3) opens a small popover card (200 px wide, 16 px radius) right under the row, not a bottom sheet: a flag and the name — O‘zbekcha, Ўзбекча, Русский — separated by hairlines; the current one is bold with a green check. Picking one switches the whole app at once, is remembered and closes the popover; tapping outside closes it unchanged.
+- [ ] A tap on a row splashes; the menu stays open behind a pushed screen.

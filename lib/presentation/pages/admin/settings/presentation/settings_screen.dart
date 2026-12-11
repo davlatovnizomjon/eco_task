@@ -3,12 +3,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:eco_task/constants/constants.dart';
+import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/domain/common/enums/status_tone.dart';
 import 'package:eco_task/helpers/response_helper.dart';
 import 'package:eco_task/infrastructure/repository/company_repository.dart';
 import 'package:eco_task/presentation/public/widgets/card_widget.dart';
 import 'package:eco_task/presentation/public/widgets/eco_switch.dart';
-import 'package:eco_task/presentation/public/widgets/floating_tab_bar.dart';
+import 'package:eco_task/presentation/public/widgets/header_action.dart';
 import 'package:eco_task/presentation/public/widgets/large_title_header.dart';
 import 'package:eco_task/presentation/public/widgets/setting_row.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
@@ -75,7 +76,7 @@ class _SettingsViewState extends State<_SettingsView> {
                 Expanded(
                   child: Text(label, style: theme.textStyle.copyWith(fontWeight: FontWeight.w600)),
                 ),
-                if (code == current) Icon(Icons.check_rounded, size: 18.sp, color: theme.primary),
+                if (code == current) AppIcon(AppIcons.check, size: 18.sp, color: theme.primary),
               ],
             ),
           ),
@@ -111,12 +112,15 @@ class _SettingsViewState extends State<_SettingsView> {
         final currency = state.settings?.currency ?? 'USD';
         return Column(
           children: [
-            LargeTitleHeader(title: TrWords.csTitle.tr()),
+            LargeTitleHeader(
+              title: TrWords.csTitle.tr(),
+              leading: HeaderAction(icon: AppIcons.left, onTap: () => context.pop()),
+            ),
             Expanded(
               child: ListView(
                 // A short page does not move at all.
                 primary: false,
-                padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, FloatingTabBar.inset(context)),
+                padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 24.h + MediaQuery.of(context).padding.bottom),
                 children: [
                   _caption(TrWords.csGUsers.tr()),
                   _card([
@@ -163,7 +167,7 @@ class _SettingsViewState extends State<_SettingsView> {
                               style: theme.textStyle.copyWith(fontWeight: FontWeight.w600, color: theme.textSecondary),
                             ),
                             8.w.width,
-                            Icon(Icons.chevron_right_rounded, size: 20.sp, color: theme.grayText),
+                            AppIcon(AppIcons.right, size: 20.sp, color: theme.grayText),
                           ],
                         ),
                         onTap: () => _pickCurrency(context, currency),

@@ -5,17 +5,19 @@ from rest_framework.generics import get_object_or_404
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.errors import DomainError
 from apps.core.pagination import StandardPagination
 from apps.core.policies import Role
 
 from . import services
-from .access import visible_tasks
+from .access import can_discuss_task, involved_tasks, visible_tasks
 from .models import Task
 from .serializers import (
     AssigneesSerializer,
     CommentSerializer,
     HistorySerializer,
     TaskCreateSerializer,
+    TaskListSerializer,
     TaskSerializer,
     TaskUpdateSerializer,
     TransitionSerializer,
@@ -47,7 +49,7 @@ class TaskList(APIView):
             OpenApiParameter("q", str, description="Search in title and description."),
             OpenApiParameter("ordering", str, description="created_at, due_date, priority, status; `-` prefix = desc."),
         ],
-        responses=TaskSerializer(many=True),
+        responses=TaskListSerializer(many=True),
     )  # fmt: skip
     def get(self, request):
         qs, p = task_queryset(request.user), request.query_params
@@ -76,7 +78,7 @@ class TaskList(APIView):
         qs = qs.order_by(ordering, "-id").distinct()
         pager = StandardPagination()
         page = pager.paginate_queryset(qs, request)
-        return pager.get_paginated_response(TaskSerializer(page, many=True, context={"request": request}).data)
+        return pager.get_paginated_response(TaskListSerializer(page, many=True, context={"request": request}).data)
 
     @extend_schema(tags=["tasks"], request=TaskCreateSerializer, responses={201: TaskSerializer})
     def post(self, request):
@@ -102,6 +104,12 @@ class TaskDetail(APIView):
         services.update_task(request.user, pk, changes, version)
         return Response(TaskSerializer(get_task(request, pk), context={"request": request}).data)
 
+    @extend_schema(tags=["tasks"], responses={204: None})
+    def delete(self, request, pk):
+        get_task(request, pk)  # 404 for foreign ids before the capability check (IDOR)
+        services.delete_task(request.user, pk)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 class TaskTransition(APIView):
     """Move a task along its status machine (see `apps/tasks/transitions.py`)."""
@@ -117,6 +125,7 @@ class TaskTransition(APIView):
             data.validated_data["to_status"],
             data.validated_data.get("reason", ""),
             data.validated_data.get("version"),
+            {k: v for k, v in data.validated_data.items() if k in services.FINISH_KEYS},
         )
         return Response(TaskSerializer(get_task(request, pk), context={"request": request}).data)
 
@@ -139,11 +148,21 @@ class TaskHistoryList(APIView):
         return Response(HistorySerializer(rows, many=True).data)
 
 
+class TaskCommentDetail(APIView):
+    @extend_schema(tags=["tasks"], responses={204: None})
+    def delete(self, request, pk, comment_id):
+        task = get_task(request, pk)
+        services.delete_comment(request.user, task, comment_id)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 class TaskComments(APIView):
     @extend_schema(tags=["tasks"], responses=CommentSerializer(many=True))
     def get(self, request, pk):
         task = get_task(request, pk)
         rows = task.comments.select_related("author")
+        if not involved_tasks(request.user).filter(pk=task.pk).exists():
+            rows = rows.none()  # a free task shows no discussion to a worker who has not taken it
         if request.user.role == Role.CLIENT:
             rows = rows.filter(is_internal=False)
         return Response(CommentSerializer(rows, many=True).data)
@@ -151,6 +170,8 @@ class TaskComments(APIView):
     @extend_schema(tags=["tasks"], request=CommentSerializer, responses={201: CommentSerializer})
     def post(self, request, pk):
         task = get_task(request, pk)
+        if not can_discuss_task(request.user, task.pk):
+            raise DomainError("Task not found.", "not_found", 404)
         data = CommentSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         comment = services.add_comment(

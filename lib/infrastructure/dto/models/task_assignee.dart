@@ -26,7 +26,4 @@ class TaskAssignee {
 
   /// Id of the assigned person.
   String get userId => user.id;
-
-  /// Copy with a new [done] counter.
-  TaskAssignee withDone(int value) => TaskAssignee(user: user, share: share, done: value);
 }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:eco_task/constants/constants.dart';
 
-import '../widgets/btn.dart';
+import '../button/primary_button.dart';
 import '../widgets/dialog_icon.dart';
 
 /// The app's only dialog body. Errors, confirmations and success messages all
@@ -112,7 +112,7 @@ class PublicDialog extends StatelessWidget {
             children: [
               if (unActiveBtnText != null) ...[
                 Expanded(
-                  child: Btn.unActive(
+                  child: PrimaryButton.unActive(
                     text: unActiveBtnText!,
                     maxLines: 2,
                     onPressed: () {
@@ -124,7 +124,7 @@ class PublicDialog extends StatelessWidget {
                 10.w.width,
               ],
               Expanded(
-                child: Btn(
+                child: PrimaryButton(
                   text: activeBtnText ?? TrWords.cOk.tr(),
                   maxLines: 2,
                   decoration: BoxDecoration(color: activeBtnColor ?? theme.primary, borderRadius: 12.circular),

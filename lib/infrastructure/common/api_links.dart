@@ -30,17 +30,44 @@ class ApiLinks {
   /// `GET` — message history (`before`, `limit`); `POST` sends over REST.
   static String conversationMessages(String id) => 'conversations/$id/messages/';
 
+  /// `PATCH` / `DELETE` — edits or deletes one message.
+  static String conversationMessage(String id, int messageId) => 'conversations/$id/messages/$messageId/';
+
+  /// `PUT` / `DELETE` — sets or removes the caller's reaction on a message.
+  static String messageReaction(String id, int messageId) => 'conversations/$id/messages/$messageId/reaction/';
+
+  /// `PUT` / `DELETE` — pins a message or clears the pin.
+  static String conversationPin(String id) => 'conversations/$id/pin/';
+
+  /// `POST` — adds members to a group.
+  static String conversationMembers(String id) => 'conversations/$id/members/';
+
+  /// `DELETE` — removes a member (or leaves the group when it is the caller).
+  static String conversationMember(String id, String userId) => 'conversations/$id/members/$userId/';
+
   /// `POST` — moves the read marker of the signed-in user.
   static String conversationRead(String id) => 'conversations/$id/read/';
 
   /// `POST` — sign-in with login and password; returns token and account.
   static const authLogin = 'auth/login';
 
+  /// `POST` — trades `{refresh}` for a new `{token, refresh}` pair; needs no bearer token.
+  static const authRefresh = 'auth/refresh';
+
+  /// `POST` — revokes the current bearer token on the backend; no body, 204 response.
+  static const authLogout = 'auth/logout';
+
+  /// `GET` — newest published app build of `?platform=android|ios`; public, needs no bearer token.
+  static const appVersion = 'app-version/';
+
+  /// `GET` — dispatcher phone and Telegram `{phone, telegram}` shown on the sign-in screen; public, needs no bearer token.
+  static const supportContact = 'support/';
+
+  /// `GET` — the published "About us" text `{title, message}`; public.
+  static const legalAbout = 'legal/about/';
+
   /// `GET` — paged, filtered task list of the signed-in scope; `POST` creates.
   static const tasks = 'tasks';
-
-  /// `GET` — tasks of one month for the calendar (not paged).
-  static const calendar = 'tasks/calendar';
 
   /// `GET` — one task with expenses, comments and log; `PUT` edits it.
   static String task(String id) => 'tasks/$id';
@@ -48,14 +75,32 @@ class ApiLinks {
   /// `POST` — cancels a task.
   static String taskCancel(String id) => 'tasks/$id/cancel';
 
-  /// `POST` — a worker reports progress or "cannot be done".
-  static String taskProgress(String id) => 'tasks/$id/progress';
+  /// `DELETE` — removes the comment at position [index] of a task.
+  static String taskComment(String id, int index) => 'tasks/$id/comments/$index';
+
+  /// Marks a task as failed with a reason.
+  static String taskFail(String id) => 'tasks/$id/fail';
+
+  /// `POST` multipart — uploads one file.
+  static const files = 'files/';
+
+  /// `GET` — downloads one file (authorized).
+  static String file(int id) => 'files/$id/';
+
+  /// `POST` — starts a call in a conversation; `GET` lists its calls.
+  static String conversationCalls(String id) => 'conversations/$id/calls/';
+
+  /// `GET` — one call.
+  static String call(int id) => 'calls/$id/';
+
+  /// `POST` — `answer`, `decline`, `end` or `invite` on a call.
+  static String callAction(int id, String action) => 'calls/$id/$action/';
+
+  /// WebSocket of the signed-in device: call events and WebRTC signalling.
+  static String get meSocket => '$wsBase/ws/me/';
 
   /// `POST` — adds a comment.
   static String taskComments(String id) => 'tasks/$id/comments';
-
-  /// `POST` — a worker adds an expense.
-  static String taskExpenses(String id) => 'tasks/$id/expenses';
 
   /// `POST` — a worker submits the result for review.
   static String taskSubmit(String id) => 'tasks/$id/submit';
@@ -63,23 +108,11 @@ class ApiLinks {
   /// `POST` — the boss approves the submitted result.
   static String taskApprove(String id) => 'tasks/$id/approve';
 
-  /// `POST` — the boss returns the task for rework.
-  static String taskReturn(String id) => 'tasks/$id/return';
+  /// `POST` — the company confirms a client's new order (review → open).
+  static String taskConfirm(String id) => 'tasks/$id/confirm';
 
-  /// `POST` — marks the task reward as paid out.
-  static String taskPay(String id) => 'tasks/$id/pay';
-
-  /// `GET` — paged expenses list with a status filter.
-  static const expenses = 'expenses';
-
-  /// `GET` — money totals and filter counters of the expenses screen.
-  static const expensesSummary = 'expenses/summary';
-
-  /// `POST` — approves (with `amount`) or rejects one expense.
-  static String expenseReview(String taskId, String expenseId) => 'tasks/$taskId/expenses/$expenseId/review';
-
-  /// `POST` — marks an approved expense as paid out.
-  static String expensePay(String taskId, String expenseId) => 'tasks/$taskId/expenses/$expenseId/pay';
+  /// `POST` — a worker takes a free open task (open → in progress).
+  static String taskTake(String id) => 'tasks/$id/take';
 
   /// `GET` — paged staff or client directory; `POST` opens a new account.
   static const users = 'users';
@@ -87,14 +120,17 @@ class ApiLinks {
   /// `GET` — one account.
   static String user(String id) => 'users/$id';
 
-  /// `GET`/`PUT` — role and permission switches of a staff member.
-  static String permissions(String id) => 'users/$id/permissions';
-
   /// `GET` — paged inbox of the signed-in user.
   static const notifications = 'notifications';
 
+  /// `GET` — only the unread counter, `{unread: n}` (the menu badge); no inbox rows.
+  static const notificationsUnread = 'notifications/unread-count';
+
   /// `POST` — marks one entry (or all) as read.
   static const notificationsRead = 'notifications/read';
+
+  /// `POST` registers / `DELETE` forgets this device's push token.
+  static const notificationsDevices = 'notifications/devices';
 
   /// `GET` — numbers of the boss dashboard.
   static const dashboard = 'dashboard';
@@ -102,6 +138,21 @@ class ApiLinks {
   /// `GET` — aggregated report numbers for a period.
   static const reports = 'reports';
 
-  /// `GET` — numbers of the profile screen.
-  static const profileSummary = 'profile/summary';
+  /// `GET` — numbers of one statistics screen (`kind`, `period`, `offset`).
+  static const stats = 'reports/stats';
+
+  /// `POST` — prepares the downloadable file of one statistics screen.
+  static const statsExport = 'reports/export';
+
+  /// `GET` — the report tab's numbers (`currency`, `year`).
+  static const reportOverview = 'reports/overview';
+
+  /// `GET` — the Excel file of one report kind (`kind` = staff, clients, finance, tasks or all).
+  static const reportFile = 'reports/export-file';
+
+  /// `PATCH` — edits the signed-in person's `{name, login}`; returns the updated account.
+  static const account = 'account';
+
+  /// `POST` — changes the signed-in person's password from `{oldPassword, newPassword}`; returns `{token}`.
+  static const accountPassword = 'account/password';
 }

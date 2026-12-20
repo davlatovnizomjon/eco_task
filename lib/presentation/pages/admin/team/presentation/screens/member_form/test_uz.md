@@ -1,30 +1,21 @@
-# Hisob shakli (xodim/mijoz) — Test rejasi
+# Hisob formasi (admin) — taxtalar 5.4–5.7, 5.14, 5.16, 5.5, 5.15
 
-AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga tushirilmaydi.
+Sun’iy intellekt bajarishi uchun reja; foydalanuvchi so‘ramaguncha hech narsa ishga tushirilmaydi.
 
-## 1. API Test
+## 1. API test
 
-### `TeamRepository.addUser` — POST `users`
-
-- [ ] Muvaffaqiyat: a staff and a client payload with a generated temporary password → 200, the created `AppUser` bilan; tahlil qilingan model javobga mos keladi.
-- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; sessiya tozalanadi va router kirish ekraniga qaytaradi.
-- [ ] Band login → 409 `detail` «login band» dialogda ko‘rsatiladi.
-- [ ] Parametr xatosi: empty name or login, or a phone that is not `+998` with 9 digits, is rejected locally → backend `detail` matni umumiy dialogda o‘zgarishsiz ko‘rsatiladi.
-- [ ] Qiymatlar: yangi hisob `login` va ko‘rsatilgan vaqtinchalik parol bilan kira oladi va mos bosh sahifaga tushadi.
-- [ ] Mock/jonli tenglik: bir xil chaqiruvlar `MockDioClient` va jonli API (`AppConfig.useMockData`) bilan o‘tadi; modellar va xato shakllari bir xil.
+- [ ] Ochish: `POST users/` — `username` (telefon raqamlari), yaratilgan `password`, `role` (WORKER yoki ASSISTANT; mijoz uchun CLIENT), `full_name` (ism + familiya), `phone`, `specialty` (xodim; Bog‘bon, Haydovchi, Ishchi, Elektrik, Santexnik, Payvandchi dan biri; boshqa qiymat 400) yoki `address` (mijoz).
+- [ ] Tahrirlash: `GET users/{id}/`, keyin o‘zgargan maydonlar bilan `PATCH users/{id}/` (xodim ishchi va menejer o‘rtasida almashishi mumkin). O‘chirish: `DELETE users/{id}/` `deleted` yoki `deactivated` qaytaradi.
 
 ## 2. Mobil/Web integratsiya testi
 
-- [ ] Xodim hisobini (xodim va menejer rollari) va mijoz hisobini oching; har biri bilan kiring.
-- [ ] `AppConfig.useMockData = true` bilan haqiqiy yoki emulyator Android/iOS qurilmada, so‘ng jonli API bilan yana ishga tushiring.
+- [ ] Yangi hisob loginini (telefon raqamlari) va vaqtinchalik parolini dialogda ko‘rsatadi, keyin forma yopiladi va ro‘yxat yangilanadi. “Saqlash” yopadi va yangilaydi. “O‘chirish” avval so‘raydi (“Xodimni o‘chirasizmi?” / “Mijozni o‘chirasizmi?”), keyin o‘chiradi va yopadi.
 
 ## 3. UI test
 
-- [ ] Kichik telefon (320 px) va planshet (768 px) kengligida overflow yoki kesilish yo‘q; uzun ismlar va tarjima matnlari ko‘p nuqta bilan qisqaradi.
-- [ ] Yorug‘ va qorong‘i mavzular ikkalasi ham to‘g‘ri ko‘rinadi; Sozlamalarda mavzuni almashtirish bu ekranni holatini yo‘qotmasdan qayta chizadi.
-- [ ] O‘zbek lotin, o‘zbek kirill va rus tillari yetishmayotgan kalitlarsiz va maket buzilishisiz ko‘rinadi.
-- [ ] Birinchi yuborishgacha hech narsa qizil emas; muvaffaqiyatsiz yuborish birinchi xabarni dialogda ko‘rsatadi va barcha noto‘g‘ri maydonlarni belgilaydi; telefon maydoni `+998 90 123 45 67` niqoblanadi; yangilash yangi parol beradi; muvaffaqiyat dialogi login + parolni ko‘rsatadi va yopish katalogga qaytaradi.
+- [ ] Xodim formasi: avatar, Ism, Familiya, Telefon raqam (+998 prefiksi, ochilganda “Shu raqam orqali ilovaga kiradi.” izohi), “Lavozim” segmenti (Xodim / Menejer) va yopish X li, oltita radio qatorli varaqa ochadigan “Mutaxassislik”. Mijoz formasi: shu ism va telefon maydonlari hamda “Manzil”. Tugmalar pastdan 34 px balandlikda: “Qo‘shish”, tahrirlashda “Saqlash” va uning ostida qizil “O‘chirish”.
+- [ ] Birinchi yuborishgacha hech narsa qizil emas; keyin birinchi noto‘g‘ri maydon xabari xato toastida chiqadi va maydon qizaradi.
 
 ## 4. Mantiqiy/biznes test
 
-- [ ] Rol tanlovi faqat xodimlar uchun taklif etiladi; yangi xodim jamoasi yaratuvchining jamoasi.
+- [ ] Hisob rasmini bu yerdan o‘zgartirib bo‘lmaydi (backend faqat odamning o‘z rasmini o‘zgartirishiga ruxsat beradi).

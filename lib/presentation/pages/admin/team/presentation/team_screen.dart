@@ -1,38 +1,31 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:eco_task/constants/constants.dart';
-import 'package:eco_task/domain/common/enums/status_tone.dart';
+import 'package:eco_task/domain/common/enums/screen_status.dart';
 import 'package:eco_task/domain/common/enums/user_role.dart';
 import 'package:eco_task/helpers/response_helper.dart';
-import 'package:eco_task/infrastructure/dto/models/app_user.dart';
 import 'package:eco_task/infrastructure/repository/team_repository.dart';
-import 'package:eco_task/presentation/public/widgets/app_icon.dart';
-import 'package:eco_task/presentation/public/widgets/btn.dart';
-import 'package:eco_task/presentation/public/widgets/card_widget.dart';
 import 'package:eco_task/presentation/public/widgets/empty_view.dart';
-import 'package:eco_task/presentation/public/widgets/input_box.dart';
-import 'package:eco_task/presentation/public/widgets/option_tile.dart';
+import 'package:eco_task/presentation/public/widgets/header_action.dart';
+import 'package:eco_task/presentation/public/widgets/inner_bar.dart';
+import 'package:eco_task/presentation/public/widgets/list_row.dart';
 import 'package:eco_task/presentation/public/widgets/refresh_list.dart';
-import 'package:eco_task/presentation/public/widgets/screen_shell.dart';
 import 'package:eco_task/presentation/public/widgets/segmented_tabs.dart';
-import 'package:eco_task/presentation/public/widgets/smart_loading.dart';
-import 'package:eco_task/presentation/public/widgets/status_chip.dart';
-import 'package:eco_task/presentation/public/widgets/user_avatar.dart';
+import 'package:eco_task/presentation/public/widgets/app_loader.dart';
+import 'package:eco_task/presentation/public/widgets/card_widget.dart';
+import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
+import 'package:eco_task/utils/formatters/phone_formatter.dart';
 
 import '../bloc/bloc.dart';
 
-import 'package:eco_task/domain/common/enums/screen_status.dart';
-
-/// Staff and client directory (boss) with search, grouping by team and a
-/// button that opens the account form. Provides [TeamBloc] over the app-wide
-/// [TeamRepository].
+/// The admin's staff list (boards 5.2, 5.3): a bar with "+", two tabs (Xodimlar, Menejerlar) and one card of rows with
+/// the avatar, the name and the specialty (a manager's phone); a tap opens the account to edit. Provides [TeamBloc] in
+/// staff mode.
 class TeamScreen extends StatelessWidget {
-  /// Builds the directory screen.
+  /// Builds the screen.
   const TeamScreen({super.key});
 
   @override
@@ -44,25 +37,19 @@ class TeamScreen extends StatelessWidget {
   }
 }
 
-/// Renders the tab switch, the search field and the grouped list.
+/// Renders the bar, the tabs and the rows.
 class _TeamView extends StatefulWidget {
-  /// Builds the directory body.
+  /// Builds the view.
   const _TeamView();
 
   @override
   State<_TeamView> createState() => _TeamViewState();
 }
 
-/// Owns the search debounce timer.
+/// Owns the selected tab.
 class _TeamViewState extends State<_TeamView> {
-  /// Delays the search request until the user stops typing.
-  Timer? _debounce;
-
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    super.dispose();
-  }
+  /// Selected tab: 0 staff, 1 managers.
+  int _tab = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -71,150 +58,89 @@ class _TeamViewState extends State<_TeamView> {
       listener: (context, state) => showScreenResponse(context, state.response!),
       builder: (context, state) {
         final bloc = context.read<TeamBloc>();
-        // Staff grouped by team, keeping the server order within each group.
-        final teams = <String, List<AppUser>>{};
-        for (final u in state.items) {
-          (teams[u.team] ??= []).add(u);
-        }
-        return ScreenShell(
-          title: TrWords.teamTitle.tr(),
-          padding: EdgeInsets.zero,
-          actions: [
-            Btn.compact(
-              text: state.clients ? TrWords.teamClientBtn.tr() : TrWords.teamInvite.tr(),
-              icon: AppIcons.plus,
-              onPressed: () => context.push('${Routes.memberForm.path}?client=${state.clients ? 1 : 0}'),
-            ),
-          ],
-          child: Column(
+        final people = [
+          for (final u in state.items)
+            if (u.role == (_tab == 0 ? UserRole.worker : UserRole.assistant)) u,
+        ];
+        return Scaffold(
+          backgroundColor: theme.background,
+          body: Column(
             children: [
+              InnerBar(
+                title: TrWords.csStaff.tr(),
+                actions: [
+                  HeaderAction(
+                    icon: AppIcons.plus,
+                    onTap: () =>
+                        context.push('${Routes.memberForm.path}?client=0').then((_) => bloc.add(const TeamRefreshed())),
+                  ),
+                ],
+              ),
               Padding(
-                padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 10.h),
-                child: Column(
-                  children: [
-                    SegmentedTabs(
-                      labels: [TrWords.teamTabStaff.tr(), TrWords.teamTabClients.tr()],
-                      selected: state.clients ? 1 : 0,
-                      onChanged: (i) => bloc.add(TeamTabChanged(clients: i == 1)),
-                    ),
-                    10.h.height,
-                    InputBox(
-                      key: ValueKey(state.clients),
-                      hint: (state.clients ? TrWords.teamSearchC : TrWords.teamSearch).tr(),
-                      leftIcon: AppIcons.search,
-                      onChanged: (v) {
-                        _debounce?.cancel();
-                        _debounce = Timer(const Duration(milliseconds: 400), () => bloc.add(TeamSearchChanged(v)));
-                      },
-                    ),
-                  ],
+                padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 12.h),
+                child: SegmentedTabs(
+                  labels: [TrWords.csTabStaff.tr(), TrWords.csTabMgr.tr()],
+                  selected: _tab,
+                  onChanged: (i) => setState(() => _tab = i),
                 ),
               ),
               Expanded(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w),
-                  child: state.items.isEmpty && state.status.isLoading
-                      ? const SmartLoading(count: 3)
-                      : RefreshList(
-                          onRefresh: () async {
-                            bloc.add(const TeamRefreshed());
-                            await bloc.stream.firstWhere((s) => !s.refreshing);
-                          },
-                          onLoadMore: () => bloc.add(const TeamMoreRequested()),
-                          isLoadingMore: state.isLoadingMore,
-                          placeholder: state.status.isError
-                              ? EmptyView(
-                                  title: TrWords.cLoadFailed.tr(),
-                                  message: TrWords.cLoadFailedDesc.tr(),
-                                  icon: AppIcons.alert,
-                                  onRetry: () => bloc.add(const TeamStarted()),
-                                )
-                              : EmptyView(title: TrWords.cEmptyTitle.tr(), icon: AppIcons.users),
-                          children: [
-                            if (state.clients) ...[
-                              CardWidget(
-                                padding: EdgeInsets.zero,
-                                child: Column(
-                                  children: [
-                                    for (final (i, u) in state.items.indexed)
-                                      OptionTile(
-                                        title: u.name,
-                                        first: i == 0,
-                                        subtitle:
-                                            '${u.team} · ${u.activeCount == 0 ? TrWords.teamNoRequests.tr() : TrWords.teamRequestsN.tr(args: ['${u.activeCount}'])}',
-                                        leading: UserAvatar(u.ref, size: 40.w),
-                                      ),
-                                  ],
-                                ),
+                child: state.items.isEmpty && state.status.isLoading
+                    ? const Center(child: AppLoader())
+                    : RefreshList(
+                        padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 24.h + ScreenSize.bottomInset(context)),
+                        gap: 0,
+                        onRefresh: () async {
+                          bloc.add(const TeamRefreshed());
+                          await bloc.stream.firstWhere((s) => !s.refreshing);
+                        },
+                        onLoadMore: () => bloc.add(const TeamMoreRequested()),
+                        isLoadingMore: state.isLoadingMore,
+                        isError: state.status.isError,
+                        errorPlaceholder: EmptyView(
+                          title: TrWords.cLoadFailed.tr(),
+                          message: TrWords.cLoadFailedDesc.tr(),
+                          icon: AppIcons.alert,
+                          onRetry: () => bloc.add(const TeamStarted()),
+                        ),
+                        emptyPlaceholder: _tab == 0
+                            ? EmptyView.tile(
+                                icon: AppIcons.user,
+                                title: TrWords.tmEStaffT.tr(),
+                                message: TrWords.tmEStaffD.tr(),
+                              )
+                            : EmptyView.tile(
+                                icon: AppIcons.shield,
+                                title: TrWords.tmEMgrT.tr(),
+                                message: TrWords.tmEMgrD.tr(),
                               ),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (people.isNotEmpty)
+                            CardWidget(
+                              padding: EdgeInsets.zero,
+                              decoration: theme.panelDecor,
+                              child: Column(
                                 children: [
-                                  AppIcon(AppIcons.shield, size: 18.sp, color: theme.primary),
-                                  8.w.width,
-                                  Expanded(
-                                    child: Text(
-                                      TrWords.teamClientsHelp.tr(),
-                                      maxLines: 4,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: theme.cardSubtitle,
+                                  for (final (i, u) in people.indexed)
+                                    ListRow(
+                                      first: i == 0,
+                                      dividerInset: 68,
+                                      leading: UserAvatar(u.ref, size: 40.w),
+                                      title: u.name,
+                                      titleSize: 15,
+                                      subtitle: _tab == 0 && u.specialty.isNotEmpty
+                                          ? u.specialty
+                                          : PhoneFormatter.display(u.phone),
+                                      subtitleColor: theme.textSecondary,
+                                      onTap: () => context
+                                          .push('${Routes.memberForm.path}?client=0&edit=${u.id}')
+                                          .then((_) => bloc.add(const TeamRefreshed())),
                                     ),
-                                  ),
                                 ],
                               ),
-                            ] else
-                              for (final entry in teams.entries)
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Expanded(child: Text(entry.key, style: theme.sectionLabel)),
-                                        Text(
-                                          TrWords.teamLead.tr(
-                                            args: [
-                                              entry.value
-                                                  .firstWhere(
-                                                    (u) => u.role == UserRole.assistant,
-                                                    orElse: () => entry.value.first,
-                                                  )
-                                                  .firstName,
-                                            ],
-                                          ),
-                                          style: theme.cardSubtitle,
-                                        ),
-                                      ],
-                                    ),
-                                    8.h.height,
-                                    CardWidget(
-                                      padding: EdgeInsets.zero,
-                                      child: Column(
-                                        children: [
-                                          for (final (i, u) in entry.value.indexed)
-                                            OptionTile(
-                                              title: u.name,
-                                              first: i == 0,
-                                              subtitle: u.role == UserRole.assistant
-                                                  ? TrWords.teamSenior.tr()
-                                                  : TrWords.teamTasksN.tr(args: ['${u.activeCount}']),
-                                              leading: UserAvatar(u.ref, size: 40.w),
-                                              onTap: () => context.push(Routes.employee.of(u.id)),
-                                              trailing: u.role == UserRole.assistant
-                                                  ? StatusChip(
-                                                      label: TrWords.roleManager.tr(),
-                                                      tone: StatusTone.review,
-                                                      icon: AppIcons.shield,
-                                                    )
-                                                  : null,
-                                            ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                          ],
-                        ),
-                ),
+                            ),
+                        ],
+                      ),
               ),
             ],
           ),

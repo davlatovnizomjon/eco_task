@@ -3,38 +3,29 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:eco_task/constants/constants.dart';
-import 'package:eco_task/domain/common/enums/notification_kind.dart';
-import 'package:eco_task/domain/common/enums/status_tone.dart';
-import 'package:eco_task/helpers/response_helper.dart';
 import 'package:eco_task/infrastructure/dto/models/notification_model.dart';
+import 'package:eco_task/domain/common/enums/notification_kind.dart';
+import 'package:eco_task/domain/common/enums/screen_status.dart';
+import 'package:eco_task/helpers/response_helper.dart';
+import 'package:eco_task/domain/common/enums/status_tone.dart';
+import 'package:eco_task/presentation/public/widgets/header_action.dart';
 import 'package:eco_task/infrastructure/repository/notifications_repository.dart';
-import 'package:eco_task/infrastructure/repository/session_repository.dart';
-import 'package:eco_task/infrastructure/repository/settings_repository.dart';
-import 'package:eco_task/presentation/public/widgets/app_icon.dart';
-import 'package:eco_task/presentation/public/widgets/btn.dart';
-import 'package:eco_task/presentation/public/widgets/card_widget.dart';
 import 'package:eco_task/presentation/public/widgets/empty_view.dart';
-import 'package:eco_task/presentation/public/widgets/filter_pill.dart';
-import 'package:eco_task/presentation/public/widgets/notice_banner.dart';
+import 'package:eco_task/presentation/public/widgets/inner_bar.dart';
 import 'package:eco_task/presentation/public/widgets/refresh_list.dart';
-import 'package:eco_task/presentation/public/widgets/screen_shell.dart';
 import 'package:eco_task/presentation/public/widgets/smart_loading.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
+import 'package:eco_task/presentation/routes/home_tab.dart';
 import 'package:eco_task/utils/formatters/date_formatter.dart';
 
 import '../bloc/bloc.dart';
+import 'widgets/notification_item.dart';
 
-import 'package:eco_task/domain/common/enums/screen_status.dart';
-
-/// The inbox: filter tabs, entries grouped by day, mark-all-read. Shown as a
-/// tab ([pushed] false) or as a pushed screen with a back button. Provides
-/// [NotificationsBloc] over the app-wide [NotificationsRepository].
+/// Pushed notifications inbox of the admin (opened from the dashboard bell): flat rows (unread ones tinted with a dot)
+/// and a "mark all read" action; a tap opens what the entry is about. Provides [NotificationsBloc].
 class NotificationsScreen extends StatelessWidget {
-  /// True when opened from the dashboard bell instead of a bottom tab.
-  final bool pushed;
-
-  /// Builds the inbox.
-  const NotificationsScreen({super.key, this.pushed = false});
+  /// Builds the screen.
+  const NotificationsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -42,203 +33,114 @@ class NotificationsScreen extends StatelessWidget {
       create: (ctx) =>
           NotificationsBloc(repository: RepositoryProvider.of<NotificationsRepository>(ctx))
             ..add(const NotificationsStarted()),
-      child: _NotificationsView(pushed: pushed),
+      child: const _NotificationsView(),
     );
   }
 }
 
-/// Renders the permission notice, the filter strip and the day groups.
+/// Renders the bar and the cards.
 class _NotificationsView extends StatelessWidget {
-  /// True when the screen was pushed rather than shown as a tab.
-  final bool pushed;
+  /// Builds the view.
+  const _NotificationsView();
 
-  /// Builds the inbox body.
-  const _NotificationsView({required this.pushed});
+  /// Opens what [n] is about: its task when it names one, otherwise the section matching its kind.
+  void _open(BuildContext context, NotificationModel n) {
+    if (n.taskId.isNotEmpty) {
+      context.push(Routes.taskDetail.of(n.taskId));
+      return;
+    }
+    switch (n.kind) {
+      case NotificationKind.review:
+        // Results awaiting a decision are found in the tasks tab.
+        homeTab.value = 1;
+        context.go(Routes.home.path);
+      case NotificationKind.expense:
+        // Expenses are reviewed inside the task they belong to; the tasks tab lists what awaits a decision.
+        homeTab.value = 1;
+        context.go(Routes.home.path);
+      case NotificationKind.request:
+        context.push(Routes.clients.path);
+      default:
+        break;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final role = RepositoryProvider.of<SessionRepository>(context).role;
-    final settings = RepositoryProvider.of<SettingsRepository>(context).settings;
-    final unread = RepositoryProvider.of<NotificationsRepository>(context).unread;
     return BlocConsumer<NotificationsBloc, NotificationsState>(
       listenWhen: (prev, cur) => cur.response != null,
       listener: (context, state) => showScreenResponse(context, state.response!),
       builder: (context, state) {
         final bloc = context.read<NotificationsBloc>();
-        // Filter tabs: bosses get the full set, everyone else all/unread only.
-        final groups = role?.isBoss == true
-            ? NotificationGroup.values
-            : const [NotificationGroup.all, NotificationGroup.unread];
-        // Entries grouped by the day label, newest first.
-        final byDay = <String, List<NotificationModel>>{};
-        for (final n in state.items) {
-          final diff = DateFormatter.daysTo(n.at);
-          (byDay[diff == 0
-                      ? TrWords.cToday.tr()
-                      : diff == -1
-                      ? TrWords.cYesterday.tr()
-                      : DateFormatter.day(n.at)] ??=
-                  [])
-              .add(n);
-        }
-        return ScreenShell(
-          title: TrWords.ntfTitle.tr(),
-          big: !pushed,
-          showBack: pushed,
-          padding: EdgeInsets.zero,
-          actions: [
-            Btn.ghost(text: TrWords.ntfMarkAll.tr(), onPressed: () => bloc.add(const NotificationsMarkedRead())),
-          ],
-          child: Column(
+        final hasUnread = state.items.any((n) => !n.isRead);
+        final loading = state.items.isEmpty && (state.status.isLoading || state.status == ScreenStatus.initial);
+        return Scaffold(
+          // The inbox is one flat white sheet; an empty one sits on the page color.
+          backgroundColor: state.items.isEmpty ? theme.background : theme.cardColor,
+          body: Column(
             children: [
-              ValueListenableBuilder<AppSettings>(
-                valueListenable: settings,
-                builder: (context, s, _) => s.permOn
-                    ? const SizedBox.shrink()
-                    : Padding(
-                        padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 10.h),
-                        child: NoticeBanner(
-                          text: TrWords.ntfOff.tr(),
-                          action: GestureDetector(
-                            onTap: () => context.push(Routes.settingsNotifications.path),
-                            child: Padding(
-                              padding: EdgeInsets.only(top: 6.h),
-                              child: Text(
-                                TrWords.ntfOpenSettings.tr(),
-                                style: theme.badgeText.copyWith(color: theme.primary),
-                              ),
-                            ),
-                          ),
-                        ),
+              InnerBar(
+                title: TrWords.ntfTitle.tr(),
+                actions: [
+                  // An empty inbox has nothing to mark, so no button at all.
+                  if (state.items.isNotEmpty)
+                    Semantics(
+                      button: true,
+                      label: TrWords.ntfMarkAllA11y.tr(),
+                      child: HeaderAction(
+                        icon: AppIcons.checks,
+                        color: hasUnread ? theme.primary : theme.primary.withValues(alpha: 0.35),
+                        onTap: () {
+                          if (hasUnread) bloc.add(const NotificationsMarkedRead());
+                        },
                       ),
-              ),
-              SizedBox(
-                height: 36.h,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: EdgeInsets.symmetric(horizontal: 16.w),
-                  children: [
-                    for (final group in groups)
-                      Padding(
-                        padding: 8.w.right,
-                        child: FilterPill(
-                          label: switch (group) {
-                            NotificationGroup.all => TrWords.cAll.tr(),
-                            NotificationGroup.unread => TrWords.ntfUnread.tr(args: ['${unread.value}']),
-                            NotificationGroup.review => TrWords.ntfReview.tr(),
-                            NotificationGroup.deadlines => TrWords.ntfDeadlines.tr(),
-                            NotificationGroup.expenses => TrWords.ntfExpenses.tr(),
-                          },
-                          selected: state.group == group,
-                          onTap: () => bloc.add(NotificationsGroupChanged(group)),
-                        ),
-                      ),
-                  ],
-                ),
+                    ),
+                ],
               ),
               Expanded(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w),
-                  child: state.items.isEmpty && state.status.isLoading
-                      ? const SmartLoading(count: 4)
-                      : RefreshList(
-                          onRefresh: () async {
-                            bloc.add(const NotificationsRefreshed());
-                            await bloc.stream.firstWhere((s) => !s.refreshing);
-                          },
-                          onLoadMore: () => bloc.add(const NotificationsMoreRequested()),
-                          isLoadingMore: state.isLoadingMore,
-                          placeholder: state.status.isError
-                              ? EmptyView(
-                                  title: TrWords.cLoadFailed.tr(),
-                                  message: TrWords.cLoadFailedDesc.tr(),
-                                  icon: AppIcons.alert,
-                                  onRetry: () => bloc.add(const NotificationsStarted()),
-                                )
-                              : EmptyView(
-                                  title: TrWords.ntfEmpty.tr(),
-                                  message: TrWords.ntfEmptyDesc.tr(),
-                                  icon: AppIcons.bell,
-                                ),
-                          children: [
-                            for (final entry in byDay.entries)
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(entry.key, style: theme.sectionLabel),
-                                  8.h.height,
-                                  CardWidget(
-                                    padding: EdgeInsets.zero,
-                                    child: Column(
-                                      children: [
-                                        for (final (i, n) in entry.value.indexed)
-                                          InkWell(
-                                            onTap: () {
-                                              bloc.add(NotificationsMarkedRead(id: n.id));
-                                              if (role?.isBoss == true && n.kind == NotificationKind.review)
-                                                context.push(Routes.review.path);
-                                              if (role?.isBoss == true && n.kind == NotificationKind.expense)
-                                                context.push(Routes.expenses.path);
-                                            },
-                                            child: Container(
-                                              padding: EdgeInsets.all(14.w),
-                                              decoration: BoxDecoration(
-                                                border: i == 0 ? null : Border(top: BorderSide(color: theme.line)),
-                                              ),
-                                              child: Row(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  AppIcon.tile(n.kind.icon, tone: n.kind.tone),
-                                                  12.w.width,
-                                                  Expanded(
-                                                    child: Column(
-                                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                                      children: [
-                                                        Text(
-                                                          n.kind.title(n.titleArgs),
-                                                          maxLines: 2,
-                                                          overflow: TextOverflow.ellipsis,
-                                                          style: theme.textStyle.copyWith(
-                                                            fontWeight: n.isRead ? FontWeight.w500 : FontWeight.w700,
-                                                          ),
-                                                        ),
-                                                        2.h.height,
-                                                        Text(
-                                                          n.kind.body(n.bodyArgs),
-                                                          maxLines: 3,
-                                                          overflow: TextOverflow.ellipsis,
-                                                          style: theme.cardSubtitle.copyWith(
-                                                            color: theme.textSecondary,
-                                                            height: 1.35,
-                                                          ),
-                                                        ),
-                                                        4.h.height,
-                                                        Text(DateFormatter.ago(n.at), style: theme.cardSubtitle),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                  if (!n.isRead)
-                                                    Container(
-                                                      width: 8.w,
-                                                      height: 8.w,
-                                                      margin: EdgeInsets.only(top: 6.h, left: 8.w),
-                                                      decoration: BoxDecoration(
-                                                        color: StatusTone.primary.color,
-                                                        shape: BoxShape.circle,
-                                                      ),
-                                                    ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                          ],
+                child: loading
+                    ? Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16.w),
+                        child: const SmartLoading(count: 4),
+                      )
+                    : RefreshList(
+                        exactPadding: true,
+                        padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom),
+                        gap: 0,
+                        onRefresh: () async {
+                          bloc.add(const NotificationsRefreshed());
+                          await bloc.stream.firstWhere((s) => !s.refreshing);
+                        },
+                        onLoadMore: () => bloc.add(const NotificationsMoreRequested()),
+                        isLoadingMore: state.isLoadingMore,
+                        isError: state.status.isError,
+                        errorPlaceholder: EmptyView.tile(
+                          icon: AppIcons.wifioff,
+                          tone: StatusTone.error,
+                          title: TrWords.ntfErrT.tr(),
+                          message: TrWords.ntfErrD.tr(),
+                          onRetry: () => bloc.add(const NotificationsStarted()),
                         ),
-                ),
+                        emptyPlaceholder: EmptyView.tile(
+                          icon: AppIcons.bell,
+                          title: TrWords.ntfEmpty.tr(),
+                          message: TrWords.ntfEmptyDesc.tr(),
+                        ),
+                        children: [
+                          for (final (i, n) in state.items.indexed)
+                            NotificationItem(
+                              title: n.kind.title(n.titleArgs),
+                              time: DateFormatter.inboxTime(n.at),
+                              message: n.kind.body(n.bodyArgs),
+                              unread: !n.isRead,
+                              divider: i < state.items.length - 1,
+                              onTap: () {
+                                bloc.add(NotificationsMarkedRead(id: n.id));
+                                _open(context, n);
+                              },
+                            ),
+                        ],
+                      ),
               ),
             ],
           ),

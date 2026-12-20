@@ -1,72 +1,76 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:eco_task/constants/constants.dart';
+import 'package:eco_task/domain/common/enums/stats_kind.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
 
-import 'calendar/calendar.dart';
+import 'announce/announce.dart';
 import 'chat/chat.dart';
-import 'expenses/expenses.dart';
+import 'company_text/company_text.dart';
 import 'notifications/notifications.dart';
+import 'profile/profile.dart';
 import 'reports/reports.dart';
-import 'review/review.dart';
 import 'settings/settings.dart';
 import 'tasks/tasks.dart';
 import 'team/team.dart';
 
 /// Routes the admin UI serves; any other path is redirected home by the router.
 const adminRoutes = <Routes>{
-  Routes.chatNew,
   Routes.chat,
+  Routes.chatSearch,
+  Routes.chatMedia,
   Routes.taskChat,
-  Routes.reports,
-  Routes.calendar,
+  Routes.clients,
+  Routes.profileEdit,
+  Routes.loginChange,
   Routes.taskNew,
   Routes.taskDetail,
   Routes.taskEdit,
-  Routes.review,
-  Routes.expenses,
-  Routes.expenseReview,
+  Routes.myTask,
+  Routes.reports,
+  Routes.settings,
+  Routes.stats,
   Routes.team,
   Routes.memberForm,
   Routes.employee,
-  Routes.roles,
-  Routes.taskStatus,
-  Routes.teamProgress,
+  Routes.employeeTasks,
+  Routes.announce,
+  Routes.companyText,
   Routes.notifications,
-  Routes.settingsLanguage,
-  Routes.settingsAppearance,
-  Routes.settingsNotifications,
-  Routes.settingsReminder,
 };
 
 /// Builds the admin UI's screen for [route] ([s] carries its path and query parameters).
 Widget adminScreen(Routes route, GoRouterState s) {
   return switch (route) {
-    Routes.chatNew => const NewChatScreen(),
+    Routes.chatSearch => ChatSearchScreen(conversationId: s.pathParameters['id']!),
+    Routes.chatMedia => ChatMediaScreen(conversationId: s.pathParameters['id']!),
     Routes.chat => ConversationScreen(conversationId: s.pathParameters['id']!),
     Routes.taskChat => ConversationScreen(taskId: s.pathParameters['id']!),
-    Routes.reports => const ReportsScreen(pushed: true),
-    Routes.calendar => const CalendarScreen(pushed: true),
+    Routes.clients => const ClientsScreen(),
+    Routes.profileEdit => const ProfileEditScreen(),
+    Routes.loginChange => const LoginChangeScreen(),
     Routes.taskNew => const TaskFormScreen(),
     Routes.taskDetail => TaskDetailScreen(taskId: s.pathParameters['id']!),
-    Routes.taskEdit => TaskFormScreen(editId: s.pathParameters['id']),
-    Routes.review => const ReviewScreen(),
-    Routes.expenses => const ExpensesScreen(),
-    Routes.expenseReview => ExpenseReviewScreen(
-      taskId: s.pathParameters['taskId']!,
-      expenseId: s.pathParameters['expenseId']!,
+    Routes.taskEdit => TaskFormScreen(
+      editId: s.pathParameters['id'],
+      pickStaff: s.uri.queryParameters['pick'] == 'staff',
     ),
+    // Both open from the side menu, above the shell, so each gets its own page background.
+    Routes.reports => Scaffold(backgroundColor: theme.background, body: const ReportsScreen()),
+    Routes.settings => Scaffold(backgroundColor: theme.background, body: const SettingsScreen()),
+    Routes.stats => StatsScreen(kind: StatsKind.fromName(s.pathParameters['kind'])),
+    Routes.myTask => TaskDetailScreen(taskId: s.pathParameters['id']!),
     Routes.team => const TeamScreen(),
-    Routes.memberForm => MemberFormScreen(client: s.uri.queryParameters['client'] == '1'),
+    Routes.memberForm => MemberFormScreen(
+      client: s.uri.queryParameters['client'] == '1',
+      editId: s.uri.queryParameters['edit'],
+    ),
     Routes.employee => EmployeeScreen(userId: s.pathParameters['id']!),
-    Routes.roles => RolesScreen(userId: s.pathParameters['id']!),
-    Routes.taskStatus => const TaskStatusScreen(),
-    Routes.teamProgress => const TeamProgressScreen(),
-    Routes.notifications => const NotificationsScreen(pushed: true),
-    Routes.settingsLanguage => const LanguageSettingsScreen(),
-    Routes.settingsAppearance => const AppearanceScreen(),
-    Routes.settingsNotifications => const NotificationSettingsScreen(),
-    Routes.settingsReminder => const ReminderScreen(),
+    Routes.employeeTasks => EmployeeTasksScreen(userId: s.pathParameters['id']!),
+    Routes.announce => const AnnounceScreen(),
+    Routes.companyText => CompanyTextScreen(kind: s.pathParameters['kind']!),
+    Routes.notifications => const NotificationsScreen(),
     _ => throw StateError('The admin UI has no screen for $route'),
   };
 }

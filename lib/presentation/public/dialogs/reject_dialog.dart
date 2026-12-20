@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:eco_task/constants/constants.dart';
 
 import '../widgets/app_icon.dart';
-import '../widgets/btn.dart';
+import '../button/primary_button.dart';
 import '../widgets/card_widget.dart';
 import '../widgets/filter_pill.dart';
 import '../widgets/input_box.dart';
@@ -85,11 +85,11 @@ class _RejectDialogState extends State<RejectDialog> {
         Row(
           children: [
             Expanded(
-              child: Btn.unActive(text: TrWords.cCancel.tr(), onPressed: () => Navigator.pop(context)),
+              child: PrimaryButton.unActive(text: TrWords.cCancel.tr(), onPressed: () => Navigator.pop(context)),
             ),
             10.w.width,
             Expanded(
-              child: Btn.danger(
+              child: PrimaryButton.danger(
                 text: TrWords.revReturn.tr(),
                 icon: AppIcons.x,
                 onPressed: () {

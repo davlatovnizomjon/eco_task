@@ -18,6 +18,9 @@ class TasksState extends Equatable {
   /// Loaded rows (cached or fresh), pages appended in order.
   final List<TaskModel> items;
 
+  /// Number of tasks matching the query, across all pages.
+  final int total;
+
   /// Number of the last loaded page.
   final int page;
 
@@ -31,16 +34,25 @@ class TasksState extends Equatable {
   /// than `status`, which flips to success on the cached emit.
   final bool refreshing;
 
+  /// Staff offered by the assignee filter; empty until it was opened once.
+  final List<AppUser> staff;
+
+  /// True while [staff] is being loaded.
+  final bool staffLoading;
+
   /// Builds the initial, empty state.
   const TasksState({
     this.status = ScreenStatus.initial,
     this.response,
     this.query = const TaskQuery(),
     this.items = const [],
+    this.total = 0,
     this.page = 1,
     this.lastPage = 1,
     this.isLoadingMore = false,
     this.refreshing = false,
+    this.staff = const [],
+    this.staffLoading = false,
   });
 
   /// Copies the state, resetting [response] unless a new one is passed so the
@@ -50,21 +62,39 @@ class TasksState extends Equatable {
     Object? response = _absent,
     TaskQuery? query,
     List<TaskModel>? items,
+    int? total,
     int? page,
     int? lastPage,
     bool? isLoadingMore,
     bool? refreshing,
+    List<AppUser>? staff,
+    bool? staffLoading,
   }) => TasksState(
     status: status ?? this.status,
     response: identical(response, _absent) ? null : response as ScreenResponse?,
     query: query ?? this.query,
     items: items ?? this.items,
+    total: total ?? this.total,
     page: page ?? this.page,
     lastPage: lastPage ?? this.lastPage,
     isLoadingMore: isLoadingMore ?? this.isLoadingMore,
     refreshing: refreshing ?? this.refreshing,
+    staff: staff ?? this.staff,
+    staffLoading: staffLoading ?? this.staffLoading,
   );
 
   @override
-  List<Object?> get props => [status, response, query.cacheKey, items, page, lastPage, isLoadingMore, refreshing];
+  List<Object?> get props => [
+    status,
+    response,
+    query.cacheKey,
+    items,
+    total,
+    page,
+    lastPage,
+    isLoadingMore,
+    refreshing,
+    staff,
+    staffLoading,
+  ];
 }

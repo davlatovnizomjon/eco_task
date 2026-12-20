@@ -88,13 +88,24 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
     }
   }
 
-  /// Marks one entry (or all) as read and reloads the list and the badge.
+  /// Marks one entry (or all) as read: the rows change in place (no reload, no spinner) once the server confirms, then the
+  /// unread badge follows.
   Future<void> _onMarkedRead(NotificationsMarkedRead event, Emitter<NotificationsState> emit) async {
+    /// True for the rows this request is about and that are still unread.
+    bool concerns(NotificationModel n) => !n.isRead && (event.id == null || n.id == event.id);
+    // An entry that is already read needs no request.
+    if (!state.items.any(concerns)) return;
     try {
       await repository.markRead(id: event.id);
-      await _fetch(emit, refreshing: false);
+      emit(state.copyWith(items: [for (final n in state.items) concerns(n) ? n.asRead() : n]));
     } catch (e) {
       emit(state.copyWith(response: e is ScreenResponse ? e : const UnExpectedErrorResponse()));
+      return;
+    }
+    try {
+      await repository.refreshUnread();
+    } catch (_) {
+      // It is counted again on the next load.
     }
   }
 }

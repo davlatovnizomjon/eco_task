@@ -1,9 +1,6 @@
-/// Public surface of Settings: language, appearance, notifications and
-/// deadline reminders. The screens are reactive — they listen to the app-wide
-/// `SettingsRepository` and call its setters; the feature has no bloc.
+/// Public surface of the admin settings tab: the tab with its bloc, and the appearance sheet opened from the menu.
 library;
 
-export 'presentation/appearance_screen.dart';
-export 'presentation/language_settings_screen.dart';
-export 'presentation/notification_settings_screen.dart';
-export 'presentation/reminder_screen.dart';
+export 'bloc/bloc.dart';
+export 'presentation/settings_screen.dart';
+export 'presentation/theme_sheet.dart';

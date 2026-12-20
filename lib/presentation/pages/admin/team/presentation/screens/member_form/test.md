@@ -1,30 +1,21 @@
-# Account form (staff/client) — Test Plan
+# Account form (admin) — boards 5.4–5.7, 5.14, 5.16, 5.5, 5.15
 
 A plan for an AI to execute against; nothing here is run unless the user asks.
 
-## 1. API Test
+## 1. API test
 
-### `TeamRepository.addUser` — POST `users`
+- [ ] Open: `POST users/` with `username` (the phone's digits), a generated `password`, `role` (WORKER or ASSISTANT; CLIENT for clients), `full_name` (first + last), `phone`, `specialty` (staff, one of Bog‘bon, Haydovchi, Ishchi, Elektrik, Santexnik, Payvandchi; another value is 400) or `address` (clients).
+- [ ] Edit: `GET users/{id}/`, then `PATCH users/{id}/` with the changed fields (staff may switch between worker and manager). Delete: `DELETE users/{id}/` answers `deleted` or `deactivated`.
 
-- [ ] Success: a staff and a client payload with a generated temporary password → 200 with the created `AppUser`; the parsed model matches the payload.
-- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the session is cleared and the router returns to sign-in.
-- [ ] Taken login → 409 `detail` “login is taken” shown in the dialog.
-- [ ] Parameter error: empty name or login, or a phone that is not `+998` with 9 digits, is rejected locally → the backend `detail` text is shown verbatim in the shared dialog.
-- [ ] Values: the new account can sign in with `login` and the shown temporary password and lands on the matching home.
-- [ ] Mock/live parity: the same calls pass against `MockDioClient` and the live API (`AppConfig.useMockData`), with identical models and error shapes.
+## 2. Mobile/Web integration test
 
-## 2. Mobile/Web Integration Test
+- [ ] A new account shows its login (the phone's digits) and temporary password in a dialog, then the form closes and the list refreshes. “Saqlash” closes and refreshes. “O‘chirish” asks first (“Xodimni o‘chirasizmi?” / “Mijozni o‘chirasizmi?”), then deletes and closes.
 
-- [ ] Open a staff account (worker and manager roles) and a client account; sign in as each.
-- [ ] Run on a real or emulated Android/iOS device with `AppConfig.useMockData = true` and again against the live API.
+## 3. UI test
 
-## 3. UI Test
+- [ ] Staff form: avatar, Ism, Familiya, Telefon raqam (+998 prefix, the hint “Shu raqam orqali ilovaga kiradi.” when opening), the “Lavozim” segment (Xodim / Menejer) and “Mutaxassislik” opening a sheet with six radio rows and a close X. Client form: the same name and phone fields and “Manzil”. Buttons are pinned 34 px above the bottom: “Qo‘shish”, or “Saqlash” with a red “O‘chirish” under it when editing.
+- [ ] Nothing is red before the first submit; then the first invalid field's message shows in the error toast and the field turns red.
 
-- [ ] No overflow or clipping at a small phone width (320 px) and a tablet width (768 px); long names and translated strings truncate with an ellipsis.
-- [ ] Light and dark themes both read correctly; switching the theme in Settings repaints this screen without losing its state.
-- [ ] Uzbek Latin, Uzbek Cyrillic and Russian all render without missing keys or layout breaks.
-- [ ] Nothing is red before the first submit; failed submit shows the first message in the dialog and marks all invalid fields; the phone field masks as `+998 90 123 45 67`; regenerate gives a new password; success dialog shows login + password and closing returns to the directory.
+## 4. Logical/Business test
 
-## 4. Logical/Business Test
-
-- [ ] Role choice is offered only for staff; the team of a new staff member is the creator's team.
+- [ ] The photo of an account cannot be changed from here yet (the backend only lets people change their own photo).

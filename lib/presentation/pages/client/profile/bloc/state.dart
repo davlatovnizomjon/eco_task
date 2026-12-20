@@ -1,0 +1,25 @@
+part of 'bloc.dart';
+
+/// Sentinel that lets `copyWith` tell "leave this field alone" apart from "set it to null".
+const _absent = Object();
+
+/// Everything the client menu renders itself from.
+class ProfileState extends Equatable {
+  /// One-shot feedback for the listener to present; reset by the next emit.
+  final ScreenResponse? response;
+
+  /// True from the confirmed sign-out until the session is gone; the confirm dialog awaits it.
+  final bool signingOut;
+
+  /// Builds the initial state.
+  const ProfileState({this.response, this.signingOut = false});
+
+  /// Copies the state, resetting [response] unless a new one is passed so it fires once.
+  ProfileState copyWith({Object? response = _absent, bool? signingOut}) => ProfileState(
+    response: identical(response, _absent) ? null : response as ScreenResponse?,
+    signingOut: signingOut ?? this.signingOut,
+  );
+
+  @override
+  List<Object?> get props => [response, signingOut];
+}

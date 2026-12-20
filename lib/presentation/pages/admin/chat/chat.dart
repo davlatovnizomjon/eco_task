@@ -1,8 +1,7 @@
-/// Public surface of the chat feature: the conversation list tab plus the
-/// conversation and new-chat sub-screens.
+/// Public surface of the admin chat: the conversation (the general room and task chats) with its search and media
+/// screens.
 library;
 
-export 'bloc/bloc.dart';
-export 'presentation/chats_screen.dart';
 export 'presentation/screens/conversation/conversation.dart';
-export 'presentation/screens/new_chat/new_chat.dart';
+export 'presentation/screens/media/media.dart';
+export 'presentation/screens/search/search.dart';

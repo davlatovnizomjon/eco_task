@@ -8,6 +8,7 @@ import 'package:eco_task/domain/common/enums/task_priority.dart';
 import 'package:eco_task/domain/common/enums/task_status.dart';
 import 'package:eco_task/domain/common/enums/user_role.dart';
 import 'package:eco_task/infrastructure/dto/models/app_user.dart';
+import 'package:eco_task/infrastructure/dto/models/file_attachment.dart';
 import 'package:eco_task/infrastructure/dto/models/comment_model.dart';
 import 'package:eco_task/infrastructure/dto/models/expense_model.dart';
 import 'package:eco_task/infrastructure/dto/models/log_entry.dart';
@@ -97,6 +98,7 @@ abstract final class MockSeed {
     ),
     AppUser(
       id: 'gulzor',
+      isOrg: true,
       name: '«Gulzor» kafe',
       role: UserRole.client,
       phone: '+998975551236',
@@ -116,6 +118,11 @@ abstract final class MockSeed {
   /// Reference to the seeded account [id].
   static UserRef ref(String id) => users.firstWhere((u) => u.id == id).ref;
 
+  /// Placeholder photos of the seeded tasks (no bytes behind them: the app draws a tinted tile).
+  static List<FileAttachment> _photos(int n) => [
+    for (var i = 0; i < n; i++) FileAttachment(id: 1 + i, kind: FileKind.image, name: 'foto${i + 1}.jpg', size: 180000),
+  ];
+
   /// Log line helper.
   static LogEntry _log(LogKind kind, String userId, DateTime at, [List<String> args = const []]) =>
       LogEntry(kind: kind, user: ref(userId), at: at, args: args);
@@ -125,13 +132,18 @@ abstract final class MockSeed {
     TaskModel(
       id: 'ECO-142',
       title: '50 ta ko‘chat sotish',
+      client: 'Yashil Bog‘ MChJ',
+      clientIsOrg: true,
+      address: 'Yunusobod, Amir Temur 108',
+      createdAt: at(-3, 9, 40),
+      currency: 'uzs',
       createdBy: ref('jamshid'),
       due: at(3, 18),
       priority: TaskPriority.high,
       status: TaskStatus.prog,
       reward: 1000,
       category: 'Sotuv',
-      files: 3,
+      attachments: _photos(3),
       expected: '50 ta ko‘chat',
       description: 'Issiqxonadagi archa va qarag‘ay ko‘chatlarini sotish. Har bir sotuvni izohda qayd eting, to‘lov chekini rasmga oling.',
       assignees: [
@@ -216,7 +228,7 @@ abstract final class MockSeed {
       due: at(1, 12),
       status: TaskStatus.rev,
       reward: 300,
-      files: 3,
+      attachments: _photos(3),
       description: '20 qop tuproq va 5 qop kompleks o‘g‘it. Chekni biriktiring.',
       result: '20 qop tuproq va 5 qop o‘g‘it omborga tushirildi.',
       submittedAt: ago(15),
@@ -266,7 +278,7 @@ abstract final class MockSeed {
       due: at(-1, 12),
       status: TaskStatus.rev,
       reward: 90,
-      files: 3,
+      attachments: _photos(3),
       result: 'Buyurtma topshirildi, mijoz imzo qo‘ydi.',
       submittedAt: at(-1, 18, 20),
       assignees: [TaskAssignee(user: ref('azizbek'))],
@@ -330,6 +342,108 @@ abstract final class MockSeed {
       reward: 30,
       assignees: [TaskAssignee(user: ref('dilshod'))],
       log: [_log(LogKind.created, 'jamshid', at(0, 9))],
+    ),
+    TaskModel(
+      id: 'ECO-153',
+      title: 'Yetkazib beruvchi bilan shartnoma',
+      description:
+          '«Yashil Bog‘» MChJ bilan ko‘chat yetkazib berish shartnomasini kelishib, imzolash. Narx va muddatlarni '
+          'oldindan tekshirish. Shartnomada archa, qarag‘ay va mevali daraxt ko‘chatlari soni alohida ko‘rsatilishi '
+          'kerak. To‘lov ikki bosqichda: 50% oldindan, qolgani yetkazib berilgandan keyin. Yetkazish muddati — oktabr '
+          'oxirigacha, kechikish uchun jarima bandi kiritilsin. Imzolashdan oldin yuridik bo‘lim tasdig‘ini olish shart.',
+      createdBy: ref('jamshid'),
+      status: TaskStatus.prog,
+      due: at(0, 18),
+      remindAt: at(0, 17),
+      createdAt: at(-2, 9, 20),
+      address: 'Yunusobod, Amir Temur 108',
+      attachments: [
+        ..._photos(3),
+        FileAttachment(id: 9, kind: FileKind.document, name: 'Shartnoma_loyiha.pdf', size: 245760),
+      ],
+      assignees: [TaskAssignee(user: ref('jamshid'))],
+      comments: [
+        CommentModel(
+          user: ref('jamshid'),
+          text: 'Narxni 5% ga tushirishni so‘rash. To‘lov — 2 bosqichda.',
+          at: at(-2, 9, 25),
+        ),
+      ],
+      log: [_log(LogKind.created, 'jamshid', at(-2, 9, 20))],
+    ),
+    TaskModel(
+      id: 'ECO-155',
+      title: 'Oylik hisobotni tasdiqlash',
+      createdBy: ref('jamshid'),
+      due: at(1, 10),
+      createdAt: at(-1, 14),
+      assignees: [TaskAssignee(user: ref('jamshid'))],
+      log: [_log(LogKind.created, 'jamshid', at(-1, 14))],
+    ),
+    TaskModel(
+      id: 'ECO-2042',
+      title: 'Gulzorni parvarishlash',
+      description: 'Gulzordagi o‘tlarni tozalash, gullarni sug‘orish va o‘g‘itlash. Darvoza yonidagi gulzorga alohida e’tibor bering.',
+      createdBy: ref('gulnora'),
+      due: at(3, 10),
+      hasTime: true,
+      address: 'Chilonzor tumani, 9-kvartal, 14-uy, 3-podyezd, 5-qavat',
+      latitude: 41.2753,
+      longitude: 69.2037,
+      reward: 350000,
+      currency: 'uzs',
+      attachments: _photos(6),
+      createdAt: at(-1, 18, 20),
+      log: [_log(LogKind.created, 'gulnora', at(-1, 18, 20))],
+    ),
+    TaskModel(
+      id: 'ECO-2041',
+      title: 'Hovliga 20 ta archa ko‘chati ekish',
+      description: 'Hovli bo‘ylab 20 ta archa ko‘chatini ekish va birinchi sug‘orish.',
+      createdBy: ref('gulnora'),
+      status: TaskStatus.prog,
+      due: at(0, 15),
+      hasTime: true,
+      address: 'Yunusobod tumani, 12-mavze, 5-uy',
+      reward: 1200000,
+      currency: 'uzs',
+      createdAt: at(-2, 9, 40),
+      assignees: [
+        TaskAssignee(user: ref('azizbek')),
+        TaskAssignee(user: ref('nizomjon')),
+        TaskAssignee(user: ref('dilshod')),
+      ],
+      log: [_log(LogKind.started, 'malika', at(-1, 10)), _log(LogKind.created, 'gulnora', at(-2, 9, 40))],
+    ),
+    TaskModel(
+      id: 'ECO-2039',
+      title: 'Maysa o‘rish va sug‘orish',
+      description: 'Hovlidagi maysani o‘rish, chetlarini tekislash va sug‘orish.',
+      createdBy: ref('gulnora'),
+      status: TaskStatus.done,
+      due: at(-1, 9),
+      hasTime: true,
+      address: 'Yunusobod tumani, 12-mavze, 5-uy',
+      reward: 400000,
+      currency: 'uzs',
+      createdAt: at(-4, 11),
+      assignees: [TaskAssignee(user: ref('azizbek'))],
+      log: [_log(LogKind.done, 'malika', at(-1, 13)), _log(LogKind.created, 'gulnora', at(-4, 11))],
+    ),
+    TaskModel(
+      id: 'ECO-2035',
+      title: '10 ta qarag‘ay ko‘chati yetkazish',
+      description: '10 ta qarag‘ay ko‘chatini hovliga yetkazib berish va tushirish.',
+      createdBy: ref('gulnora'),
+      status: TaskStatus.canc,
+      due: at(-3, 14),
+      hasTime: true,
+      address: 'Yunusobod tumani, 12-mavze, 5-uy',
+      reward: 600000,
+      currency: 'uzs',
+      cancelReason: 'Boshqa kunga ko‘chirmoqchiman, hozircha kerak emas.',
+      createdAt: at(-5, 10),
+      log: [_log(LogKind.canceled, 'gulnora', at(-4, 9)), _log(LogKind.created, 'gulnora', at(-5, 10))],
     ),
   ];
 
@@ -417,16 +531,26 @@ abstract final class MockSeed {
     _n('approved', 'boris', at(-1, 12, 30), b: ['ECO-141', '40 \$'], read: true),
     _n('expenseApproved', 'boris', at(-1, 19, 10), t: ['180 \$'], b: ['200 \$'], read: true),
     _n('returned', 'boris', at(-1, 10, 15), b: ['Buyurtma #2031', 'Qadoq yorliqlari yo‘q'], read: true),
-    _n('requestPlanned', 'gulnora', at(0, 10, 20), b: ['R-2041', '14-oktabr, 09:00–12:00', 'Azizbek']),
+    // The demo client: one entry of each kind the client's inbox draws.
+    _n('orderConfirmed', 'gulnora', ago(30), b: ['ECO-2043 · Hovlidagi daraxtlarni butash']),
+    _n('taskStatus', 'gulnora', ago(180), t: ['Maysa o‘rish va sug‘orish', 'done']),
     _n(
-      'requestMessage',
+      'promo',
       'gulnora',
-      at(0, 10, 21),
-      b: ['Malika', 'Archa ko‘chatlari tayyor. 14-oktabr ertalab boramiz.'],
+      at(-1, 10),
+      t: ['Ko‘chat ekishga 20% chegirma'],
+      b: ['15-dekabrgacha barcha ko‘chat ekish buyurtmalariga chegirma.'],
       read: true,
     ),
-    _n('requestAccepted', 'gulnora', at(-1, 17, 5), b: ['R-2041', 'Hovliga 20 ta archa ekish'], read: true),
-    _n('requestDone', 'gulnora', at(-7, 15, 40), b: ['R-2033', 'Gul ko‘chatlari yetkazib berildi'], read: true),
+    _n('taskStatus', 'gulnora', at(-7, 14, 5), t: ['10 ta qarag‘ay ko‘chati yetkazish', 'canc'], read: true),
+    _n(
+      'appUpdate',
+      'gulnora',
+      at(-8, 9),
+      t: ['Yangi versiya mavjud'],
+      b: ['Ilovani yangilang: tezroq ishlaydi va xatolar tuzatildi.'],
+      read: true,
+    ),
     _n('newTask', 'nizomjon', ago(60), b: ['Malika', 'Buyurtmani yetkazishga tayyorlash']),
     _n('newTask', 'azizbek', ago(90), b: ['Malika', 'Mijozga o‘simliklarni yetkazib berish']),
   ];

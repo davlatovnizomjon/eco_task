@@ -1,29 +1,27 @@
-# Reports (boss) — Test Plan
+# Reports (admin report tab)
 
 A plan for an AI to execute against; nothing here is run unless the user asks.
 
 ## 1. API Test
 
-### `ReportsRepository.getReport` — GET `reports?period=week|month|quarter`
+### `ReportsRepository.getReport` — GET `reports?period=`
 
-- [ ] Success: each period → 200 with counts per status, `overdue`, `lateDelivered`, `weekly`, money totals, `people`; the parsed model matches the payload.
-- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the session is cleared and the router returns to sign-in.
-- [ ] Values: `sum(counts) == total`; a shorter period never reports more tasks than a longer one; money totals equal the sums over the same tasks.
-- [ ] Cached-first: reopening the screen shows the cached data immediately (no loading flicker), then the fresh data replaces it; a failed refresh keeps the cache and shows the error dialog.
-- [ ] Mock/live parity: the same calls pass against `MockDioClient` and the live API (`AppConfig.useMockData`), with identical models and error shapes.
+- [ ] Success: 200 with `counts`, `overdue`, `weekly`, `people`; used by the rating screen (this feature's bloc).
+- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the session is cleared.
+- [ ] Cached-first: reopening shows the cached report immediately, then the fresh one.
+
+(The six statistics screens have their own plan in `presentation/screens/stats/test.md`.)
 
 ## 2. Mobile/Web Integration Test
 
-- [ ] Switch the three periods and pull to refresh; compare the numbers with the task list filters.
-- [ ] Run on a real or emulated Android/iOS device with `AppConfig.useMockData = true` and again against the live API.
+- [ ] The tab is the report page (boards 4.1–4.5): the income card, the task split and the monthly chart; its numbers have their own plan in `overview/test.md`, the download sheet in `presentation/dialogs/export_sheet/test.md`. The “Bajarilmagan vazifalar narxi” row opens the tasks tab.
+- [ ] The old six statistics cards are no longer reachable from the tab (their screens stay in `presentation/screens/stats`).
 
 ## 3. UI Test
 
-- [ ] No overflow or clipping at a small phone width (320 px) and a tablet width (768 px); long names and translated strings truncate with an ellipsis.
-- [ ] Light and dark themes both read correctly; switching the theme in Settings repaints this screen without losing its state.
-- [ ] Uzbek Latin, Uzbek Cyrillic and Russian all render without missing keys or layout breaks.
-- [ ] Status card, weekly bar chart (the last bar highlighted, bars scale to the tallest) and money card render; the chart never overflows with zero or large values.
+- [ ] Board 4.1: the large “Hisobot” title with a download action, a gradient income card (amount, currency chip, profit and expense cards), the “Vazifalar” card and the chart filling the rest above the floating tab bar. Board 4.2: the so‘m view shows amounts like `612,4 mln`.
+- [ ] No overflow at 320 px; light and dark themes; uz, ru and en without missing keys.
 
 ## 4. Logical/Business Test
 
-- [ ] Switching period quickly shows the last chosen period's numbers only.
+- [ ] The rating screen still loads its numbers through this feature's `ReportsBloc`.

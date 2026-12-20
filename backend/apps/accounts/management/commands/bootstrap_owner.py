@@ -20,6 +20,13 @@ LOCK_KEY = int.from_bytes(hashlib.sha256(b"bootstrap_owner").digest()[:7], "big"
 class Command(BaseCommand):
     help = "Create the initial OWNER from INITIAL_OWNER_* environment variables (only when no owner exists)."
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--sync",
+            action="store_true",
+            help="Make the env-defined OWNER exist with the env password, even when other owners exist.",
+        )
+
     def handle(self, *args, **options):
         username = os.environ.get("INITIAL_OWNER_USERNAME", "").strip()
         email = os.environ.get("INITIAL_OWNER_EMAIL", "").strip()
@@ -40,6 +47,18 @@ class Command(BaseCommand):
             if connection.vendor == "postgresql":
                 with connection.cursor() as cursor:
                     cursor.execute("SELECT pg_advisory_xact_lock(%s)", [LOCK_KEY])
+            if options["sync"]:
+                existing = User.objects.filter(username__iexact=username).first()
+                if existing and existing.role != Role.OWNER:
+                    raise CommandError("That username belongs to a non-owner account. Choose another username.")
+                owner = existing or User(username=username, role=Role.OWNER)
+                owner.email = email or owner.email
+                owner.is_active = True
+                owner.set_password(password)
+                owner.save()
+                record(None, "owner.synced", owner)
+                self.stdout.write(self.style.SUCCESS(f"Owner '{username}' is ready (password taken from env)."))
+                return
             if User.objects.filter(role=Role.OWNER).exists():
                 self.stdout.write(
                     "An owner already exists; nothing changed. To rotate or recover owner access use "

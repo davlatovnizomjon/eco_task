@@ -1,29 +1,27 @@
-# Hisobotlar (boss) — Test rejasi
+# Hisobotlar (admin hisobot tabi)
 
 AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga tushirilmaydi.
 
 ## 1. API Test
 
-### `ReportsRepository.getReport` — GET `reports?period=week|month|quarter`
+### `ReportsRepository.getReport` — GET `reports?period=`
 
-- [ ] Muvaffaqiyat: each period → 200, counts per status, `overdue`, `lateDelivered`, `weekly`, money totals, `people` bilan; tahlil qilingan model javobga mos keladi.
-- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; sessiya tozalanadi va router kirish ekraniga qaytaradi.
-- [ ] Qiymatlar: `sum(counts) == total`; qisqaroq davr uzunroq davrdan ko‘p vazifa haqida xabar bermaydi; pul jami shu vazifalar yig‘indisiga teng.
-- [ ] Keshdan oldin: ekranni qayta ochganda kesh darhol ko‘rinadi (yuklanish miltillashisiz), keyin yangi ma’lumot almashtiradi; muvaffaqiyatsiz yangilash keshni saqlaydi va xato dialogini ko‘rsatadi.
-- [ ] Mock/jonli tenglik: bir xil chaqiruvlar `MockDioClient` va jonli API (`AppConfig.useMockData`) bilan o‘tadi; modellar va xato shakllari bir xil.
+- [ ] Muvaffaqiyat: 200, `counts`, `overdue`, `weekly`, `people` bilan; reyting ekrani (shu feature’ning bloc’i) ishlatadi.
+- [ ] Auth xatosi: token yo‘q yoki muddati o‘tgan → 401 → `UnAuthorizedResponse`; sessiya tozalanadi.
+- [ ] Avval kesh: qayta ochganda keshdagi hisobot darhol, keyin yangisi ko‘rinadi.
+
+(Oltita statistika ekrani o‘z rejasiga ega: `presentation/screens/stats/test.md`.)
 
 ## 2. Mobil/Web integratsiya testi
 
-- [ ] Uch davrni almashtiring va yangilang; raqamlarni vazifalar ro‘yxati filtrlari bilan solishtiring.
-- [ ] `AppConfig.useMockData = true` bilan haqiqiy yoki emulyator Android/iOS qurilmada, so‘ng jonli API bilan yana ishga tushiring.
+- [ ] Tab — hisobot sahifasi (taxtalar 4.1–4.5): daromad kartasi, vazifalar taqsimoti va oylik diagramma; raqamlari `overview/test.md`da, yuklab olish varaqasi `presentation/dialogs/export_sheet/test.md`da. “Bajarilmagan vazifalar narxi” qatori vazifalar tabini ochadi.
+- [ ] Eski oltita statistika kartasiga tabdan endi o‘tib bo‘lmaydi (ularning ekranlari `presentation/screens/stats`da qoladi).
 
 ## 3. UI test
 
-- [ ] Kichik telefon (320 px) va planshet (768 px) kengligida overflow yoki kesilish yo‘q; uzun ismlar va tarjima matnlari ko‘p nuqta bilan qisqaradi.
-- [ ] Yorug‘ va qorong‘i mavzular ikkalasi ham to‘g‘ri ko‘rinadi; Sozlamalarda mavzuni almashtirish bu ekranni holatini yo‘qotmasdan qayta chizadi.
-- [ ] O‘zbek lotin, o‘zbek kirill va rus tillari yetishmayotgan kalitlarsiz va maket buzilishisiz ko‘rinadi.
-- [ ] Holat kartasi, haftalik ustun diagramma (oxirgi ustun ajratilgan, ustunlar eng balandiga moslashadi) va pul kartasi ko‘rinadi; diagramma nol yoki katta qiymatlarda overflow qilmaydi.
+- [ ] Taxta 4.1: yuklab olish tugmali katta “Hisobot” sarlavhasi, gradientli daromad kartasi (summa, valyuta belgisi, foyda va harajat kartalari), “Vazifalar” kartasi va suzuvchi tab paneli ustidagi qolgan joyni egallagan diagramma. Taxta 4.2: so‘m ko‘rinishida summalar `612,4 mln` kabi.
+- [ ] 320 px da toshib ketmaydi; yorug‘ va qorong‘i mavzu; uz, ru va en da kalit yetishmaydi.
 
 ## 4. Mantiqiy/biznes test
 
-- [ ] Davrni tez almashtirish faqat oxirgi tanlangan davr raqamlarini ko‘rsatadi.
+- [ ] Reyting ekrani hamon raqamlarini shu bo‘limning `ReportsBloc`i orqali yuklaydi.

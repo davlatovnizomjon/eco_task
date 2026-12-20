@@ -18,50 +18,20 @@ final class TaskDetailRefreshed extends TaskDetailEvent {
   const TaskDetailRefreshed();
 }
 
-/// A comment was sent.
-final class TaskDetailCommentSent extends TaskDetailEvent {
-  /// Comment text.
-  final String text;
-
-  /// Carries the comment text.
-  const TaskDetailCommentSent(this.text);
-}
-
-/// A worker reported progress.
-final class TaskDetailProgressReported extends TaskDetailEvent {
-  /// Pieces completed so far by the signed-in worker.
-  final int done;
-
-  /// True when the worker reports the task cannot be done.
-  final bool cant;
-
-  /// Optional note posted as a comment.
-  final String note;
-
-  /// Carries the progress report.
-  const TaskDetailProgressReported({required this.done, required this.cant, this.note = ''});
-}
-
-/// The boss approved the submitted result.
+/// The boss confirmed a client's new order.
 final class TaskDetailApproved extends TaskDetailEvent {
-  /// Approves the task; the screen closes afterwards.
+  /// Confirms the order; the screen closes afterwards.
   const TaskDetailApproved();
 }
 
-/// The boss returned the task for rework.
-final class TaskDetailReturned extends TaskDetailEvent {
-  /// Why the task is returned.
-  final String reason;
-
-  /// True to push the deadline back by two days.
-  final bool extend;
-
-  /// Carries the rework request.
-  const TaskDetailReturned({required this.reason, required this.extend});
+/// The boss declined a client's new order.
+final class TaskDetailRejected extends TaskDetailEvent {
+  /// Cancels the order; the screen closes afterwards.
+  const TaskDetailRejected();
 }
 
-/// The boss confirmed canceling the task.
-final class TaskDetailCanceled extends TaskDetailEvent {
-  /// Cancels the task; the screen closes afterwards.
-  const TaskDetailCanceled();
+/// The delete confirmation was accepted.
+final class TaskDetailDeleted extends TaskDetailEvent {
+  /// Deletes the task; the screen closes afterwards.
+  const TaskDetailDeleted();
 }

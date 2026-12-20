@@ -1,41 +1,11 @@
-# Task details — Test Plan
+# Task details (admin) — boards 2.6–2.15
 
 A plan for an AI to execute against; nothing here is run unless the user asks.
 
-## 1. API Test
-
-### `TasksRepository.getTask` — GET `tasks/{id}`
-
-- [ ] Success: `ECO-142` → 200 with the task with assignees, expenses, comments and log; the parsed model matches the payload.
-- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the session is cleared and the router returns to sign-in.
-- [ ] Unknown id → 404 → `MessageErrorResponse(statusCode: 404)` shown in the dialog.
-- [ ] Values: `ratio = totalDone / totalShare`; `isOverdue` only for open tasks past their deadline; the log is newest first.
-- [ ] Cached-first: reopening the screen shows the cached data immediately (no loading flicker), then the fresh data replaces it; a failed refresh keeps the cache and shows the error dialog.
-
-### Actions — POST `tasks/{id}/comments`, `/progress`, `/approve`, `/return`, `/cancel`
-
-- [ ] Success: each action as the right role → 200 with the updated task; the parsed model matches the payload.
-- [ ] Auth error: missing/expired token → 401 → `UnAuthorizedResponse`; the session is cleared and the router returns to sign-in.
-- [ ] Parameter error: an empty comment is rejected locally; `done` above the worker's share is clamped by the stepper → the backend `detail` text is shown verbatim in the shared dialog.
-- [ ] Values: progress moves a `fresh` task to `prog` and adds log lines; `cant=true` → `fail`; approve → `done`; return → `prog` (+2 days when extended); cancel → `canc`.
-- [ ] Values: approve/return create an inbox entry for every assignee; comments notify the other participants.
-
-## 2. Mobile/Web Integration Test
-
-- [ ] Boss path: open a `rev` task → approve (screen closes) and reject with each reason (sheet, extend switch) → status returns to `prog`.
-- [ ] Worker path: open an assigned task → update progress (stepper, outcome, note), comment with photos, add an expense, submit the result.
-- [ ] Run on a real or emulated Android/iOS device with `AppConfig.useMockData = true` and again against the live API.
-
-## 3. UI Test
-
-- [ ] No overflow or clipping at a small phone width (320 px) and a tablet width (768 px); long names and translated strings truncate with an ellipsis.
-- [ ] Light and dark themes both read correctly; switching the theme in Settings repaints this screen without losing its state.
-- [ ] Uzbek Latin, Uzbek Cyrillic and Russian all render without missing keys or layout breaks.
-- [ ] Sections appear only when they have content (result, reward/expenses, files, activity); the boss sees assignee rows with per-person progress, the worker sees their own share card and only their own expenses.
-- [ ] Bottom bar by role/status: approve+reject (boss, `rev`), cancel+edit (boss, open), four worker actions (worker, open), none for closed tasks; destructive cancel asks for confirmation first.
-- [ ] Pull-to-refresh works; the comment field sends and clears; the timeline marks the newest log line.
-
-## 4. Logical/Business Test
-
-- [ ] A worker who is not assigned cannot reach the worker actions; a manager cannot open tasks outside their team (404 from the backend).
-- [ ] Approving twice or acting on a canceled task is rejected by the UI (buttons hidden) and the backend.
+- [ ] Head (title, description, photos with viewer), facts (status, address sheet, date, price), client card with call, team card with the “Jamoa” sheet.
+- [ ] Open tasks have the “⋯” menu (edit, share, cancel with a required reason) and the chat button; done and canceled tasks have neither.
+- [ ] No assignees → dashed card and “Xodim biriktirish” (form opens with the staff sheet). In review → “Tasdiqlash” completes the task.
+- [ ] A finished task with figures shows “Hisob-kitob”: agreed price, paid, expense, profit = paid − expense. Canceled shows the reason card.
+- [ ] The client phone is sent to staff only (`client_phone`).
+- [ ] A client order “Tekshiruvda”: only the “Tasdiqlash” button (no chat, no assign card, no team); confirming (`POST tasks/{id}/transition/` `{to_status: OPEN}`) makes it “Yangi”. The “⋯” menu still cancels it. The list filter has a “Tekshiruvda” group. There is no result approval any more.
+- [ ] The buttons (chat + “Tahrirlash”/“Xodim biriktirish”, or “Tasdiqlash”) are pinned 34 px above the bottom; the page has no pull-to-refresh and loads with a spinner. The cancel sheet has a close X and its red button stays disabled until a reason is typed. The address sheet (X, bordered card with pin tile, “Xaritada ochish” always; without a pin it searches the address) and the “Jamoa” sheet (X, hairlines, tappable phone, call button with a copy-to-clipboard fallback) follow boards 2.8, 2.13 and 2.14. The photo viewer is the one shared `PhotoViewer` (board 2.15): round X, swipeable photo, thumbnail strip with the shown one ringed; it looks the same in every section.

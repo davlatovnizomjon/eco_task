@@ -25,8 +25,8 @@ abstract final class BackendMapper {
   static String backendStatus(String appStatus) =>
       _taskStatus.entries.firstWhere((e) => e.value == appStatus, orElse: () => const MapEntry('OPEN', '')).key;
 
-  /// Casts a decoded JSON object.
-  static Map<String, dynamic> _map(Object? json) => (json as Map).cast<String, dynamic>();
+  /// Casts a decoded JSON object; a missing one (a slim list row has no creator) reads as empty.
+  static Map<String, dynamic> _map(Object? json) => json is Map ? json.cast<String, dynamic>() : <String, dynamic>{};
 
   /// Avatar palette slot derived from the numeric account id (the backend has no colors).
   static int _color(Object? id) => (int.tryParse('$id') ?? 0) % 8;
@@ -43,22 +43,37 @@ abstract final class BackendMapper {
     return {
       'id': '${u['id']}',
       'name': _name(u),
+      'hasName': '${u['full_name'] ?? ''}'.trim().isNotEmpty,
       'phone': u['phone'] ?? '',
       'role': u['role'],
       'color': _color(u['id']),
+      'team': u['address'] ?? '',
+      'isOrg': u['is_org'] ?? false,
+      'contactPerson': u['contact_person'] ?? '',
+      'note': u['note'] ?? '',
+      'specialty': u['specialty'] ?? '',
+      'avatarUrl': u['avatar_url'] ?? '',
+      'isVerified': u['is_verified'] ?? true,
     };
   }
 
   /// `User` / `UserBrief` → app `UserRef` JSON.
   static Map<String, dynamic> ref(Object? json) {
     final u = _map(json);
-    return {'id': '${u['id']}', 'name': _name(u), 'color': _color(u['id'])};
+    return {
+      'id': '${u['id']}',
+      'name': _name(u),
+      'color': _color(u['id']),
+      if (u['role'] != null) 'role': u['role'],
+      'avatarUrl': u['avatar_url'] ?? '',
+      'phone': u['phone'] ?? '',
+    };
   }
 
-  /// `{token, user}` of `auth/login/` → app `AuthUser` JSON.
+  /// `{token, refresh, user}` of `auth/login/` → app `AuthUser` JSON.
   static Map<String, dynamic> session(Object? json) {
     final body = _map(json);
-    return {'token': body['token'], 'user': user(body['user'])};
+    return {'token': body['token'], 'refresh': body['refresh'], 'user': user(body['user'])};
   }
 
   /// A DRF page `{count, results}` → app `PagedList` JSON, mapping every row with [item].
@@ -87,17 +102,23 @@ abstract final class BackendMapper {
     final t = _map(json);
     final rows = [for (final h in history) _map(h)]
       ..sort((a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'));
-    final submitted = rows.where((h) => h['to_status'] == 'REVIEW').firstOrNull;
+    // The result text travels with the move that finished the work.
+    final submitted = rows.where((h) => h['to_status'] == 'COMPLETED').firstOrNull;
     final value = double.tryParse('${t['agreed_value'] ?? ''}');
+    final canceled = rows.where((h) => h['to_status'] == 'CANCELED').firstOrNull;
+    final dueTime = '${t['due_time'] ?? ''}';
+    int? money(String key) => double.tryParse('${t[key] ?? ''}')?.round();
     return {
       'id': '${t['id']}',
       'title': t['title'],
       'description': t['description'] ?? '',
       'createdBy': ref(t['creator']),
       'status': _taskStatus['${t['status']}'] ?? 'fresh',
-      'priority': '${t['priority']}'.toLowerCase(),
-      'due': '${t['due_date'] ?? t['created_at']}',
+      'priority': '${t['priority'] ?? 'MEDIUM'}'.toLowerCase(),
+      'due': t['due_date'] == null ? '${t['created_at']}' : '${t['due_date']}${dueTime.isEmpty ? '' : 'T$dueTime'}',
+      'hasTime': dueTime.isNotEmpty,
       'reward': value?.round() ?? 0,
+      'priceHidden': !t.containsKey('agreed_value'),
       'result': submitted == null ? '' : submitted['reason'] ?? '',
       'submittedAt': submitted?['created_at'],
       'assignees': [
@@ -108,6 +129,81 @@ abstract final class BackendMapper {
           {'user': ref(_map(c)['author']), 'text': _map(c)['body'], 'at': _map(c)['created_at']},
       ],
       'log': [for (final h in rows) logEntry(h)],
+      'client': '${t['client_name'] ?? ''}'.isNotEmpty
+          ? t['client_name']
+          : (t['client'] == null ? '' : _name(_map(t['client']))),
+      'clientIsOrg': t['client_is_org'] ?? false,
+      'address': t['address'] ?? '',
+      'remindAt': t['remind_at'],
+      'createdAt': t['created_at'],
+      'currency': '${t['currency'] ?? 'USD'}'.toLowerCase(),
+      'attachments': t['attachments'] ?? const [],
+      'number': t['number'] ?? 0,
+      'latitude': double.tryParse('${t['latitude'] ?? ''}'),
+      'longitude': double.tryParse('${t['longitude'] ?? ''}'),
+      'clientId': t['client'] == null ? '' : '${_map(t['client'])['id']}',
+      'clientPhone': t['client_phone'] ?? '',
+      'clientPaid': money('client_paid'),
+      'expense': money('expense_amount'),
+      'finishCurrency': '${t['finish_currency'] ?? ''}'.toLowerCase(),
+      'cancelReason': canceled == null ? '' : '${canceled['reason'] ?? ''}',
+    };
+  }
+
+  /// Backend statistics answer → app `StatsReport` JSON (snake_case people rows become the app's names).
+  static Map<String, dynamic> stats(Object? json) {
+    final s = _map(json);
+    Map<String, dynamic> person(Object? p) {
+      final r = _map(p);
+      return {'user': ref(r['user']), 'isOrg': r['is_org'] ?? false, 'date': r['date'], 'a': r['a'], 'b': r['b']};
+    }
+
+    num n(Object? v) => v is num ? v : (double.tryParse('${v ?? 0}') ?? 0);
+    return {
+      'total': n(s['total']),
+      'delta': s['delta'],
+      'previous': n(s['previous']),
+      'a': n(s['a']),
+      'b': n(s['b']),
+      'split': s['split'] ?? const [],
+      'bars': [for (final v in (s['bars'] as List? ?? const [])) n(v)],
+      'plan': n(s['plan']),
+      'facts': [for (final v in (s['facts'] as List? ?? const [])) n(v)],
+      'people': [for (final p in (s['people'] as List? ?? const [])) person(p)],
+      'everyone': [for (final p in (s['everyone'] as List? ?? const [])) person(p)],
+    };
+  }
+
+  /// Backend dashboard answer plus the head counts → app `DashboardSummary` JSON.
+  static Map<String, dynamic> dashboard(Object? json) {
+    final d = _map(json);
+    return {
+      'total': d['total'],
+      'inProgress': d['in_progress'],
+      'completed': d['completed'],
+      'canceled': d['canceled'],
+      'weekTotal': d['week_total'],
+      'weekPercent': d['week_percent'],
+      'weekDelta': d['week_delta'],
+      'inReview': d['in_review'],
+      'overdue': d['overdue'],
+      'pendingExpenses': 0,
+      'pendingNew': d['pending_new'],
+      'pendingClient': d['pending_client'],
+      'dueToday': [for (final t in (d['due_today'] as List? ?? const [])) task(t)],
+      'mine': [for (final t in (d['mine'] as List? ?? const [])) task(t)],
+      'staffCount': d['staff_count'] ?? 0,
+      'clientCount': d['client_count'] ?? 0,
+      'team': [
+        for (final row in (d['team'] as List? ?? const []))
+          {
+            'user': user(_map(row)['user']),
+            'done': _map(row)['done'],
+            'total': _map(row)['total'],
+            'lateDays': 0,
+            'onTime': _map(row)['done'],
+          },
+      ],
     };
   }
 
@@ -115,9 +211,10 @@ abstract final class BackendMapper {
   static Map<String, dynamic> logEntry(Map<String, dynamic> h) {
     final from = '${h['from_status']}';
     final kind = switch ('${h['to_status']}') {
-      'OPEN' => 'created',
-      'IN_PROGRESS' => from == 'REVIEW' ? 'returned' : 'started',
-      'REVIEW' => 'submitted',
+      'OPEN' => from == 'REVIEW' ? 'confirmed' : 'created',
+      'IN_PROGRESS' => 'started',
+      // A client's order is born waiting for confirmation.
+      'REVIEW' => 'created',
       'COMPLETED' => 'done',
       'FAILED' => 'failed',
       _ => 'canceled',
@@ -133,6 +230,13 @@ abstract final class BackendMapper {
       'task.assigned' => ('taskAssigned', [title.replaceFirst(RegExp(r'^You were assigned:\s*'), '')]),
       'task.status' => ('taskStatus', _statusArgs(title)),
       'chat.message' => ('chatMessage', [title.replaceFirst(RegExp(r'^New message from\s*'), '')]),
+      'task.created' => ('orderCreated', [title.replaceFirst(RegExp(r'^Order created:\s*'), '')]),
+      'task.confirmed' => ('orderConfirmed', [title.replaceFirst(RegExp(r'^Order confirmed:\s*'), '')]),
+      'profile.verified' => ('profileVerified', const <String>[]),
+      // Company announcements carry their own texts: the headline and, separately, the message.
+      'promo' => ('promo', [title]),
+      'app.update' => ('appUpdate', [title]),
+      'task.client_order' => ('request', [title.replaceFirst(RegExp(r'^New client order:\s*'), ''), '']),
       _ => ('taskStatus', [title, '']),
     };
     return {
@@ -141,8 +245,9 @@ abstract final class BackendMapper {
       'kind': kind,
       'at': n['created_at'],
       'titleArgs': args,
-      'bodyArgs': args,
+      'bodyArgs': kind == 'promo' || kind == 'appUpdate' ? ['${n['body'] ?? ''}'] : args,
       'isRead': n['read_at'] != null,
+      'taskId': n['task'] == null ? '' : '${n['task']}',
     };
   }
 
@@ -152,6 +257,9 @@ abstract final class BackendMapper {
     if (match == null) return [title, ''];
     return [match.group(1)!, _taskStatus[match.group(3)] ?? ''];
   }
+
+  /// `HH:MM` of [day], the form the backend time fields expect.
+  static String time(DateTime day) => '${day.hour.toString().padLeft(2, '0')}:${day.minute.toString().padLeft(2, '0')}';
 
   /// `YYYY-MM-DD` of [day], the form the backend date filters expect.
   static String date(DateTime day) =>

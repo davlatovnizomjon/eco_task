@@ -20,11 +20,4 @@ enum TaskSort {
     TaskSort.priority => TrWords.tasksSortPri.tr(),
     TaskSort.created => TrWords.tasksSortNew.tr(),
   };
-
-  /// Localized short label for the compact sort button.
-  String get shortTitle => switch (this) {
-    TaskSort.due => TrWords.tasksSortDue.tr(),
-    TaskSort.priority => TrWords.tasksSortPri.tr(),
-    TaskSort.created => TrWords.tasksSortNew.tr(),
-  };
 }

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "52649005042",
+    "project_id": "eco-task-6a0fd",
+    "storage_bucket": "eco-task-6a0fd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:52649005042:android:c984ec5836825a4363e56b",
+        "android_client_info": {
+          "package_name": "uz.ecottask.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD56Pif_nEMhb1rC6gPgz7hmWvrgYhp6UY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -40,16 +40,20 @@ docker compose up -d db redis       # faqat baza va redis
 **Pitomnik menyusi:** Gul joylash · Mening e'lonlarim · Profilim · Yordam · Bekor qilish
 
 - Ro'yxatdan o'tish: nom → telefon (contact tugmasi yoki qo'lda) → manzil → lokatsiya (ixtiyoriy) → tasdiqlash.
-- Gul joylash: **kanal tanlash** → rasm → nom → tavsif → narx → kanaldagi ko'rinishda oldindan ko'rish → tasdiqlash.
+- Gul joylash: **kanal tanlash** → rasm → nom → tavsif → narx → soni → kanaldagi ko'rinishda oldindan ko'rish → tasdiqlash.
   Faqat bitta faol kanal bo'lsa, tanlash bosqichi o'tkazib yuboriladi.
   Har bosqichda xato tushuntiriladi va bosqich qayta so'raladi; «Bekor qilish» istalgan vaqtda ishlaydi.
-- Mening e'lonlarim: ko'rish, tahrirlash (rasm/nom/tavsif/narx), o'chirish (arxivlash).
+- Mening e'lonlarim: ko'rish, tahrirlash (rasm/nom/tavsif/narx/soni), o'chirish (arxivlash).
   Kanalga chiqqan e'lon tahrirlansa yoki o'chirilsa, kanal posti ham `channel_message_id` orqali yangilanadi/o'chiriladi.
 
-**Administrator menyusi** (`/admin`): Pitomniklar · E'lonlar · Foydalanuvchilar · Statistika · Sozlamalar
+**Administrator menyusi** (`/admin`): Pitomniklar · E'lonlar · Sotuvlar · Foydalanuvchilar · Statistika · Sozlamalar
 
 - Pitomniklarni ko'rish, bloklash / blokdan chiqarish, lokatsiyasini ko'rish, e'lonlarini ko'rish.
 - E'lonlar: holat bo'yicha filtr; tasdiqlash, rad etish, qayta yuborish, arxivlash.
+- Sotuvlar: administrator kanal postini botga forward qiladi, bot ko'chatni `chat_id` + `message_id` bo'yicha topadi,
+  nechta sotilganini so'raydi va qoldiqdan ayiradi. Bo'limda har bir ko'chatning sotilgan va qolgan soni ko'rinadi.
+  Xato yozilgan sotuvni bekor qilish mumkin; qoldiq 0 bo'lsa, postni kanaldan olib tashlash tugmasi chiqadi.
+  Ko'chat soni kanal postida ko'rsatilmaydi.
 - Foydalanuvchilar: administrator qo'shish/o'chirish (`.env` dagilar o'chirilmaydi).
 - Statistika: pitomniklar va e'lonlar soni, holatlar bo'yicha.
 - Sozlamalar → Kanallar: kanal qo'shish (Telegram'ning kanal tanlash oynasi orqali), yoqish/o'chirib qo'yish,
@@ -89,7 +93,7 @@ Nom + tavsif uzunligi Telegram caption limiti (1024) ichida bo'lishi sozlamalard
 ## Ma'lumotlar bazasi
 
 `nurseries`, `products`, `admins` (TZ 11-bo'lim) + `channels` (ulangan kanallar; `products.channel_id`)
-+ `bot_settings` (ish vaqtidagi sozlamalar).
++ `sales` (sotuvlar; qoldiq — `products.quantity`) + `bot_settings` (ish vaqtidagi sozlamalar).
 Narx `NUMERIC(16,2)`. E'lon holatlari: `draft`, `pending`, `queued`, `publishing`, `published`, `rejected`, `archived`
 (`queued`/`publishing` — ishonchli yuborish uchun texnik holatlar).
 

@@ -20,6 +20,10 @@ def format_price(price: Decimal) -> str:
     return grouped
 
 
+def format_quantity(quantity: int | None) -> str:
+    return "kiritilmagan" if quantity is None else f"{quantity} ta"
+
+
 def build_caption(title: str, description: str, price: Decimal) -> str:
     """Kanal posti matni (HTML).
 

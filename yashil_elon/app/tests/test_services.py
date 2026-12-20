@@ -11,7 +11,7 @@ from app.services.registration_service import NurseryProfile, RegistrationServic
 from app.services.settings_service import BotSettingsService
 from app.utils.validators import ValidationError
 
-DRAFT = ProductDraft(file_id="FILE1", title="Atirgul", description="Qizil atirgul", price=Decimal("50000"), channel_id=1)
+DRAFT = ProductDraft(file_id="FILE1", title="Atirgul", description="Qizil atirgul", price=Decimal("50000"), quantity=10, channel_id=1)
 
 
 async def test_new_nursery_registration(session, settings):
@@ -67,11 +67,11 @@ async def test_create_is_idempotent(session, settings, nursery):
 @pytest.mark.parametrize(
     "draft",
     [
-        ProductDraft(file_id="", title="A", description="B", price=Decimal("1"), channel_id=1),
-        ProductDraft(file_id="F", title=" ", description="B", price=Decimal("1"), channel_id=1),
-        ProductDraft(file_id="F", title="A", description="", price=Decimal("1"), channel_id=1),
-        ProductDraft(file_id="F", title="A", description="B", price=Decimal("0"), channel_id=1),
-        ProductDraft(file_id="F", title="A", description="B", price=Decimal("-10"), channel_id=1),
+        ProductDraft(file_id="", title="A", description="B", price=Decimal("1"), quantity=10, channel_id=1),
+        ProductDraft(file_id="F", title=" ", description="B", price=Decimal("1"), quantity=10, channel_id=1),
+        ProductDraft(file_id="F", title="A", description="", price=Decimal("1"), quantity=10, channel_id=1),
+        ProductDraft(file_id="F", title="A", description="B", price=Decimal("0"), quantity=10, channel_id=1),
+        ProductDraft(file_id="F", title="A", description="B", price=Decimal("-10"), quantity=10, channel_id=1),
     ],
 )
 async def test_create_rejects_invalid(session, settings, nursery, draft):

@@ -31,13 +31,13 @@ async def test_deactivate_by_chat_id(session):
 
 @pytest.mark.parametrize("channel_id", [None, 999])
 async def test_create_requires_existing_channel(session, settings, nursery, channel_id):
-    draft = ProductDraft(file_id="F", title="A", description="B", price=Decimal("1"), channel_id=channel_id)
+    draft = ProductDraft(file_id="F", title="A", description="B", price=Decimal("1"), quantity=10, channel_id=channel_id)
     with pytest.raises(InvalidStateError):
         await ProductService(session, settings).create(nursery, draft, "k")
 
 
 async def test_create_rejects_inactive_channel(session, settings, nursery, channel):
     await ChannelRegistryService(session).set_active(channel.id, False)
-    draft = ProductDraft(file_id="F", title="A", description="B", price=Decimal("1"), channel_id=channel.id)
+    draft = ProductDraft(file_id="F", title="A", description="B", price=Decimal("1"), quantity=10, channel_id=channel.id)
     with pytest.raises(InvalidStateError):
         await ProductService(session, settings).create(nursery, draft, "k")

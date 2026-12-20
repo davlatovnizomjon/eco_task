@@ -28,6 +28,8 @@ class Product(TimestampMixin, Base):
     description: Mapped[str] = mapped_column(Text, nullable=False)
     price: Mapped[Decimal] = mapped_column(Numeric(16, 2), nullable=False)
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="UZS", server_default="UZS")
+    # Plants left in stock; NULL for listings created before quantities were introduced.
+    quantity: Mapped[int | None] = mapped_column(Integer, nullable=True)
     telegram_file_id: Mapped[str] = mapped_column(String(255), nullable=False)
     channel_message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     status: Mapped[ProductStatus] = mapped_column(

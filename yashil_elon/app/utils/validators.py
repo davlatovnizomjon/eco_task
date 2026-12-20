@@ -62,6 +62,24 @@ def parse_price(raw: str | None, max_value: Decimal) -> Decimal:
     return price.quantize(Decimal("0.01"))
 
 
+_QUANTITY_SUFFIX_RE = re.compile(r"(ta|dona)$", re.IGNORECASE)
+QUANTITY_MAX = 1_000_000
+
+
+def parse_quantity(raw: str | None, minimum: int = 1) -> int:
+    """Accepts '10', '10 ta', '10 dona', '1 000'."""
+    text = _QUANTITY_SUFFIX_RE.sub("", (raw or "").strip())
+    text = re.sub(r"\s", "", text)
+    if not re.fullmatch(r"[0-9]{1,10}", text):
+        raise ValidationError("Soni noto'g'ri. Iltimos, butun son kiriting, masalan: 10.")
+    value = int(text)
+    if value < minimum:
+        raise ValidationError(f"Soni kamida {minimum} bo'lishi kerak.")
+    if value > QUANTITY_MAX:
+        raise ValidationError(f"Soni {QUANTITY_MAX} dan oshmasligi kerak.")
+    return value
+
+
 def normalize_phone(raw: str | None) -> str:
     text = re.sub(r"[\s\-()]", "", (raw or "").strip())
     if text.startswith("00"):

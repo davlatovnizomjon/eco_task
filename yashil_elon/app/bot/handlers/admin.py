@@ -44,7 +44,7 @@ from app.services.notification_service import notify_user
 from app.services.product_service import ProductService, utcnow
 from app.services.report_service import ReportService
 from app.services.settings_service import BotSettingsService
-from app.utils.formatting import build_caption, escape_html, format_dt
+from app.utils.formatting import build_caption, escape_html, format_dt, format_quantity
 
 router = Router(name="admin")
 router.message.filter(IsAdmin())
@@ -243,7 +243,7 @@ def _admin_caption(product: Product) -> str:
         build_caption(product.title, product.description, product.price),
         "",
         "— — — (faqat administrator uchun)",
-        f"E'lon #{product.id} · {t.STATUS_LABELS[product.status.value]}",
+        f"E'lon #{product.id} · {t.STATUS_LABELS[product.status.value]} · Qolgan: {format_quantity(product.quantity)}",
         f"Kanal: {escape_html(product.channel.display_name) if product.channel else '—'}",
         f"Pitomnik: #{nursery.id} {escape_html(nursery.name)} · {escape_html(nursery.phone)}",
         f"Yaratilgan: {format_dt(product.created_at)}",

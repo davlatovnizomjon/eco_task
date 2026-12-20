@@ -8,7 +8,7 @@ from app.services.report_service import ReportService
 
 
 def _draft(title: str, price: str) -> ProductDraft:
-    return ProductDraft(file_id="F", title=title, description="Tavsif", price=Decimal(price), channel_id=1)
+    return ProductDraft(file_id="F", title=title, description="Tavsif", price=Decimal(price), quantity=10, channel_id=1)
 
 
 async def test_full_list_contains_all_nurseries_and_flowers(session, settings, nursery, other_nursery):

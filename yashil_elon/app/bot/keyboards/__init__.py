@@ -22,6 +22,7 @@ from app.bot.callbacks import (
     AdminChannelCb,
     AdminNurseryCb,
     AdminProductCb,
+    AdminSaleCb,
     AdminSettingsCb,
     AdminUserCb,
     ChannelPickCb,
@@ -73,8 +74,9 @@ def main_menu(is_admin: bool = False) -> ReplyKeyboardMarkup:
 def admin_menu() -> ReplyKeyboardMarkup:
     return _reply([
         [rb(t.BTN_ADMIN_PRODUCTS, PRIMARY), rb(t.BTN_ADMIN_NURSERIES, PRIMARY)],
-        [rb(t.BTN_ADMIN_USERS), rb(t.BTN_ADMIN_STATS)],
-        [rb(t.BTN_ADMIN_SETTINGS), rb(t.BTN_MAIN_MENU)],
+        [rb(t.BTN_ADMIN_SALES, SUCCESS), rb(t.BTN_ADMIN_STATS)],
+        [rb(t.BTN_ADMIN_USERS), rb(t.BTN_ADMIN_SETTINGS)],
+        [rb(t.BTN_MAIN_MENU)],
     ], placeholder="Administrator menyusi")
 
 
@@ -201,7 +203,7 @@ def my_product_kb(product: Product, page: int, allow_edit: bool, allow_delete: b
     return builder.as_markup()
 
 
-FIELD_ICONS = {"photo": "🖼", "title": "🏷", "description": "📝", "price": "💰"}
+FIELD_ICONS = {"photo": "🖼", "title": "🏷", "description": "📝", "price": "💰", "quantity": "🔢"}
 
 
 def edit_fields_kb(product_id: int) -> InlineKeyboardMarkup:
@@ -273,6 +275,28 @@ def admin_product_kb(product: Product, page: int = 0, flt: str = "all") -> Inlin
     builder.add(ib("« Ro'yxat", cb("list")))
     builder.adjust(2)
     return builder.as_markup()
+
+
+def sales_kb(page: int, total: int) -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    _pagination(builder, page, total, lambda pg: AdminSaleCb(action="list", page=pg))
+    return builder.as_markup()
+
+
+def _remove_post_button(product_id: int) -> InlineKeyboardButton:
+    return ib("🗄 Kanaldan olib tashlash", AdminProductCb(action="archive", product_id=product_id), DANGER)
+
+
+def sold_out_kb(product_id: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[[_remove_post_button(product_id)]])
+
+
+def sale_done_kb(sale_id: int, product: Product) -> InlineKeyboardMarkup:
+    """Undo for a mistyped amount; a sold-out plant can also be taken off the channel."""
+    rows = [[ib("↩️ Sotuvni bekor qilish", AdminSaleCb(action="undo", sale_id=sale_id))]]
+    if product.quantity == 0:
+        rows.append([_remove_post_button(product.id)])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def moderation_kb(product_id: int) -> InlineKeyboardMarkup:

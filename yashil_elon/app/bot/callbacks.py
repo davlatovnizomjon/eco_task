@@ -33,6 +33,12 @@ class AdminNurseryCb(CallbackData, prefix="an"):
     page: int = 0
 
 
+class AdminSaleCb(CallbackData, prefix="sl"):
+    action: str  # list | undo
+    sale_id: int = 0
+    page: int = 0
+
+
 class AdminUserCb(CallbackData, prefix="au"):
     action: str  # add | remove | list
     user_id: int = 0

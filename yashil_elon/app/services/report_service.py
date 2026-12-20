@@ -135,7 +135,7 @@ def _build_workbook(reports: list[NurseryReport]) -> bytes:
     ws = wb.create_sheet("Ko'chatlar")
     ws.append([
         "E'lon ID", "Ko'chat nomi", "Tavsif", "Narx (so'm)", "Holat", "Kanal",
-        "Pitomnik", "Telefon", "Qo'shilgan", "Kanalga chiqqan",
+        "Pitomnik", "Telefon", "Qo'shilgan", "Kanalga chiqqan", "Qolgan soni",
     ])
     for r in reports:
         n = r.nursery
@@ -143,12 +143,12 @@ def _build_workbook(reports: list[NurseryReport]) -> bytes:
             ws.append([
                 p.id, p.title, p.description, float(p.price), STATUS_UZ[p.status.value],
                 p.channel.display_name if p.channel else "",
-                n.name, n.phone, format_dt(p.created_at), format_dt(p.published_at),
+                n.name, n.phone, format_dt(p.created_at), format_dt(p.published_at), p.quantity,
             ])
     for row in ws.iter_rows(min_row=2, min_col=4, max_col=4):
         for cell in row:
             cell.number_format = "#,##0"
-    _style_sheet(ws, [9, 28, 50, 14, 14, 24, 28, 16, 18, 18])
+    _style_sheet(ws, [9, 28, 50, 14, 14, 24, 28, 16, 18, 18, 12])
 
     buffer = BytesIO()
     wb.save(buffer)

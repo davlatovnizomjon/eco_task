@@ -21,7 +21,7 @@ from app.database.models import Nursery, Product, ProductStatus
 from app.services.channel_service import ChannelService
 from app.services.exceptions import ServiceError
 from app.services.product_service import EDITABLE_FIELDS, ProductService
-from app.utils.formatting import build_caption
+from app.utils.formatting import build_caption, format_quantity
 from app.utils.validators import ValidationError
 
 router = Router(name="my_products")
@@ -31,6 +31,7 @@ def product_caption(product: Product) -> str:
     return (
         build_caption(product.title, product.description, product.price)
         + f"\n\nE'lon #{product.id} · Holat: {t.STATUS_LABELS[product.status.value]}"
+        + f"\nQolgan soni: {format_quantity(product.quantity)}"
     )
 
 
@@ -135,7 +136,8 @@ async def _apply_edit(
         return
     await state.clear()
     note = ""
-    if product.status == ProductStatus.PUBLISHED and product.channel_message_id:
+    # The quantity is not part of the channel post.
+    if field != "quantity" and product.status == ProductStatus.PUBLISHED and product.channel_message_id:
         synced = await channel_service.sync_post(product, photo_changed=(field == "photo"))
         note = "\nKanaldagi post ham yangilandi." if synced else "\nKanaldagi postni yangilab bo'lmadi."
     await message.answer(f"{t.FIELD_LABELS[field]} yangilandi.{note}", reply_markup=main_menu(is_admin))

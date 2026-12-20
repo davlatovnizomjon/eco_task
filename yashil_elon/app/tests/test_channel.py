@@ -11,7 +11,7 @@ DRAFT = ProductDraft(
     file_id="PHOTO_FILE_ID",
     title="Atirgul — yangi nav",
     description="Chiroyli, sifatli va yangi navdagi atirgul.",
-    price=Decimal("50000"),
+    price=Decimal("50000"), quantity=10,
     channel_id=1,
 )
 
@@ -184,7 +184,7 @@ async def test_post_goes_to_selected_channel(session, settings, nursery, channel
 
     second, _ = await ChannelRegistryService(session).upsert(-100999, "Samarqand gullari", None)
     draft = ProductDraft(
-        file_id="F", title="Lola", description="Qizil lola", price=Decimal("1000"), channel_id=second.id
+        file_id="F", title="Lola", description="Qizil lola", price=Decimal("1000"), quantity=10, channel_id=second.id
     )
     product, _ = await ProductService(session, settings).create(nursery, draft, "k-second")
     assert await channel_service.publish(product.id) == PublishResult.PUBLISHED
@@ -195,7 +195,7 @@ async def test_edit_uses_product_channel(session, settings, nursery, channel_ser
     from app.services.channel_registry_service import ChannelRegistryService
 
     second, _ = await ChannelRegistryService(session).upsert(-100777, "Ikkinchi", None)
-    draft = ProductDraft(file_id="F", title="Lola", description="T", price=Decimal("1000"), channel_id=second.id)
+    draft = ProductDraft(file_id="F", title="Lola", description="T", price=Decimal("1000"), quantity=10, channel_id=second.id)
     product, _ = await ProductService(session, settings).create(nursery, draft, "k2")
     await channel_service.publish(product.id)
     await session.refresh(product)

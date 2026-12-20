@@ -133,31 +133,48 @@ async def got_description(
 
 @router.message(ProductCreate.price, TEXT_INPUT)
 async def got_price(message: Message, state: FSMContext, session: AsyncSession, settings: Settings) -> None:
+    try:
+        price = ProductService(session, settings).validate_price(message.text)
+    except ValidationError as e:
+        await message.answer(e.message)
+        return
+    await state.update_data(price=str(price))
+    await state.set_state(ProductCreate.quantity)
+    await message.answer(t.P_ASK_QUANTITY)
+
+
+@router.message(ProductCreate.quantity, TEXT_INPUT)
+async def got_quantity(
+    message: Message, state: FSMContext, session: AsyncSession, settings: Settings
+) -> None:
     service = ProductService(session, settings)
     data = await state.get_data()
     try:
-        price = service.validate_price(message.text)
+        quantity = service.validate_quantity(message.text)
         draft = service.validate_draft(ProductDraft(
             file_id=data["file_id"], title=data["title"],
-            description=data["description"], price=price, channel_id=data["channel_id"],
+            description=data["description"], price=Decimal(data["price"]),
+            quantity=quantity, channel_id=data["channel_id"],
         ))
     except ValidationError as e:
         await message.answer(e.message)
         return
-    await state.update_data(price=str(draft.price))
+    await state.update_data(quantity=draft.quantity)
     await state.set_state(ProductCreate.confirm)
     # Ko'rib chiqish: kanalda qanday chiqsa, aynan shunday.
     await message.answer_photo(
         draft.file_id, caption=build_caption(draft.title, draft.description, draft.price)
     )
     await message.answer(
-        t.P_PREVIEW.format(channel=escape_html(data["channel_title"])), reply_markup=draft_confirm_kb()
+        t.P_PREVIEW.format(channel=escape_html(data["channel_title"]), quantity=draft.quantity),
+        reply_markup=draft_confirm_kb(),
     )
 
 
 @router.message(ProductCreate.title)
 @router.message(ProductCreate.description)
 @router.message(ProductCreate.price)
+@router.message(ProductCreate.quantity)
 async def text_expected(message: Message) -> None:
     await message.answer(t.SEND_TEXT)
 
@@ -186,7 +203,7 @@ async def confirm(
     draft = ProductDraft(
         file_id=data["file_id"], title=data["title"],
         description=data["description"], price=Decimal(data["price"]),
-        channel_id=data["channel_id"],
+        quantity=data["quantity"], channel_id=data["channel_id"],
     )
     try:
         product, created = await ProductService(session, settings).create(nursery, draft, idempotency_key)

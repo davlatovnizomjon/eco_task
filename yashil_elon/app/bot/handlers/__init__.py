@@ -1,6 +1,6 @@
 from aiogram import Router
 
-from app.bot.handlers import admin, common, my_products, products, registration, start
+from app.bot.handlers import admin, common, my_products, products, registration, sales, start
 
 
 def build_root_router() -> Router:
@@ -10,6 +10,7 @@ def build_root_router() -> Router:
         common.router,
         start.router,
         admin.router,
+        sales.router,
         products.router,
         my_products.router,
         registration.router,

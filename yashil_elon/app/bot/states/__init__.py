@@ -15,6 +15,7 @@ class ProductCreate(StatesGroup):
     title = State()
     description = State()
     price = State()
+    quantity = State()
     confirm = State()
 
 
@@ -25,3 +26,4 @@ class ProductEdit(StatesGroup):
 class AdminInput(StatesGroup):
     new_admin_id = State()
     channel_pick = State()
+    sale_quantity = State()

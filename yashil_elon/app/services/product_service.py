@@ -12,9 +12,9 @@ from app.services.channel_registry_service import ChannelRegistryService
 from app.services.exceptions import InvalidStateError, NotFoundError, NurseryBlockedError
 from app.services.settings_service import BotSettingsService
 from app.utils.formatting import caption_plain_length
-from app.utils.validators import ValidationError, clean_text, parse_price
+from app.utils.validators import ValidationError, clean_text, parse_price, parse_quantity
 
-EDITABLE_FIELDS = ("title", "description", "price", "photo")
+EDITABLE_FIELDS = ("title", "description", "price", "quantity", "photo")
 
 
 def utcnow() -> datetime:
@@ -27,6 +27,7 @@ class ProductDraft:
     title: str
     description: str
     price: Decimal
+    quantity: int
     channel_id: int | None = None
 
 
@@ -47,6 +48,10 @@ class ProductService:
         return parse_price(value, self.settings.price_max)
 
     @staticmethod
+    def validate_quantity(value: str | None) -> int:
+        return parse_quantity(value)
+
+    @staticmethod
     def validate_file_id(value: str | None) -> str:
         if not value:
             raise ValidationError("Gul rasmi majburiy.")
@@ -61,10 +66,12 @@ class ProductService:
         title = self.validate_title(draft.title)
         description = self.validate_description(draft.description)
         price = parse_price(str(draft.price), self.settings.price_max)
+        quantity = parse_quantity(str(draft.quantity))
         file_id = self.validate_file_id(draft.file_id)
         self._check_caption(title, description, price)
         return ProductDraft(
             file_id=file_id, title=title, description=description, price=price,
+            quantity=quantity,
             channel_id=draft.channel_id,
         )
 
@@ -92,6 +99,7 @@ class ProductService:
             title=clean.title,
             description=clean.description,
             price=clean.price,
+            quantity=clean.quantity,
             currency="UZS",
             telegram_file_id=clean.file_id,
             idempotency_key=idempotency_key,
@@ -145,6 +153,9 @@ class ProductService:
             description = self.validate_description(value)
         elif field == "price":
             price = self.validate_price(value)
+        elif field == "quantity":
+            # 0 is allowed: the owner may have sold the rest elsewhere.
+            product.quantity = parse_quantity(value, minimum=0)
         elif field == "photo":
             product.telegram_file_id = self.validate_file_id(value)
         else:

@@ -17,6 +17,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "corsheaders",
     "channels",
     "rest_framework",
     "drf_spectacular",
@@ -37,6 +38,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "corsheaders.middleware.CorsMiddleware",  # before anything that may answer the request
     "whitenoise.middleware.WhiteNoiseMiddleware",  # serves the admin's static files (uvicorn does not)
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -177,6 +179,7 @@ CALL_RING_SECONDS = env.integer("CALL_RING_SECONDS", 45)  # an unanswered call b
 CHAT_MESSAGES_PER_MINUTE = env.integer("CHAT_MESSAGES_PER_MINUTE", 60)
 WS_MAX_CONNECTIONS_PER_USER = env.integer("WS_MAX_CONNECTIONS_PER_USER", 5)
 WS_ALLOWED_ORIGINS = env.csv("WS_ALLOWED_ORIGINS")
+CORS_ALLOWED_ORIGINS = env.csv("CORS_ALLOWED_ORIGINS")  # web build served from another origin; empty = none
 # Firebase service-account JSON used to send push notifications; empty = push disabled.
 FIREBASE_CREDENTIALS_FILE = env.get("FIREBASE_CREDENTIALS_FILE", "")
 

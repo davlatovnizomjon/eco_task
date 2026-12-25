@@ -20,6 +20,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <!-- Telegram Mini App runtime; must load before Flutter starts. -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Telegram opens the page with its launch data in the URL hash. The script above has read it by now; left there, the
+       app's router would take it for a route and show "Page not found". -->
+  <script>
+    if (location.hash.includes('tgWebApp')) {
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  </script>
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Eco jamoasi vazifalar dasturi">
 

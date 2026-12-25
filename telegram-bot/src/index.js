@@ -20,5 +20,11 @@ process.once('SIGINT', shutdown);
 process.once('SIGTERM', shutdown);
 
 await bot.api.setMyCommands([{ command: 'start', description: 'Start / Boshlash / Начать' }]);
+if (config.webAppUrl) {
+  // The button next to the message field of every private chat opens the app.
+  await bot.api.setChatMenuButton({
+    menu_button: { type: 'web_app', text: 'Eco Team', web_app: { url: config.webAppUrl } },
+  });
+}
 console.log('Eco Tasks bot is running');
 await bot.start();

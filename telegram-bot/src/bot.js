@@ -18,7 +18,8 @@ export function createBot({ config, api, store }) {
   /** chatId -> {name, ...} current multi-step flow. */
   const flows = new Map();
 
-  const lang = (ctx) => store.get(ctx.chat.id)?.lang ?? DEFAULT_LANG;
+  /** Chosen language; before a choice, Russian for a Russian Telegram and the default otherwise. */
+  const lang = (ctx) => store.get(ctx.chat.id)?.lang ?? (ctx.from?.language_code?.startsWith('ru') ? 'ru' : DEFAULT_LANG);
   const account = (ctx) => store.get(ctx.chat.id);
   const linked = (ctx) => Boolean(account(ctx)?.token);
 
@@ -71,8 +72,19 @@ export function createBot({ config, api, store }) {
     });
   }
 
-  bot.command('start', async (ctx) => {
+  /** The button that opens the app inside Telegram (Mini App), for every role: the app itself asks to sign in. */
+  const sendOpenApp = (ctx) =>
+    ctx.reply(t(lang(ctx), 'openAppHint'), {
+      reply_markup: new InlineKeyboard().webApp(t(lang(ctx), 'openApp'), config.webAppUrl),
+    });
+
+  // `/start` opens the app when one is configured; `/login` is the client's sign-in to the bot's own menu.
+  bot.command(['start', 'login'], async (ctx) => {
     flows.delete(ctx.chat.id);
+    if (config.webAppUrl && ctx.message.text.startsWith('/start')) {
+      await sendOpenApp(ctx);
+      if (!linked(ctx)) return;
+    }
     if (linked(ctx)) return ctx.reply(t(lang(ctx), 'menu'), { reply_markup: menuKeyboard(lang(ctx)) });
     if (!account(ctx)?.lang) return askLanguage(ctx);
     return beginLogin(ctx);
@@ -416,7 +428,7 @@ export function createBot({ config, api, store }) {
     const l = lang(ctx);
     const flow = flows.get(ctx.chat.id);
     if (flow?.name === 'login') return handleLogin(ctx, flow);
-    if (!linked(ctx)) return ctx.reply(t(l, 'welcome') + '\n/start');
+    if (!linked(ctx)) return config.webAppUrl ? sendOpenApp(ctx) : ctx.reply(t(l, 'welcome') + '\n/start');
 
     // A menu button always wins over a running flow and ends it.
     const button = MENU.find((key) => isButton(ctx, key));

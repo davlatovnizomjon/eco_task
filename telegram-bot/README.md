@@ -23,6 +23,11 @@ New messages and request updates arrive as notifications: every `POLL_SECONDS` t
 unread notifications, sends them with an “Open” button and marks them read. (Chat message *bodies* are not part of a
 notification; “Open” shows the last messages.)
 
+## Opening the app (Mini App)
+
+With `WEB_APP_URL` set, `/start` and the menu button open the Flutter web build inside Telegram for every role; the
+app asks to sign in itself. `/login` still links a client to the bot's own menu described above.
+
 ## Run
 
 ```bash

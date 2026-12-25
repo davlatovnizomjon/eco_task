@@ -5,15 +5,61 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.pagination import StandardPagination
+from apps.tasks.models import Status
 
 from .models import DeviceToken, Notification
 from .services import ANNOUNCE_ROLES, announce, register_device, unregister_device
 
 
+class NotificationTaskSerializer(serializers.Serializer):
+    """What an inbox row says about its task: the order number, the title, the people and why it was canceled."""
+
+    number = serializers.IntegerField(allow_null=True)
+    title = serializers.CharField()
+    client = serializers.SerializerMethodField()
+    worker = serializers.SerializerMethodField()
+    reason = serializers.SerializerMethodField()
+    has_figures = serializers.SerializerMethodField()
+
+    @staticmethod
+    def _name(user) -> str:
+        return (user.full_name or user.username) if user else ""
+
+    def get_client(self, task) -> str:
+        return self._name(task.client) or task.client_name
+
+    def get_worker(self, task) -> str:
+        # Filtered in Python: the assignments are prefetched for the whole page.
+        active = [a for a in task.assignments.all() if a.unassigned_at is None]
+        return self._name(min(active, key=lambda a: a.pk).worker) if active else ""
+
+    def get_has_figures(self, task) -> bool:
+        return task.client_paid is not None or task.expense_amount is not None
+
+    def get_reason(self, task) -> str:
+        if task.status not in (Status.CANCELED, Status.FAILED):
+            return ""
+        steps = [h for h in task.history.all() if h.to_status == task.status]
+        return max(steps, key=lambda h: h.pk).reason if steps else ""
+
+
 class NotificationSerializer(serializers.ModelSerializer):
+    task_info = NotificationTaskSerializer(source="task", read_only=True, allow_null=True)
+
     class Meta:
         model = Notification
-        fields = ["id", "kind", "title", "body", "task", "conversation", "service_request", "read_at", "created_at"]
+        fields = [
+            "id",
+            "kind",
+            "title",
+            "body",
+            "task",
+            "task_info",
+            "conversation",
+            "service_request",
+            "read_at",
+            "created_at",
+        ]
         read_only_fields = fields
 
 
@@ -24,7 +70,11 @@ class NotificationList(APIView):
         responses=NotificationSerializer(many=True),
     )
     def get(self, request):
-        qs = Notification.objects.filter(user=request.user)  # always scoped to the caller
+        qs = (
+            Notification.objects.filter(user=request.user)  # always scoped to the caller
+            .select_related("task__client")
+            .prefetch_related("task__assignments__worker", "task__history")
+        )
         if request.query_params.get("unread") in ("1", "true"):
             qs = qs.filter(read_at__isnull=True)
         pager = StandardPagination()

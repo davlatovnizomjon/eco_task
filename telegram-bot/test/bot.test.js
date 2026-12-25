@@ -104,3 +104,14 @@ test('logout forgets the token but keeps the language', async () => {
   await h.say('🚪 Chiqish');
   assert.deepEqual(h.store.get(7), { lang: 'uz' });
 });
+
+test('with a web app configured, /start offers the app button without asking to sign in', async () => {
+  const h = await harness({ webAppUrl: 'https://app.example.com' });
+  await h.say('/start');
+  assert.equal(h.sent().length, 1);
+  assert.equal(h.sent()[0].reply_markup.inline_keyboard[0][0].web_app.url, 'https://app.example.com');
+  await h.say('hello');
+  assert.equal(h.sent().at(-1).reply_markup.inline_keyboard[0][0].web_app.url, 'https://app.example.com');
+  await h.say('/login');
+  assert.match(h.sent().at(-1).text, /Tilni tanlang/);
+});

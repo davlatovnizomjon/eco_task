@@ -1,7 +1,7 @@
 import { createBot } from '../src/bot.js';
 
 /** Builds a bot whose Telegram calls are recorded instead of sent, over a fake API and an in-memory store. */
-export async function harness({ apiImpl = {}, users = {} } = {}) {
+export async function harness({ apiImpl = {}, users = {}, webAppUrl = '' } = {}) {
   const data = structuredClone(users);
   const store = {
     get: (id) => data[id],
@@ -20,7 +20,7 @@ export async function harness({ apiImpl = {}, users = {} } = {}) {
     post: async () => ({}),
     ...apiImpl,
   };
-  const { bot } = createBot({ config: { botToken: '1:test' }, api, store });
+  const { bot } = createBot({ config: { botToken: '1:test', webAppUrl }, api, store });
   bot.botInfo = { id: 1, is_bot: true, first_name: 'bot', username: 'bot', can_join_groups: true, can_read_all_group_messages: false, supports_inline_queries: false, can_connect_to_business: false, has_main_web_app: false };
   let messageId = 100;
   bot.api.config.use(async (_prev, method, payload) => {

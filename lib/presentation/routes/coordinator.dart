@@ -68,6 +68,8 @@ GoRouter buildRouter(SessionRepository session) {
     navigatorKey: rootNavigatorKey,
     initialLocation: initialLocation,
     refreshListenable: role,
+    // An address no route serves (an outdated or foreign link) opens home instead of an error page.
+    onException: (_, _, router) => router.go(Routes.home.path),
     redirect: (context, state) {
       final location = state.matchedLocation;
       if (session.isGuest) return _guestPaths.contains(location) ? null : Routes.signIn.path;

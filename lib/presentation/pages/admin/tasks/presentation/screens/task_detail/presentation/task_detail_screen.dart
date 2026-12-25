@@ -6,20 +6,16 @@ import 'package:go_router/go_router.dart';
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/domain/common/enums/log_kind.dart';
 import 'package:eco_task/domain/common/enums/screen_status.dart';
-import 'package:eco_task/domain/common/enums/status_tone.dart';
 import 'package:eco_task/domain/common/enums/task_status.dart';
 import 'package:eco_task/helpers/response_helper.dart';
 import 'package:eco_task/infrastructure/dto/models/task_model.dart';
 import 'package:eco_task/infrastructure/repository/tasks_repository.dart';
+import 'package:eco_task/presentation/pages/admin/main/presentation/widgets/admin_bar.dart';
 import 'package:eco_task/presentation/public/button/primary_button.dart';
-import 'package:eco_task/presentation/public/dialogs/action_menu.dart';
 import 'package:eco_task/presentation/public/errors/error_state.dart';
 import 'package:eco_task/presentation/public/toast/toast.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/presentation/public/widgets/app_loader.dart';
-import 'package:eco_task/presentation/public/widgets/card_widget.dart';
-import 'package:eco_task/presentation/public/widgets/header_action.dart';
-import 'package:eco_task/presentation/public/widgets/inner_bar.dart';
 import 'package:eco_task/presentation/public/widgets/task_card.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
 import 'package:eco_task/utils/formatters/money_formatter.dart';
@@ -27,9 +23,11 @@ import 'package:eco_task/utils/formatters/money_formatter.dart';
 import '../bloc/bloc.dart';
 import 'dialogs/address_sheet.dart';
 import 'dialogs/cancel_sheet.dart';
+import 'dialogs/task_menu.dart';
 import 'widgets/cancel_reason_card.dart';
 import 'widgets/client_card.dart';
 import 'widgets/money_card.dart';
+import 'widgets/no_staff_card.dart';
 import 'widgets/task_facts_card.dart';
 import 'widgets/task_head_card.dart';
 import 'widgets/team_card.dart';
@@ -79,9 +77,9 @@ class _TaskDetailView extends StatelessWidget {
     bloc.add(const TaskDetailRefreshed());
   }
 
-  /// The "⋯" menu of an open task: edit, share, cancel.
+  /// Opens the three-dot menu: edit, share, cancel.
   void _menu(BuildContext context, TaskModel task) {
-    ActionMenu.show(context, [
+    TaskMenu.show(context, [
       (icon: AppIcons.edit, label: TrWords.coEdit.tr(), danger: false, onTap: () => _edit(context, task)),
       (icon: AppIcons.share, label: TrWords.coShare.tr(), danger: false, onTap: () => _share(context, task)),
       (
@@ -93,73 +91,101 @@ class _TaskDetailView extends StatelessWidget {
     ]);
   }
 
-  /// Chat square and the main action of an open task.
+  /// The green button of the bottom row.
+  Widget _main(TaskDetailState state, String text, VoidCallback onPressed) => PrimaryButton(
+    text: text,
+    height: 48.h,
+    decoration: BoxDecoration(color: theme.primary, borderRadius: 14.circular),
+    isLoading: state.busy,
+    onPressed: state.busy ? null : onPressed,
+  );
+
+  /// Bottom row of an open task: the chat button, then the next step — confirm a client's order, assign workers, send
+  /// them to work, or close the work as done / not done.
   Widget _actions(BuildContext context, TaskDetailState state, TaskModel task) {
-    final unassigned = task.assignees.isEmpty;
-    final review = task.status == TaskStatus.rev;
+    final bloc = context.read<TaskDetailBloc>();
     // A client's new order has one step: confirm it. No chat and nobody to assign until then.
-    if (review) {
-      return PrimaryButton(
-        text: TrWords.admApprove.tr(),
-        icon: AppIcons.checkc,
-        height: 52.h,
-        isLoading: state.busy,
-        onPressed: state.busy ? null : () => context.read<TaskDetailBloc>().add(const TaskDetailApproved()),
-      );
+    if (task.status == TaskStatus.rev) {
+      return _main(state, TrWords.admApprove.tr(), () => bloc.add(const TaskDetailApproved()));
     }
     return Row(
       children: [
-        SizedBox(
-          width: 56.w,
-          child: PrimaryButton.unActive(
-            text: '',
-            icon: AppIcons.msg,
-            height: 52.h,
-            onPressed: () => context.push(Routes.taskChat.of(task.id)),
+        Semantics(
+          button: true,
+          label: TrWords.admNavChat.tr(),
+          child: Material(
+            color: theme.cardColor,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: 14.circular,
+              side: BorderSide(color: theme.line),
+            ),
+            child: InkWell(
+              onTap: () => context.push(Routes.taskChat.of(task.id)),
+              child: SizedBox(
+                width: 52.w,
+                height: 48.h,
+                child: Center(
+                  child: AppIcon(AppIcons.bubble, size: 22.sp, color: theme.text),
+                ),
+              ),
+            ),
           ),
         ),
         10.w.width,
-        Expanded(
-          child: unassigned
-              ? PrimaryButton(
-                  text: TrWords.admAssign.tr(),
-                  icon: AppIcons.user,
-                  height: 52.h,
-                  onPressed: () => _edit(context, task, pickStaff: true),
-                )
-              : PrimaryButton.unActive(
-                  text: TrWords.coEdit.tr(),
-                  icon: AppIcons.edit,
-                  height: 52.h,
-                  onPressed: () => _edit(context, task),
-                ),
-        ),
+        if (task.status == TaskStatus.prog) ...[
+          Expanded(
+            // The board's two buttons share the row 121 : 165.
+            flex: 121,
+            child: PrimaryButton(
+              text: TrWords.admNotDone.tr(),
+              height: 48.h,
+              padding: EdgeInsets.symmetric(horizontal: 6.w),
+              decoration: BoxDecoration(
+                color: theme.cardColor,
+                borderRadius: 14.circular,
+                border: Border.all(color: Color.lerp(theme.line, theme.red, 0.35)!),
+              ),
+              textStyle: theme.textStyle.copyWith(fontWeight: FontWeight.w600, color: theme.red),
+              onPressed: state.busy ? null : () => CancelSheet.show(context, task.code, failed: true),
+            ),
+          ),
+          10.w.width,
+          Expanded(
+            flex: 165,
+            child: _main(state, TrWords.admMarkDone.tr(), () => bloc.add(const TaskDetailCompleted())),
+          ),
+        ] else
+          Expanded(
+            child: task.assignees.isEmpty
+                ? _main(state, TrWords.admAssign.tr(), () => _edit(context, task, pickStaff: true))
+                : _main(state, TrWords.admStartWork.tr(), () => bloc.add(const TaskDetailStartedWork())),
+          ),
       ],
     );
   }
 
-  /// The dashed "nobody is assigned yet" card; a tap assigns.
-  Widget _noStaff(BuildContext context, TaskModel task) => CardWidget(
-    onTap: () => _edit(context, task, pickStaff: true),
-    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-    decoration: theme.panelDecor.copyWith(borderRadius: 18.circular),
-    child: Row(
-      children: [
-        AppIcon.tile(AppIcons.user, tone: StatusTone.warn, size: 36),
-        12.w.width,
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(TrWords.admNoStaff.tr(), style: theme.textStyle.copyWith(fontWeight: FontWeight.w600)),
-              Text(TrWords.admNoStaffD.tr(), style: theme.cardSubtitle),
-            ],
-          ),
+  /// Cards of the page, top to bottom.
+  List<Widget> _cards(BuildContext context, TaskModel task, {required bool open}) {
+    final dropped = task.status == TaskStatus.canc || task.status == TaskStatus.fail;
+    final done = task.status == TaskStatus.done;
+    return [
+      TaskHeadCard(task: task),
+      TaskFactsCard(task: task, onAddress: () => AddressSheet.show(context, task)),
+      if (task.clientPaid != null && done) MoneyCard(task: task),
+      if (task.client.isNotEmpty && !done) ClientCard(task: task),
+      if (dropped && task.cancelReason.isNotEmpty)
+        CancelReasonCard(
+          reason: task.cancelReason,
+          at: task.log.where((l) => l.kind == LogKind.canceled || l.kind == LogKind.failed).firstOrNull?.at.toLocal(),
         ),
-        AppIcon(AppIcons.right, size: 18.sp, color: theme.grayText),
-      ],
-    ),
-  );
+      if (!dropped && task.status != TaskStatus.rev)
+        if (task.assignees.isNotEmpty)
+          TeamCard(people: task.assignees)
+        else if (open)
+          NoStaffCard(onTap: () => _edit(context, task, pickStaff: true)),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -172,18 +198,26 @@ class _TaskDetailView extends StatelessWidget {
         final open =
             task != null &&
             (task.status == TaskStatus.fresh || task.status == TaskStatus.prog || task.status == TaskStatus.rev);
+        // 34 above the screen edge on iOS, as on the board; elsewhere the system navigation bar is added.
+        final bottom =
+            34.h + (Theme.of(context).platform == TargetPlatform.iOS ? 0 : MediaQuery.of(context).padding.bottom);
         return Scaffold(
           backgroundColor: theme.background,
           body: Column(
             children: [
-              InnerBar(
+              AdminBar(
                 title: task?.code ?? '',
+                leading: AdminBarAction(
+                  icon: AppIcons.left,
+                  label: MaterialLocalizations.of(context).backButtonTooltip,
+                  onTap: () => context.pop(),
+                ),
                 actions: [
                   if (open)
-                    Semantics(
-                      button: true,
+                    AdminBarAction(
+                      icon: AppIcons.dotsThin,
                       label: TrWords.coMenuA11yOrder.tr(),
-                      child: HeaderAction(icon: AppIcons.dotsV, color: theme.text, onTap: () => _menu(context, task)),
+                      onTap: () => _menu(context, task),
                     ),
                 ],
               ),
@@ -192,52 +226,25 @@ class _TaskDetailView extends StatelessWidget {
                     ? (state.status.isError
                           ? ErrorState.of(state.failure, onRetry: () => bloc.add(const TaskDetailStarted()))
                           : const Center(child: AppLoader()))
-                    // No pull-to-refresh: the page loads on opening and after every edit, cancel or confirm.
-                    : ListView(
-                        // Without `primary` a page that fits the screen does not move at all.
-                        primary: false,
-                        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 14.h),
+                    // No pull-to-refresh: the page loads on opening and after every change.
+                    : Stack(
                         children: [
-                          TaskHeadCard(task: task),
-                          14.h.height,
-                          TaskFactsCard(task: task, onAddress: () => AddressSheet.show(context, task)),
-                          if (task.clientPaid != null && task.status != TaskStatus.canc) ...[
-                            14.h.height,
-                            MoneyCard(task: task),
-                          ],
-                          if (task.client.isNotEmpty) ...[14.h.height, ClientCard(task: task)],
-                          if (task.status == TaskStatus.canc && task.cancelReason.isNotEmpty) ...[
-                            14.h.height,
-                            CancelReasonCard(
-                              reason: task.cancelReason,
-                              at: task.log.where((l) => l.kind == LogKind.canceled).firstOrNull?.at,
+                          SingleChildScrollView(
+                            // Without `primary` a page that fits the screen does not move at all.
+                            primary: false,
+                            // The cards pass under the buttons, which lie on the page itself.
+                            padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, bottom + (open ? 76.h : 0)),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: 10.h,
+                              children: _cards(context, task, open: open),
                             ),
-                          ],
-                          if (task.assignees.isNotEmpty &&
-                              task.status != TaskStatus.canc &&
-                              task.status != TaskStatus.rev) ...[
-                            14.h.height,
-                            TeamCard(people: task.assignees),
-                          ],
-                          if (task.assignees.isEmpty && open && task.status != TaskStatus.rev) ...[
-                            14.h.height,
-                            _noStaff(context, task),
-                          ],
+                          ),
+                          if (open)
+                            Positioned(left: 16.w, right: 16.w, bottom: bottom, child: _actions(context, state, task)),
                         ],
                       ),
               ),
-              if (open)
-                Padding(
-                  // 34 above the screen edge on iOS, as on the board; elsewhere the system navigation bar is added.
-                  padding: EdgeInsets.fromLTRB(
-                    16.w,
-                    0,
-                    16.w,
-                    34.h +
-                        (Theme.of(context).platform == TargetPlatform.iOS ? 0 : MediaQuery.of(context).padding.bottom),
-                  ),
-                  child: _actions(context, state, task),
-                ),
             ],
           ),
         );

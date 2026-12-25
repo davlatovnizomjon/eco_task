@@ -127,6 +127,8 @@ enum NotificationKind {
     NotificationKind.expense => TrWords.ntfExpenseB.tr(args: args),
     NotificationKind.overdue => TrWords.ntfOverdueB.tr(args: args),
     NotificationKind.comment => TrWords.ntfCommentB.tr(args: args),
+    // The live backend sends only the order's title; the client's name is then missing.
+    NotificationKind.request when args.length > 1 && args[1].isEmpty => args.first,
     NotificationKind.request => TrWords.ntfRequestB.tr(args: args),
     NotificationKind.status => TrWords.ntfStatusB.tr(args: args),
     NotificationKind.newTask => TrWords.ntfNewtaskB.tr(args: args),

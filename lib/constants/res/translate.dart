@@ -2880,4 +2880,43 @@ abstract final class TrWords {
 
   /// UI text slot `cs.copy`, shown as "Nusxa olish" in Uzbek.
   static const csCopy = 'cs.copy';
+
+  /// UI text slot `adm.ntf_done_t`, shown as "Vazifa bajarildi" in Uzbek.
+  static const admNtfDoneT = 'adm.ntf_done_t';
+
+  /// UI text slot `adm.ntf_done_b`, shown as "{} ishni yakunladi." in Uzbek.
+  static const admNtfDoneB = 'adm.ntf_done_b';
+
+  /// UI text slot `adm.ntf_done_hint`, shown as "Natijani tekshirib chiqing." in Uzbek.
+  static const admNtfDoneHint = 'adm.ntf_done_hint';
+
+  /// UI text slot `adm.ntf_canc_t`, shown as "Vazifa bekor qilindi" in Uzbek.
+  static const admNtfCancT = 'adm.ntf_canc_t';
+
+  /// UI text slot `adm.ntf_order_t`, shown as "Yangi buyurtma" in Uzbek.
+  static const admNtfOrderT = 'adm.ntf_order_t';
+
+  /// UI text slot `adm.ntf_order_hint`, shown as "Xodim biriktiring." in Uzbek.
+  static const admNtfOrderHint = 'adm.ntf_order_hint';
+
+  /// UI text slot `adm.ntf_done_bill_b`, shown as "{} ishni yakunladi va hisob-kitobni kiritdi." in Uzbek.
+  static const admNtfDoneBillB = 'adm.ntf_done_bill_b';
+
+  /// UI text slot `adm.team_count`, shown as "{} ta xodim" in Uzbek.
+  static const admTeamCount = 'adm.team_count';
+
+  /// UI text slot `adm.sched`, shown as "Belgilangan vaqt" in Uzbek.
+  static const admSched = 'adm.sched';
+
+  /// UI text slot `adm.created_at`, shown as "Yaratilgan" in Uzbek.
+  static const admCreatedAt = 'adm.created_at';
+
+  /// UI text slot `adm.start_work`, shown as "Bajarishga yo‘naltirish" in Uzbek.
+  static const admStartWork = 'adm.start_work';
+
+  /// UI text slot `adm.not_done`, shown as "Bajarilmadi" in Uzbek.
+  static const admNotDone = 'adm.not_done';
+
+  /// UI text slot `adm.mark_done`, shown as "Bajarildi" in Uzbek.
+  static const admMarkDone = 'adm.mark_done';
 }

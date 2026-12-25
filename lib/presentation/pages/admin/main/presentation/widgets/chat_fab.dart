@@ -83,12 +83,13 @@ class _ChatFabState extends State<ChatFab> with SingleTickerProviderStateMixin {
             animation: _loop,
             builder: (context, _) {
               final t = _loop.value;
+
+              /// True when the system asked for reduced motion: both rings then rest on the disc's edge.
+              final still = MediaQuery.disableAnimationsOf(context);
               return Stack(
                 clipBehavior: Clip.none,
                 alignment: Alignment.center,
                 children: [
-                  // Two rings, the second half a loop behind the first.
-                  for (final phase in const [0.0, 0.5]) _ring(size, (t + phase) % 1),
                   Container(
                     width: size,
                     height: size,
@@ -107,9 +108,11 @@ class _ChatFabState extends State<ChatFab> with SingleTickerProviderStateMixin {
                     child: Transform.rotate(
                       angle: _wiggle(t),
                       alignment: const Alignment(0, 0.6),
-                      child: AppIcon(AppIcons.msg, size: 26.sp, color: const Color(0xFFFFFFFF)),
+                      child: AppIcon(AppIcons.bubble, size: 26.sp, color: const Color(0xFFFFFFFF)),
                     ),
                   ),
+                  // Two rings, the second half a loop behind the first; as in the design it passes over the pill.
+                  _ring(size, still ? 0 : t),
                   Positioned(
                     top: -3.h,
                     right: -3.w,
@@ -144,6 +147,7 @@ class _ChatFabState extends State<ChatFab> with SingleTickerProviderStateMixin {
                             ),
                     ),
                   ),
+                  _ring(size, still ? 0 : (t + 0.5) % 1),
                 ],
               );
             },

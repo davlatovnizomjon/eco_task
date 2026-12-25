@@ -8,10 +8,9 @@ import 'package:eco_task/domain/common/enums/notification_kind.dart';
 import 'package:eco_task/domain/common/enums/screen_status.dart';
 import 'package:eco_task/helpers/response_helper.dart';
 import 'package:eco_task/domain/common/enums/status_tone.dart';
-import 'package:eco_task/presentation/public/widgets/header_action.dart';
 import 'package:eco_task/infrastructure/repository/notifications_repository.dart';
+import 'package:eco_task/presentation/pages/admin/main/presentation/widgets/admin_bar.dart';
 import 'package:eco_task/presentation/public/widgets/empty_view.dart';
-import 'package:eco_task/presentation/public/widgets/inner_bar.dart';
 import 'package:eco_task/presentation/public/widgets/refresh_list.dart';
 import 'package:eco_task/presentation/public/widgets/smart_loading.dart';
 import 'package:eco_task/presentation/routes/entity/routes.dart';
@@ -19,10 +18,12 @@ import 'package:eco_task/presentation/routes/home_tab.dart';
 import 'package:eco_task/utils/formatters/date_formatter.dart';
 
 import '../bloc/bloc.dart';
+import 'dialogs/notification_sheet.dart';
+import 'notification_texts.dart';
 import 'widgets/notification_item.dart';
 
-/// Pushed notifications inbox of the admin (opened from the dashboard bell): flat rows (unread ones tinted with a dot)
-/// and a "mark all read" action; a tap opens what the entry is about. Provides [NotificationsBloc].
+/// Pushed notifications inbox of the admin (boards 1.10, 1.11; opened from the home page's bell): cards, the unread ones
+/// with a green dot, and a "mark all read" action; a tap opens what the entry is about, or the entry in full. Provides [NotificationsBloc].
 class NotificationsScreen extends StatelessWidget {
   /// Builds the screen.
   const NotificationsScreen({super.key});
@@ -43,17 +44,18 @@ class _NotificationsView extends StatelessWidget {
   /// Builds the view.
   const _NotificationsView();
 
-  /// Opens what [n] is about: its task when it names one, otherwise the section matching its kind.
-  void _open(BuildContext context, NotificationModel n) {
+  /// Opens [n]: finished work and entries that lead nowhere show in a sheet, the others open their task or section.
+  Future<void> _open(BuildContext context, NotificationModel n) async {
+    if (n.isFinished) {
+      final toTask = await NotificationSheet.show(context, n);
+      if (toTask && context.mounted) context.push(Routes.taskDetail.of(n.taskId));
+      return;
+    }
     if (n.taskId.isNotEmpty) {
       context.push(Routes.taskDetail.of(n.taskId));
       return;
     }
     switch (n.kind) {
-      case NotificationKind.review:
-        // Results awaiting a decision are found in the tasks tab.
-        homeTab.value = 1;
-        context.go(Routes.home.path);
       case NotificationKind.expense:
         // Expenses are reviewed inside the task they belong to; the tasks tab lists what awaits a decision.
         homeTab.value = 1;
@@ -61,7 +63,7 @@ class _NotificationsView extends StatelessWidget {
       case NotificationKind.request:
         context.push(Routes.clients.path);
       default:
-        break;
+        await NotificationSheet.show(context, n);
     }
   }
 
@@ -75,25 +77,26 @@ class _NotificationsView extends StatelessWidget {
         final hasUnread = state.items.any((n) => !n.isRead);
         final loading = state.items.isEmpty && (state.status.isLoading || state.status == ScreenStatus.initial);
         return Scaffold(
-          // The inbox is one flat white sheet; an empty one sits on the page color.
-          backgroundColor: state.items.isEmpty ? theme.background : theme.cardColor,
+          backgroundColor: theme.background,
           body: Column(
             children: [
-              InnerBar(
+              AdminBar(
                 title: TrWords.ntfTitle.tr(),
+                leading: AdminBarAction(
+                  icon: AppIcons.left,
+                  label: MaterialLocalizations.of(context).backButtonTooltip,
+                  onTap: () => Navigator.maybePop(context),
+                ),
                 actions: [
                   // An empty inbox has nothing to mark, so no button at all.
                   if (state.items.isNotEmpty)
-                    Semantics(
-                      button: true,
+                    AdminBarAction(
+                      icon: AppIcons.checkAll,
                       label: TrWords.ntfMarkAllA11y.tr(),
-                      child: HeaderAction(
-                        icon: AppIcons.checks,
-                        color: hasUnread ? theme.primary : theme.primary.withValues(alpha: 0.35),
-                        onTap: () {
-                          if (hasUnread) bloc.add(const NotificationsMarkedRead());
-                        },
-                      ),
+                      color: hasUnread ? null : theme.text.withValues(alpha: 0.35),
+                      onTap: () {
+                        if (hasUnread) bloc.add(const NotificationsMarkedRead());
+                      },
                     ),
                 ],
               ),
@@ -105,8 +108,8 @@ class _NotificationsView extends StatelessWidget {
                       )
                     : RefreshList(
                         exactPadding: true,
-                        padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom),
-                        gap: 0,
+                        padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 24.h + MediaQuery.of(context).padding.bottom),
+                        gap: 10,
                         onRefresh: () async {
                           bloc.add(const NotificationsRefreshed());
                           await bloc.stream.firstWhere((s) => !s.refreshing);
@@ -127,13 +130,12 @@ class _NotificationsView extends StatelessWidget {
                           message: TrWords.ntfEmptyDesc.tr(),
                         ),
                         children: [
-                          for (final (i, n) in state.items.indexed)
+                          for (final n in state.items)
                             NotificationItem(
-                              title: n.kind.title(n.titleArgs),
-                              time: DateFormatter.inboxTime(n.at),
-                              message: n.kind.body(n.bodyArgs),
+                              title: n.adminTitle,
+                              time: DateFormatter.full(n.at),
+                              message: n.adminBody,
                               unread: !n.isRead,
-                              divider: i < state.items.length - 1,
                               onTap: () {
                                 bloc.add(NotificationsMarkedRead(id: n.id));
                                 _open(context, n);

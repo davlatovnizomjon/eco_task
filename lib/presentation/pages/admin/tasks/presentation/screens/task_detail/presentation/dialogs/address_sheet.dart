@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:eco_task/constants/constants.dart';
-import 'package:eco_task/domain/common/enums/status_tone.dart';
-import 'package:eco_task/helpers/dialog_helpers.dart';
 import 'package:eco_task/infrastructure/dto/models/task_model.dart';
+import 'package:eco_task/presentation/public/dialogs/floating_sheet.dart';
 import 'package:eco_task/presentation/public/button/primary_button.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
+
+import '../../../../widgets/sheet_header.dart';
 
 /// "Manzil" sheet: a title with a close button, the whole address in a bordered card with a pin tile and the
 /// "Xaritada ochish" button, which opens the map pin (or, without a pin, a search for the address text).
@@ -19,7 +20,7 @@ class AddressSheet extends StatelessWidget {
 
   /// Opens the sheet for [task].
   static Future<void> show(BuildContext context, TaskModel task) =>
-      showBottomDialog<void>(AddressSheet(task: task), context);
+      FloatingSheet.show<void>(context, AddressSheet(task: task));
 
   /// Opens the maps app on the pin, or on a search for the address, and closes the sheet.
   Future<void> _openMap(BuildContext context) async {
@@ -37,38 +38,11 @@ class AddressSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                TrWords.coAddress.tr(),
-                style: theme.textStyle.copyWith(fontSize: 18.sp, fontWeight: FontWeight.w700),
-              ),
-            ),
-            Semantics(
-              button: true,
-              label: TrWords.coSheetClose.tr(),
-              child: Material(
-                type: MaterialType.transparency,
-                child: InkWell(
-                  onTap: () => Navigator.pop(context),
-                  customBorder: const CircleBorder(),
-                  child: SizedBox.square(
-                    dimension: 40.w,
-                    child: Center(
-                      child: AppIcon(AppIcons.x, size: 22.sp, color: theme.textSecondary),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        10.h.height,
+        SheetHeader(title: TrWords.coAddress.tr(), onClose: () => Navigator.pop(context)),
         Container(
-          width: double.infinity,
+          margin: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
           padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
           decoration: BoxDecoration(
             borderRadius: 16.circular,
@@ -77,25 +51,33 @@ class AddressSheet extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AppIcon.tile(AppIcons.pin, tone: StatusTone.primary, size: 36),
+              Container(
+                width: 36.w,
+                height: 36.w,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: theme.primaryTint, borderRadius: 10.circular),
+                child: AppIcon(AppIcons.pin, size: 18.sp, color: theme.primaryDark),
+              ),
               12.w.width,
               Expanded(
                 child: Text(
                   task.address,
-                  style: theme.textStyle.copyWith(fontSize: 16.sp, height: 24 / 16, fontWeight: FontWeight.w500),
+                  style: theme.textStyle.copyWith(height: 22 / 15, leadingDistribution: TextLeadingDistribution.even),
                 ),
               ),
             ],
           ),
         ),
-        16.h.height,
-        PrimaryButton(
-          text: TrWords.coOpenMap.tr(),
-          icon: AppIcons.pin,
-          height: 52.h,
-          onPressed: () => _openMap(context),
+        Padding(
+          padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 34.h),
+          child: PrimaryButton(
+            text: TrWords.coOpenMap.tr(),
+            icon: AppIcons.pin,
+            height: 48.h,
+            decoration: BoxDecoration(color: theme.primary, borderRadius: 14.circular),
+            onPressed: () => _openMap(context),
+          ),
         ),
-        8.h.height,
       ],
     );
   }

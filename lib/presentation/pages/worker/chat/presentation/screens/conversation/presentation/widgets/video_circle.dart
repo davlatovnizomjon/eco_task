@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path_provider/path_provider.dart';
@@ -43,9 +44,15 @@ class _VideoCircleState extends State<VideoCircle> {
       setState(() => _loading = true);
       try {
         final bytes = await RepositoryProvider.of<FilesRepository>(context).bytes(widget.file.id);
-        final dir = await getTemporaryDirectory();
-        final file = await File('${dir.path}/circle_${widget.file.id}.mp4').writeAsBytes(bytes);
-        final controller = VideoPlayerController.file(file);
+        final VideoPlayerController controller;
+        if (kIsWeb) {
+          // A browser has no temporary files: the recording is played from memory.
+          controller = VideoPlayerController.networkUrl(Uri.dataFromBytes(bytes, mimeType: 'video/mp4'));
+        } else {
+          final dir = await getTemporaryDirectory();
+          final file = await File('${dir.path}/circle_${widget.file.id}.mp4').writeAsBytes(bytes);
+          controller = VideoPlayerController.file(file);
+        }
         await controller.initialize();
         await controller.setLooping(false);
         controller.addListener(() => mounted ? setState(() {}) : null);

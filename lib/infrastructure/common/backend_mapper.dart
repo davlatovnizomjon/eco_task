@@ -105,7 +105,7 @@ abstract final class BackendMapper {
     // The result text travels with the move that finished the work.
     final submitted = rows.where((h) => h['to_status'] == 'COMPLETED').firstOrNull;
     final value = double.tryParse('${t['agreed_value'] ?? ''}');
-    final canceled = rows.where((h) => h['to_status'] == 'CANCELED').firstOrNull;
+    final canceled = rows.where((h) => h['to_status'] == 'CANCELED' || h['to_status'] == 'FAILED').firstOrNull;
     final dueTime = '${t['due_time'] ?? ''}';
     int? money(String key) => double.tryParse('${t[key] ?? ''}')?.round();
     return {
@@ -226,6 +226,7 @@ abstract final class BackendMapper {
   static Map<String, dynamic> notification(Object? json, {required String userId}) {
     final n = _map(json);
     final title = '${n['title']}';
+    final task = _map(n['task_info']);
     final (kind, args) = switch ('${n['kind']}') {
       'task.assigned' => ('taskAssigned', [title.replaceFirst(RegExp(r'^You were assigned:\s*'), '')]),
       'task.status' => ('taskStatus', _statusArgs(title)),
@@ -248,6 +249,12 @@ abstract final class BackendMapper {
       'bodyArgs': kind == 'promo' || kind == 'appUpdate' ? ['${n['body'] ?? ''}'] : args,
       'isRead': n['read_at'] != null,
       'taskId': n['task'] == null ? '' : '${n['task']}',
+      'taskCode': task['number'] == null ? '' : 'ECO-${task['number']}',
+      'taskTitle': '${task['title'] ?? ''}',
+      'client': '${task['client'] ?? ''}',
+      'worker': '${task['worker'] ?? ''}',
+      'reason': '${task['reason'] ?? ''}',
+      'hasFigures': task['has_figures'] == true,
     };
   }
 

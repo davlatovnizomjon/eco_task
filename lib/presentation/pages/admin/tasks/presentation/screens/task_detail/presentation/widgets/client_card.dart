@@ -5,11 +5,12 @@ import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/infrastructure/dto/models/task_model.dart';
 import 'package:eco_task/infrastructure/dto/models/user_ref.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
-import 'package:eco_task/presentation/public/widgets/card_widget.dart';
 import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 import 'package:eco_task/utils/formatters/phone_formatter.dart';
 
-/// Who the task is for: avatar, "Mijoz" over the name and, when a number is known, a call button.
+import 'detail_card.dart';
+
+/// Who the task is for: the avatar, the name and a round call button when the phone is known.
 class ClientCard extends StatelessWidget {
   /// Task whose client is shown.
   final TaskModel task;
@@ -19,9 +20,8 @@ class ClientCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CardWidget(
-      padding: EdgeInsets.fromLTRB(16.w, 12.h, 12.w, 12.h),
-      decoration: theme.panelDecor.copyWith(borderRadius: 18.circular),
+    return DetailCard(
+      padding: EdgeInsets.fromLTRB(14.w, 10.h, 10.w, 10.h),
       child: Row(
         children: [
           UserAvatar(
@@ -33,36 +33,45 @@ class ClientCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(TrWords.admClient.tr(), style: theme.cardSubtitle.copyWith(fontSize: 12.sp)),
+                Text(
+                  TrWords.admClient.tr(),
+                  style: theme.cardSubtitle.copyWith(fontSize: 12.sp, height: 15 / 12),
+                ),
+                1.h.height,
                 Text(
                   task.client,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textStyle.copyWith(fontWeight: FontWeight.w600),
+                  style: theme.textStyle.copyWith(
+                    height: 20 / 15,
+                    leadingDistribution: TextLeadingDistribution.even,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
           ),
-          if (task.clientPhone.isNotEmpty)
+          if (task.clientPhone.isNotEmpty) ...[
+            12.w.width,
             Semantics(
               button: true,
               label: TrWords.coCall.tr(),
               child: Material(
-                color: theme.primaryTint,
-                borderRadius: 12.circular,
+                type: MaterialType.transparency,
+                shape: CircleBorder(side: BorderSide(color: theme.line)),
+                clipBehavior: Clip.antiAlias,
                 child: InkWell(
-                  borderRadius: 12.circular,
                   onTap: () => launchUrl(Uri.parse('tel:${PhoneFormatter.apiValue(task.clientPhone)}')),
-                  child: SizedBox(
-                    width: 40.w,
-                    height: 40.w,
+                  child: SizedBox.square(
+                    dimension: 40.w,
                     child: Center(
-                      child: AppIcon(AppIcons.phone, size: 20.sp, color: theme.primary),
+                      child: AppIcon(AppIcons.call, size: 20.sp, color: theme.primary),
                     ),
                   ),
                 ),
               ),
             ),
+          ],
         ],
       ),
     );

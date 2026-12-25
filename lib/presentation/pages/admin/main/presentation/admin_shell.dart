@@ -26,6 +26,8 @@ class AdminShell extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider(
+          // Created at once: nothing reads the bloc while building, and the bell's badge needs its first load.
+          lazy: false,
           create: (ctx) => MainBloc(
             repository: RepositoryProvider.of<NotificationsRepository>(ctx),
             chat: RepositoryProvider.of<ChatRepository>(ctx),

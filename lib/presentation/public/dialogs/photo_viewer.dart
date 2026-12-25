@@ -69,10 +69,11 @@ class _PhotoViewerState extends State<PhotoViewer> {
     return Scaffold(
       backgroundColor: const Color(0xFF000000),
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             Padding(
-              padding: EdgeInsets.fromLTRB(12.w, 8.h, 12.w, 8.h),
+              padding: EdgeInsets.fromLTRB(12.w, 5.h, 12.w, 8.h),
               child: Row(
                 children: [
                   Semantics(
@@ -103,7 +104,7 @@ class _PhotoViewerState extends State<PhotoViewer> {
                 onPageChanged: (i) => setState(() => _index = i),
                 itemBuilder: (_, i) => Center(
                   child: SizedBox(
-                    height: 420.h,
+                    height: 520.h,
                     width: double.infinity,
                     child: widget.files.length > i
                         ? AuthImage(widget.files[i].id, radius: 0)
@@ -113,32 +114,38 @@ class _PhotoViewerState extends State<PhotoViewer> {
               ),
             ),
             Padding(
-              padding: EdgeInsets.fromLTRB(12.w, 16.h, 12.w, 24.h),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (var i = 0; i < widget.count; i++)
-                      GestureDetector(
-                        onTap: () => _pages.jumpToPage(i),
-                        child: Opacity(
-                          opacity: i == _index ? 1 : 0.55,
-                          child: Container(
-                            width: 52.w,
-                            height: 52.w,
-                            margin: EdgeInsets.symmetric(horizontal: 4.w),
-                            clipBehavior: Clip.antiAlias,
-                            decoration: BoxDecoration(
-                              gradient: widget.files.length > i ? null : _tone(i),
-                              borderRadius: 10.circular,
-                              border: i == _index ? Border.all(color: onDark, width: 2) : null,
+              padding: EdgeInsets.fromLTRB(12.w, 16.h, 12.w, 40.h),
+              // Centered while the thumbnails fit; scrolls when they do not.
+              child: Center(
+                heightFactor: 1,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  clipBehavior: Clip.none,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (var i = 0; i < widget.count; i++)
+                        GestureDetector(
+                          onTap: () => _pages.jumpToPage(i),
+                          child: Opacity(
+                            opacity: i == _index ? 1 : 0.55,
+                            child: Container(
+                              width: 52.w,
+                              height: 52.w,
+                              margin: EdgeInsets.symmetric(horizontal: 4.w),
+                              clipBehavior: Clip.antiAlias,
+                              decoration: BoxDecoration(
+                                gradient: widget.files.length > i ? null : _tone(i),
+                                borderRadius: 10.circular,
+                                // The ring lies outside the thumbnail, so the picture keeps its size.
+                                boxShadow: i == _index ? const [BoxShadow(color: onDark, spreadRadius: 2)] : null,
+                              ),
+                              child: widget.files.length > i ? AuthImage(widget.files[i].id, radius: 0) : null,
                             ),
-                            child: widget.files.length > i ? AuthImage(widget.files[i].id, radius: 0) : null,
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/domain/common/enums/task_status.dart';
+import 'package:eco_task/presentation/public/dialogs/floating_sheet.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 
 import 'admin_task_card.dart';
@@ -80,11 +81,11 @@ class StatusFilterButton extends StatelessWidget {
             clipBehavior: Clip.none,
             alignment: Alignment.center,
             children: [
-              AppIcon(AppIcons.filter, size: 20.sp, color: active ? theme.primary : theme.text),
+              AppIcon(AppIcons.filterLines, size: 20.sp, color: active ? theme.primary : theme.text),
               if (active)
                 Positioned(
-                  top: -7.h,
-                  right: -7.w,
+                  top: -6.h,
+                  right: -6.w,
                   child: Container(
                     width: 12.w,
                     height: 12.w,
@@ -103,9 +104,9 @@ class StatusFilterButton extends StatelessWidget {
   }
 }
 
-/// "Holat bo‘yicha saralash" (board 1.3): a card floating 12 px above the bottom edge over a light scrim, with the title,
+/// "Holat bo‘yicha saralash" (board 1.3): a [FloatingSheet] with the title,
 /// a close button and one radio row per [TaskGroup] — a colored dot (a hollow ring for "Hammasi") and the name, bold
-/// when chosen. Picking a row closes the dialog and returns the group.
+/// with a green check when chosen. Picking a row closes the dialog and returns the group.
 class StatusFilterDialog extends StatelessWidget {
   /// Group chosen now.
   final TaskGroup selected;
@@ -114,93 +115,86 @@ class StatusFilterDialog extends StatelessWidget {
   const StatusFilterDialog({super.key, required this.selected});
 
   /// Opens the dialog; completes with the picked group, or null when it is dismissed.
-  static Future<TaskGroup?> show(BuildContext context, TaskGroup selected) => showModalBottomSheet<TaskGroup>(
-    context: context,
-    backgroundColor: Colors.transparent,
-    barrierColor: const Color(0xFF08120C).withValues(alpha: 0.3),
-    elevation: 0,
-    builder: (_) => StatusFilterDialog(selected: selected),
-  );
+  static Future<TaskGroup?> show(BuildContext context, TaskGroup selected) =>
+      FloatingSheet.show<TaskGroup>(context, StatusFilterDialog(selected: selected));
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(12.w, 0, 12.w, 12.h + MediaQuery.of(context).padding.bottom * 0.4),
-      child: Container(
-        padding: EdgeInsets.symmetric(vertical: 10.h),
-        decoration: BoxDecoration(
-          color: theme.cardColor,
-          borderRadius: 16.circular,
-          boxShadow: const [BoxShadow(offset: Offset(0, 12), blurRadius: 32, color: Color(0x2E08120C))],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(20.w, 2.h, 8.w, 6.h),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      TrWords.admFilterA11y.tr(),
-                      style: theme.textStyle.copyWith(fontSize: 17.sp, height: 22 / 17, fontWeight: FontWeight.w700),
+    return SingleChildScrollView(
+      padding: EdgeInsets.symmetric(vertical: 10.h),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(20.w, 2.h, 8.w, 6.h),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    TrWords.admFilterA11y.tr(),
+                    style: theme.textStyle.copyWith(
+                      fontSize: 17.sp,
+                      height: 22 / 17,
+                      leadingDistribution: TextLeadingDistribution.even,
+                      fontWeight: FontWeight.w700,
                     ),
-                  ),
-                  Semantics(
-                    button: true,
-                    label: TrWords.coSheetClose.tr(),
-                    child: InkResponse(
-                      onTap: () => Navigator.pop(context),
-                      radius: 22,
-                      child: SizedBox(
-                        width: 40.w,
-                        height: 40.w,
-                        child: Center(
-                          child: AppIcon(AppIcons.x, size: 20.sp, color: theme.textSecondary),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            for (final (i, group) in TaskGroup.values.indexed)
-              InkWell(
-                onTap: () => Navigator.pop(context, group),
-                child: Container(
-                  constraints: BoxConstraints(minHeight: 50.h),
-                  padding: EdgeInsets.symmetric(horizontal: 20.w),
-                  decoration: BoxDecoration(
-                    border: i == 0 ? null : Border(top: BorderSide(color: theme.line, width: 0.5)),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 10.w,
-                        height: 10.w,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: group.color,
-                          border: group.color == null ? Border.all(color: theme.grayText, width: 1.5) : null,
-                        ),
-                      ),
-                      12.w.width,
-                      Expanded(
-                        child: Text(
-                          group.label,
-                          style: theme.textStyle.copyWith(
-                            fontSize: 15.sp,
-                            fontWeight: group == selected ? FontWeight.w600 : FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
                   ),
                 ),
+                Semantics(
+                  button: true,
+                  label: TrWords.coSheetClose.tr(),
+                  child: InkResponse(
+                    onTap: () => Navigator.pop(context),
+                    radius: 22,
+                    child: SizedBox(
+                      width: 40.w,
+                      height: 40.w,
+                      child: Center(
+                        child: AppIcon(AppIcons.xThin, size: 22.sp, color: theme.textSecondary),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          for (final (i, group) in TaskGroup.values.indexed)
+            InkWell(
+              onTap: () => Navigator.pop(context, group),
+              child: Container(
+                constraints: BoxConstraints(minHeight: 50.h),
+                padding: EdgeInsets.symmetric(horizontal: 20.w),
+                decoration: BoxDecoration(
+                  border: i == 0 ? null : Border(top: BorderSide(color: theme.line, width: 0.5)),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 10.w,
+                      height: 10.w,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: group.color,
+                        border: group.color == null ? Border.all(color: theme.grayText, width: 1.5) : null,
+                      ),
+                    ),
+                    12.w.width,
+                    Expanded(
+                      child: Text(
+                        group.label,
+                        style: theme.textStyle.copyWith(
+                          fontSize: 15.sp,
+                          fontWeight: group == selected ? FontWeight.w600 : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    if (group == selected) AppIcon(AppIcons.checkMark, size: 20.sp, color: theme.primary),
+                  ],
+                ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }

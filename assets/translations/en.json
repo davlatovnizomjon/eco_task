@@ -959,7 +959,20 @@
     "to_top": "Back to top",
     "no_addr": "No address",
     "no_time": "No time set",
-    "search_none_d2": "Try another word"
+    "search_none_d2": "Try another word",
+    "ntf_done_t": "Task completed",
+    "ntf_done_b": "{} finished the work.",
+    "ntf_done_hint": "Check the result.",
+    "ntf_canc_t": "Task canceled",
+    "ntf_order_t": "New order",
+    "ntf_order_hint": "Assign a worker.",
+    "ntf_done_bill_b": "{} finished the work and entered the figures.",
+    "team_count": "{} workers",
+    "sched": "Scheduled time",
+    "created_at": "Created",
+    "start_work": "Send to work",
+    "not_done": "Not done",
+    "mark_done": "Done"
   },
   "rpt": {
     "title": "Report",

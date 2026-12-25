@@ -32,3 +32,24 @@ final class TaskDetailApproved extends TaskDetailEvent {
   /// Completes the task.
   const TaskDetailApproved();
 }
+
+/// Sends the assigned team to work: the open task becomes "in progress".
+final class TaskDetailStartedWork extends TaskDetailEvent {
+  /// Builds the event.
+  const TaskDetailStartedWork();
+}
+
+/// Closes the running task as done.
+final class TaskDetailCompleted extends TaskDetailEvent {
+  /// Builds the event.
+  const TaskDetailCompleted();
+}
+
+/// Closes the running task as not done, for the given [reason].
+final class TaskDetailFailed extends TaskDetailEvent {
+  /// Why the work was not done; required.
+  final String reason;
+
+  /// Builds the event.
+  const TaskDetailFailed(this.reason);
+}

@@ -21,8 +21,15 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
   TaskDetailBloc({required this.repository, required this.taskId}) : super(const TaskDetailState()) {
     on<TaskDetailStarted>((event, emit) => _load(emit, refreshing: false));
     on<TaskDetailRefreshed>((event, emit) => _load(emit, refreshing: true));
-    on<TaskDetailCanceled>(_onCanceled);
-    on<TaskDetailApproved>(_onApproved);
+    on<TaskDetailCanceled>(
+      (event, emit) => _run(emit, () => repository.cancelTask(taskId, reason: event.reason.trim()), finished: true),
+    );
+    on<TaskDetailApproved>((event, emit) => _run(emit, () => repository.confirm(taskId)));
+    on<TaskDetailStartedWork>((event, emit) => _run(emit, () => repository.take(taskId)));
+    on<TaskDetailCompleted>((event, emit) => _run(emit, () => repository.approve(taskId)));
+    on<TaskDetailFailed>(
+      (event, emit) => _run(emit, () => repository.failTask(taskId, event.reason.trim()), finished: true),
+    );
   }
 
   /// Emits the cached task first (if any), then the fresh one. An error keeps a cached task on screen and only
@@ -52,28 +59,12 @@ class TaskDetailBloc extends Bloc<TaskDetailEvent, TaskDetailState> {
     }
   }
 
-  /// Cancels the task with the reason, replaces it with the answer and tells the sheet to close; a failure goes to
-  /// `response` and leaves the sheet open.
-  Future<void> _onCanceled(TaskDetailCanceled event, Emitter<TaskDetailState> emit) async {
+  /// Sends one status change and shows its answer; [finished] closes the reason sheet that asked for it.
+  Future<void> _run(Emitter<TaskDetailState> emit, Future<TaskModel> Function() change, {bool finished = false}) async {
+    if (state.busy) return;
     emit(state.copyWith(busy: true));
     try {
-      emit(
-        state.copyWith(
-          task: await repository.cancelTask(taskId, reason: event.reason.trim()),
-          busy: false,
-          finished: true,
-        ),
-      );
-    } catch (e) {
-      emit(state.copyWith(busy: false, response: e is ScreenResponse ? e : const UnExpectedErrorResponse()));
-    }
-  }
-
-  /// Approves the submitted result and shows the completed task.
-  Future<void> _onApproved(TaskDetailApproved event, Emitter<TaskDetailState> emit) async {
-    emit(state.copyWith(busy: true));
-    try {
-      emit(state.copyWith(task: await repository.confirm(taskId), busy: false));
+      emit(state.copyWith(task: await change(), busy: false, finished: finished));
     } catch (e) {
       emit(state.copyWith(busy: false, response: e is ScreenResponse ? e : const UnExpectedErrorResponse()));
     }

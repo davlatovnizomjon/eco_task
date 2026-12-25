@@ -9,10 +9,10 @@ import 'package:eco_task/infrastructure/repository/company_repository.dart';
 import 'package:eco_task/infrastructure/repository/files_repository.dart';
 import 'package:eco_task/infrastructure/repository/tasks_repository.dart';
 import 'package:eco_task/presentation/public/toast/toast.dart';
+import 'package:eco_task/presentation/pages/admin/main/presentation/widgets/admin_bar.dart';
 import 'package:eco_task/presentation/public/button/primary_button.dart';
 import 'package:eco_task/presentation/public/errors/error_state.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
-import 'package:eco_task/presentation/public/widgets/inner_bar.dart';
 import 'package:eco_task/presentation/public/widgets/input_box.dart';
 import 'package:eco_task/presentation/public/widgets/smart_loading.dart';
 
@@ -78,7 +78,16 @@ class _TaskFormView extends StatelessWidget {
           backgroundColor: theme.background,
           body: Column(
             children: [
-              InnerBar(title: (editing ? TrWords.admEditTask : TrWords.admNewTask).tr()),
+              AdminBar(
+                compact: true,
+                title: (editing ? TrWords.admEditTask : TrWords.admNewTask).tr(),
+                leading: AdminBarAction(
+                  icon: AppIcons.left,
+                  glyph: 20,
+                  label: MaterialLocalizations.of(context).backButtonTooltip,
+                  onTap: () => context.pop(),
+                ),
+              ),
               Expanded(
                 child: state.status.isError
                     ? ErrorState.of(state.failure, onRetry: () => bloc.add(const TaskFormStarted()))
@@ -166,6 +175,7 @@ class _FormBodyState extends State<_FormBody> {
                 buildWhen: (a, b) => a.visibleTitleError != b.visibleTitleError,
                 builder: (context, state) => InputBox(
                   controller: _title,
+                  compact: true,
                   title: TrWords.coFTitle.tr(),
                   hint: TrWords.coFTitleHint.tr(),
                   errorText: state.visibleTitleError,
@@ -175,6 +185,8 @@ class _FormBodyState extends State<_FormBody> {
               16.h.height,
               InputBox(
                 controller: _description,
+                compact: true,
+                minHeight: 88.h,
                 title: TrWords.coFDesc.tr(),
                 hint: TrWords.coFDescHint.tr(),
                 lines: 3,
@@ -187,6 +199,8 @@ class _FormBodyState extends State<_FormBody> {
                 buildWhen: (a, b) => a.visibleAddressError != b.visibleAddressError,
                 builder: (context, state) => InputBox(
                   controller: _address,
+                  compact: true,
+                  minHeight: 48.h,
                   title: TrWords.coFAddr.tr(),
                   hint: TrWords.coFAddrHint.tr(),
                   errorText: state.visibleAddressError,
@@ -238,7 +252,8 @@ class _FormBodyState extends State<_FormBody> {
             buildWhen: (a, b) => a.sending != b.sending,
             builder: (context, state) => PrimaryButton(
               text: (widget.editing ? TrWords.coFSave : TrWords.admCreate).tr(),
-              height: 52.h,
+              height: 48.h,
+              decoration: BoxDecoration(color: theme.primary, borderRadius: 14.circular),
               isLoading: state.sending,
               onPressed: state.sending ? null : () => bloc.add(const TaskFormSubmitted()),
             ),

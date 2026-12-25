@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
@@ -13,12 +15,22 @@ class VoiceRecorder {
   /// When the current recording started; null while idle.
   DateTime? _startedAt;
 
+  /// True when the browser records Opus/WebM because it cannot record AAC.
+  bool _webm = false;
+
   /// Path of the temporary file being written.
   String? _path;
 
   /// Starts recording; false when the microphone permission was refused.
   Future<bool> start() async {
     if (!await _recorder.hasPermission()) return false;
+    if (kIsWeb) {
+      // The browser keeps the recording in memory (no path) and may only know Opus.
+      _webm = !await _recorder.isEncoderSupported(AudioEncoder.aacLc);
+      await _recorder.start(RecordConfig(encoder: _webm ? AudioEncoder.opus : AudioEncoder.aacLc), path: '');
+      _startedAt = DateTime.now();
+      return true;
+    }
     final dir = await getTemporaryDirectory();
     _path = '${dir.path}/voice_${DateTime.now().microsecondsSinceEpoch}.m4a';
     await _recorder.start(
@@ -35,8 +47,17 @@ class VoiceRecorder {
     final path = await _recorder.stop() ?? _path;
     _startedAt = null;
     if (started == null || path == null) return null;
-    final file = File(path);
     final elapsed = DateTime.now().difference(started);
+    if (kIsWeb) {
+      if (discard || elapsed < const Duration(seconds: 1)) return null;
+      return PickedFile(
+        bytes: await XFile(path).readAsBytes(),
+        name: _webm ? 'voice.webm' : 'voice.m4a',
+        contentType: _webm ? 'audio/webm' : 'audio/mp4',
+        durationMs: elapsed.inMilliseconds,
+      );
+    }
+    final file = File(path);
     try {
       if (discard || elapsed < const Duration(seconds: 1)) return null;
       return PickedFile(

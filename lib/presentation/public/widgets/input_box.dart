@@ -55,6 +55,12 @@ class InputBox extends StatelessWidget {
   /// Minimum visible lines; values above 1 make a multi-line note field.
   final int lines;
 
+  /// True for the denser field of the admin boards: a 12 px label, 14 px text and a 44 px box.
+  final bool compact;
+
+  /// Smallest height of the box; null lets the text decide.
+  final double? minHeight;
+
   /// How long the red outline and the error message take to appear or leave.
   static const _errorMotion = Duration(milliseconds: 220);
 
@@ -76,6 +82,8 @@ class InputBox extends StatelessWidget {
     this.rightGap = 10,
     this.focusNode,
     this.lines = 1,
+    this.compact = false,
+    this.minHeight,
   });
 
   @override
@@ -84,11 +92,17 @@ class InputBox extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (title != null) ...[
-          Text(title!, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.fieldLabel),
+          Text(
+            title!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: compact ? theme.fieldLabel.copyWith(fontSize: 12.sp, height: 15 / 12) : theme.fieldLabel,
+          ),
           6.h.height,
         ],
         AnimatedContainer(
           duration: _errorMotion,
+          constraints: minHeight == null ? null : BoxConstraints(minHeight: minHeight!),
           decoration: BoxDecoration(color: theme.cardColor, borderRadius: 12.circular),
           // The outline is painted on top, so its width never moves the content.
           foregroundDecoration: BoxDecoration(
@@ -104,7 +118,7 @@ class InputBox extends StatelessWidget {
                   child: AppIcon(leftIcon!, color: theme.grayText),
                 )
               else
-                14.w.width,
+                (compact ? 15 : 14).w.width,
               if (leftIcon != null) 10.w.width,
               if (prefixText != null) ...[
                 Text(prefixText!, style: theme.textStyle.copyWith(fontWeight: FontWeight.w600)),
@@ -124,10 +138,14 @@ class InputBox extends StatelessWidget {
                   maxLines: isPassword ? 1 : (lines > 1 ? lines + 2 : 1),
                   onChanged: onChanged,
                   cursorColor: theme.primary,
-                  style: theme.textStyle,
+                  style: compact
+                      ? theme.textStyle.copyWith(fontSize: 14.sp, height: 20 / 14, fontWeight: FontWeight.w400)
+                      : theme.textStyle,
                   decoration: InputDecoration(
                     hintText: hint,
                     hintStyle: theme.textStyle.copyWith(
+                      fontSize: compact ? 14.sp : null,
+                      height: compact ? 20 / 14 : null,
                       fontWeight: FontWeight.w400,
                       color: hintColor ?? theme.grayText,
                     ),
@@ -135,11 +153,11 @@ class InputBox extends StatelessWidget {
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
                     isDense: true,
-                    contentPadding: EdgeInsets.symmetric(vertical: 15.h),
+                    contentPadding: EdgeInsets.symmetric(vertical: compact ? 12.h : 15.h),
                   ),
                 ),
               ),
-              if (rightWidget != null) ...[rightWidget!, rightGap.w.width],
+              if (rightWidget != null) ...[rightWidget!, rightGap.w.width] else if (compact) 15.w.width,
             ],
           ),
         ),

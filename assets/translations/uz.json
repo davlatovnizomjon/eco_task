@@ -959,7 +959,20 @@
     "to_top": "Tepaga qaytish",
     "no_addr": "Manzil ko‘rsatilmagan",
     "no_time": "Vaqt belgilanmagan",
-    "search_none_d2": "Boshqa so‘z bilan qidirib ko‘ring"
+    "search_none_d2": "Boshqa so‘z bilan qidirib ko‘ring",
+    "ntf_done_t": "Vazifa bajarildi",
+    "ntf_done_b": "{} ishni yakunladi.",
+    "ntf_done_hint": "Natijani tekshirib chiqing.",
+    "ntf_canc_t": "Vazifa bekor qilindi",
+    "ntf_order_t": "Yangi buyurtma",
+    "ntf_order_hint": "Xodim biriktiring.",
+    "ntf_done_bill_b": "{} ishni yakunladi va hisob-kitobni kiritdi.",
+    "team_count": "{} ta xodim",
+    "sched": "Belgilangan vaqt",
+    "created_at": "Yaratilgan",
+    "start_work": "Bajarishga yo‘naltirish",
+    "not_done": "Bajarilmadi",
+    "mark_done": "Bajarildi"
   },
   "rpt": {
     "title": "Hisobot",

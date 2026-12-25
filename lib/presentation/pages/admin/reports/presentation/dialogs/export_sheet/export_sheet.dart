@@ -1,5 +1,7 @@
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path_provider/path_provider.dart';
@@ -37,6 +39,12 @@ class ExportSheet extends StatelessWidget {
 
   /// Hands [file] to the phone's share sheet (save to files, send, open in another app).
   Future<void> _share(ExportFile file) async {
+    if (kIsWeb) {
+      // A browser has no temporary files: the bytes are handed over directly (shared, or downloaded).
+      final data = XFile.fromData(Uint8List.fromList(file.bytes), name: file.name);
+      await SharePlus.instance.share(ShareParams(files: [data], fileNameOverrides: [file.name]));
+      return;
+    }
     final dir = await getTemporaryDirectory();
     final path = '${dir.path}/${file.name}';
     await File(path).writeAsBytes(file.bytes, flush: true);

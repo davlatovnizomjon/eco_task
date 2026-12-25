@@ -26,6 +26,24 @@ class NotificationModel {
   /// Id of the task the entry is about; empty when it is not about one.
   final String taskId;
 
+  /// Code of that task (`ECO-2041`); empty when unknown.
+  final String taskCode;
+
+  /// Title of that task.
+  final String taskTitle;
+
+  /// Who that task is for; empty when unknown.
+  final String client;
+
+  /// Who does that task; empty while nobody is assigned.
+  final String worker;
+
+  /// Why that task was canceled; empty when it was not or no reason was given.
+  final String reason;
+
+  /// True when the worker entered the payment and expense figures on finishing.
+  final bool hasFigures;
+
   /// Builds an entry from its parts.
   const NotificationModel({
     required this.id,
@@ -36,6 +54,12 @@ class NotificationModel {
     this.bodyArgs = const [],
     this.isRead = false,
     this.taskId = '',
+    this.taskCode = '',
+    this.taskTitle = '',
+    this.client = '',
+    this.worker = '',
+    this.reason = '',
+    this.hasFigures = false,
   });
 
   /// Parses the API object.
@@ -43,11 +67,17 @@ class NotificationModel {
     id: '${json['id']}',
     userId: '${json['userId']}',
     kind: NotificationKind.fromJson(json['kind']),
-    at: DateTime.parse('${json['at']}'),
+    at: DateTime.parse('${json['at']}').toLocal(),
     titleArgs: [for (final a in (json['titleArgs'] as List? ?? const [])) '$a'],
     bodyArgs: [for (final a in (json['bodyArgs'] as List? ?? const [])) '$a'],
     isRead: json['isRead'] as bool? ?? false,
     taskId: '${json['taskId'] ?? ''}',
+    taskCode: '${json['taskCode'] ?? ''}',
+    taskTitle: '${json['taskTitle'] ?? ''}',
+    client: '${json['client'] ?? ''}',
+    worker: '${json['worker'] ?? ''}',
+    reason: '${json['reason'] ?? ''}',
+    hasFigures: json['hasFigures'] == true,
   );
 
   /// Serializes the entry.
@@ -60,6 +90,12 @@ class NotificationModel {
     'bodyArgs': bodyArgs,
     'isRead': isRead,
     'taskId': taskId,
+    'taskCode': taskCode,
+    'taskTitle': taskTitle,
+    'client': client,
+    'worker': worker,
+    'reason': reason,
+    'hasFigures': hasFigures,
   };
 
   /// Copy marked as read.
@@ -72,5 +108,11 @@ class NotificationModel {
     bodyArgs: bodyArgs,
     isRead: true,
     taskId: taskId,
+    taskCode: taskCode,
+    taskTitle: taskTitle,
+    client: client,
+    worker: worker,
+    reason: reason,
+    hasFigures: hasFigures,
   );
 }

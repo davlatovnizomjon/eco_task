@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 
 import 'package:eco_task/constants/constants.dart';
-import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/utils/formatters/date_formatter.dart';
 
-/// Red-tinted card of a canceled task: the heading "Bekor qilish sababi", the day it was canceled and the reason the
-/// client wrote.
+import 'detail_card.dart';
+
+/// Why the task was canceled or not done, with the day it happened.
 class CancelReasonCard extends StatelessWidget {
-  /// Reason given at cancellation.
+  /// The reason as typed.
   final String reason;
 
-  /// Moment of the cancellation; null hides the day.
+  /// When it happened; null when the log does not say.
   final DateTime? at;
 
   /// Builds the card.
@@ -18,34 +18,39 @@ class CancelReasonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-      decoration: BoxDecoration(
-        color: Color.alphaBlend(theme.red.withValues(alpha: 0.05), theme.cardColor),
-        borderRadius: 18.circular,
-        border: Border.all(color: Color.alphaBlend(theme.red.withValues(alpha: 0.3), theme.line)),
-      ),
+    return DetailCard(
+      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              AppIcon(AppIcons.ban, size: 18.sp, color: theme.red),
+              Container(
+                width: 7.w,
+                height: 7.w,
+                decoration: BoxDecoration(color: theme.red, shape: BoxShape.circle),
+              ),
               8.w.width,
               Expanded(
                 child: Text(
                   TrWords.coCancelCard.tr(),
-                  style: theme.textStyle.copyWith(fontSize: 15.sp, fontWeight: FontWeight.w600, color: theme.red),
+                  style: theme.textStyle.copyWith(fontSize: 14.sp, height: 18 / 14, fontWeight: FontWeight.w600),
                 ),
               ),
-              if (at != null) Text(DateFormatter.day(at!), style: theme.cardSubtitle.copyWith(fontSize: 12.sp)),
+              if (at != null)
+                Text('${DateFormatter.day(at!)} ${at!.year}', style: theme.cardSubtitle.copyWith(fontSize: 12.sp)),
             ],
           ),
-          6.h.height,
+          4.h.height,
           Text(
             reason,
-            style: theme.textStyle.copyWith(height: 22 / 15, fontWeight: FontWeight.w400, color: theme.textSecondary),
+            style: theme.textStyle.copyWith(
+              fontSize: 14.sp,
+              height: 20 / 14,
+              leadingDistribution: TextLeadingDistribution.even,
+              fontWeight: FontWeight.w400,
+              color: theme.textSecondary,
+            ),
           ),
         ],
       ),

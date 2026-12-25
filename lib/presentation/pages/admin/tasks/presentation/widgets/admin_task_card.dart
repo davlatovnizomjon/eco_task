@@ -7,6 +7,8 @@ import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/utils/formatters/date_formatter.dart';
 import 'package:eco_task/utils/formatters/money_formatter.dart';
 
+import 'task_card_frame.dart';
+
 /// The admin list's wording and color of a [TaskStatus] (board 1.3): a client order waiting for confirmation is
 /// "Kutilmoqda" (amber), a new task "Ochiq" (gray), "Bajarilmoqda" (blue), "Bajarildi" (green) and both a failed and a
 /// canceled task "Bekor qilindi" (red).
@@ -33,9 +35,10 @@ class AdminStatus {
   };
 }
 
-/// One task in the admin's list (design `.tcard`): a 4 px status-colored left edge, the code with the status dot and
-/// name, the title, then four rows with a glyph — address, date and time, who does it and the price. A missing value is
-/// written in the gray placeholder ("Manzil ko‘rsatilmagan", "Vaqt belgilanmagan", "Biriktirilmagan", "Kelishilmagan").
+/// One task in the admin's list (design `.tcard`): the [TaskCardFrame] with a status-colored left edge, the code with the
+/// status dot and name, the title, then four rows with a glyph — address, date and time, who does it and the price. A
+/// missing value is written in the gray placeholder ("Manzil ko‘rsatilmagan", "Vaqt belgilanmagan", "Biriktirilmagan",
+/// "Kelishilmagan"); the price of a canceled task is crossed out.
 class AdminTaskCard extends StatelessWidget {
   /// Task drawn by the card.
   final TaskModel task;
@@ -57,93 +60,77 @@ class AdminTaskCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = AdminStatus.color(task.status);
+
+    /// True for a canceled or failed task: its price is crossed out.
+    final dropped = task.status == TaskStatus.canc || task.status == TaskStatus.fail;
     final money = task.reward > 0 ? MoneyFormatter.amount(task.reward, task.currency) : '';
-    return Material(
-      color: theme.cardColor,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: 18.circular,
-        side: BorderSide(color: theme.line),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    return TaskCardFrame(
+      edge: color,
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Container(width: 4.w, color: color),
               Expanded(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 11.h),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              task.code,
-                              style: theme.textStyle.copyWith(
-                                fontSize: 12.sp,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.36,
-                                color: theme.grayText,
-                                fontFeatures: const [FontFeature.tabularFigures()],
-                              ),
-                            ),
-                          ),
-                          Container(
-                            width: 7.w,
-                            height: 7.w,
-                            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                          ),
-                          6.w.width,
-                          Text(
-                            AdminStatus.label(task.status),
-                            style: theme.textStyle.copyWith(
-                              fontSize: 12.sp,
-                              height: 16 / 12,
-                              fontWeight: FontWeight.w600,
-                              color: color,
-                            ),
-                          ),
-                        ],
-                      ),
-                      4.h.height,
-                      Text(
-                        task.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textStyle.copyWith(
-                          fontSize: 16.sp,
-                          height: 21 / 16,
-                          fontWeight: FontWeight.w600,
-                          fontVariations: const [FontVariation('wght', 650)],
-                        ),
-                      ),
-                      6.h.height,
-                      _Row(icon: AppIcons.pin, text: task.address, empty: TrWords.admNoAddr.tr()),
-                      2.h.height,
-                      _Row(
-                        icon: AppIcons.cal,
-                        text: task.hasTime
-                            ? '${DateFormatter.day(task.due)} ${task.due.year}, ${DateFormatter.time(task.due)}'
-                            : '',
-                        empty: TrWords.admNoTime.tr(),
-                      ),
-                      2.h.height,
-                      _Row(icon: AppIcons.user, text: _who(task), empty: TrWords.admUnassigned.tr()),
-                      if (!task.priceHidden) ...[
-                        2.h.height,
-                        _Row(icon: AppIcons.wallet, text: money, empty: TrWords.admNoPrice.tr(), bold: true),
-                      ],
-                    ],
+                child: Text(
+                  task.code,
+                  style: theme.textStyle.copyWith(
+                    fontSize: 12.sp,
+                    height: 16 / 12,
+                    leadingDistribution: TextLeadingDistribution.even,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.36,
+                    color: theme.grayText,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
+                ),
+              ),
+              Container(
+                width: 7.w,
+                height: 7.w,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+              6.w.width,
+              Text(
+                AdminStatus.label(task.status),
+                style: theme.textStyle.copyWith(
+                  fontSize: 12.sp,
+                  height: 16 / 12,
+                  fontWeight: FontWeight.w600,
+                  color: color,
                 ),
               ),
             ],
           ),
-        ),
+          // The title sits half a pixel high so its baseline lands where the design's does.
+          3.5.h.height,
+          Text(
+            task.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textStyle.copyWith(
+              fontSize: 16.sp,
+              height: 21 / 16,
+              leadingDistribution: TextLeadingDistribution.even,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          6.5.h.height,
+          _Row(icon: AppIcons.pin, text: task.address, empty: TrWords.admNoAddr.tr()),
+          2.h.height,
+          _Row(
+            icon: AppIcons.cal,
+            text: task.hasTime ? DateFormatter.full(task.due) : '',
+            empty: TrWords.admNoTime.tr(),
+          ),
+          2.h.height,
+          _Row(icon: AppIcons.user, text: _who(task), empty: TrWords.admUnassigned.tr()),
+          if (!task.priceHidden) ...[
+            2.h.height,
+            _Row(icon: AppIcons.wallet, text: money, empty: TrWords.admNoPrice.tr(), bold: !dropped, struck: dropped),
+          ],
+        ],
       ),
     );
   }
@@ -163,8 +150,11 @@ class _Row extends StatelessWidget {
   /// True for the price: the value is bold and in the text color.
   final bool bold;
 
+  /// True for the price of a canceled task: gray and crossed out.
+  final bool struck;
+
   /// Builds the row.
-  const _Row({required this.icon, required this.text, required this.empty, this.bold = false});
+  const _Row({required this.icon, required this.text, required this.empty, this.bold = false, this.struck = false});
 
   @override
   Widget build(BuildContext context) {
@@ -182,8 +172,10 @@ class _Row extends StatelessWidget {
               fontSize: 13.sp,
               height: 18 / 13,
               fontWeight: bold && !blank ? FontWeight.w700 : FontWeight.w400,
-              color: blank ? theme.grayText : (bold ? theme.text : theme.textSecondary),
-              fontFeatures: const [FontFeature.tabularFigures()],
+              decoration: struck && !blank ? TextDecoration.lineThrough : null,
+              decorationColor: theme.grayText,
+              color: blank || struck ? theme.grayText : (bold ? theme.text : theme.textSecondary),
+              fontFeatures: bold || struck ? const [FontFeature.tabularFigures()] : null,
             ),
           ),
         ),

@@ -3,9 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 
-/// The search field of the admin's list (boards 1.1, 1.5–1.8): a 44 px rounded field that shows the magnifier and the
-/// hint "Qidirish" while idle, only the caret and the hint with a 1.5 px green border while focused, and the typed text
-/// with a round clear button once there is some.
+/// The search field of the admin's list (boards 1.1, 1.5–1.8): a 44 px rounded field with the magnifier and the hint
+/// "Qidirish", a 1.5 px green border while focused or filled, and a round clear button once there is some text.
 class AdminSearchField extends StatefulWidget {
   /// Holds the typed text.
   final TextEditingController controller;
@@ -56,7 +55,8 @@ class _AdminSearchFieldState extends State<AdminSearchField> {
       ),
       child: Row(
         children: [
-          if (!active) ...[AppIcon(AppIcons.search, size: 20.sp, color: theme.textSecondary), 8.w.width],
+          AppIcon(AppIcons.searchThin, size: 20.sp, color: theme.textSecondary),
+          8.w.width,
           Expanded(
             child: TextField(
               controller: widget.controller,

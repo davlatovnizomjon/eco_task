@@ -34,7 +34,13 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerda hech narsa ishga
 
 - [ ] Qo‘ng‘iroqcha nishoni va o‘qilmagan tab o‘qilgandan keyin sinxron qoladi; “hammasini o‘qilgan qilish” o‘qilmagan tabni darhol bo‘shatadi.
 
-## 5. Yangi dizayn (1.10)
+## 5. Yangi dizayn (1.10, 1.11 taxtalar; yuqoridagi eski taxta yozuvlari o‘rniga)
 
-- [ ] Tekis qatorlar (pastdagi 1.10 taxtaga qarang); tab va sheet yo‘q; bosilganda o‘qilgan bo‘lib, vazifasi (so‘rovda mijozlar ro‘yxati) ochiladi.
-- [ ] 1.10 taxta: gorizontal chiziqli tekis oq qatorlar (kartochka ham, ikonka katagi ham yo‘q): o‘qilmagan qatorda yashil nuqta, tusli fon va qalin sarlavha, o‘ngda vaqt (“15:10”, “Kecha”, “20-noyabr”), ostida kulrang xabar. Sarlavhada “hammasini o‘qilgan qilish” belgisi: o‘qilmagani yo‘q bo‘lsa xira, bo‘sh ro‘yxatda umuman yo‘q. Bosilganda qator O‘ZIDA o‘qilgan bo‘ladi (aylanish ham, qayta yuklash ham yo‘q) va vazifasi ochiladi; qo‘ng‘iroq nishonchasi ham yangilanadi.
+- [ ] 1.10 taxta: sarlavhada orqaga strelkasi, chapda “Bildirishnomalar” va “hammasini o‘qilgan qilish” belgisi (o‘qilmagani yo‘q bo‘lsa xira, bo‘sh ro‘yxatda umuman yo‘q). Yozuvlar 10 px oraliqdagi oq kartochkalar (18 px burchak, ingichka chegara): sarlavha (o‘qilmaganda qalin va yashil nuqtali), xabar (ko‘pi bilan ikki qator) va to‘liq sana (`24-noyabr 2026, 15:10`).
+- [ ] Bosilganda yozuv O‘ZIDA o‘qilgan bo‘ladi (aylanish ham, qayta yuklash ham yo‘q), qo‘ng‘iroq nishonchasi ham yangilanadi.
+- [ ] 1.11 taxta: tugagan ish (“Bajarildi” bo‘lgan vazifa, topshirilgan natija) va hech qayerga olib bormaydigan yozuvlar (kompaniya yangiligi) suzuvchi kartochkada ochiladi: sarlavha, sana, yopish tugmasi va to‘liq xabar; uzun xabar aylanadi. Vazifasi bo‘lsa, xabar bosilganda u ochiladi.
+- [ ] Qolgan yozuvlar vazifasini darhol ochadi; vazifasiz mijoz so‘rovi mijozlar ro‘yxatini ochadi.
+- [ ] Sana telefonning vaqt mintaqasida ko‘rsatiladi; mijoz ismi kelmagan buyurtma yozuvida faqat nomi turadi (bo‘sh «» yo‘q).
+- [ ] Tugagan vazifa: “Vazifa bajarildi” / “ECO-… · [xodim] ishni yakunladi.”; bekor qilingani: “Vazifa bekor qilindi” / “ECO-… · [sabab]”; mijoz buyurtmasi: “Yangi buyurtma” / “ECO-… · [mijoz]: [nomi]. Xodim biriktiring.”
+- [ ] Tugagan vazifa oynasida nomi, xodim raqamlarni kiritgan bo‘lsagina “va hisob-kitobni kiritdi”, so‘ng “Natijani tekshirib chiqing.” chiqadi.
+- [ ] Xodim, sabab yoki mijoz ismi bo‘lmasa, vazifa nomi ko‘rinadi; bo‘sh joy qolmaydi.

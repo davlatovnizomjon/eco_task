@@ -34,7 +34,13 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 
 - [ ] The bell badge and the unread tab stay in sync after reading; “mark all read” empties the unread tab at once.
 
-## 5. New design (board 1.10)
+## 5. New design (boards 1.10, 1.11; replaces the older board notes above)
 
-- [ ] Flat rows (see board 1.10 below), no tabs and no sheet; a tap marks the row read and opens its task (or the clients list for a request).
-- [ ] Board 1.10: flat white rows closed by hairlines (no cards, no icon tiles): an unread row has a green dot, a tinted background and a bold title, the time at the right (“15:10”, “Kecha”, “20-noyabr”) and the message in gray under it. The header has the “mark all read” check, gray while nothing is unread and absent on an empty inbox. A tap marks the row read IN PLACE (no spinner, no reload) and opens its task; the bell badge follows.
+- [ ] Board 1.10: the header has a back arrow, “Bildirishnomalar” at the left and the “mark all read” check (dimmed while nothing is unread, absent on an empty inbox). Entries are white cards 10 px apart (18 px corners, a hairline border): the title (bold with a green dot while unread), the message (two lines at most) and the full date (`24-noyabr 2026, 15:10`).
+- [ ] A tap marks the entry read IN PLACE (no spinner, no reload) and the bell badge follows.
+- [ ] Board 1.11: finished work (a task that became “Bajarildi”, a submitted result) and entries that lead nowhere (company news) open a floating card with the title, the date, a close button and the whole message; a long message scrolls. A tap on the message opens the task when there is one.
+- [ ] Every other entry opens its task directly; a client request without a task opens the clients list.
+- [ ] The date is shown in the phone's time zone; a client order whose entry has no client name shows only its title (no empty «»).
+- [ ] A finished task reads “Vazifa bajarildi” / “ECO-… · [worker] ishni yakunladi.”, a canceled one “Vazifa bekor qilindi” / “ECO-… · [reason]”, a client order “Yangi buyurtma” / “ECO-… · [client]: [title]. Xodim biriktiring.”
+- [ ] The sheet of a finished task adds the title, “va hisob-kitobni kiritdi” only when the worker entered figures, and “Natijani tekshirib chiqing.”
+- [ ] Without a worker, reason or client name the text falls back to the task's title; no empty parts are left.

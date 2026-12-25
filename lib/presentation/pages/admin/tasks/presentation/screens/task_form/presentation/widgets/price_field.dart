@@ -23,7 +23,10 @@ class PriceField extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(TrWords.coFPrice.tr(), style: theme.fieldLabel),
+            Text(
+              TrWords.coFPrice.tr(),
+              style: theme.fieldLabel.copyWith(fontSize: 12.sp, height: 15 / 12),
+            ),
             6.h.height,
             Container(
               padding: EdgeInsets.fromLTRB(14.w, 0, 5.w, 0),
@@ -42,13 +45,18 @@ class PriceField extends StatelessWidget {
                       inputFormatters: const [MoneyInputFormatter()],
                       onChanged: (v) => bloc.add(TaskFormRewardChanged(v)),
                       cursorColor: theme.primary,
-                      style: theme.textStyle,
+                      style: theme.textStyle.copyWith(fontSize: 14.sp, height: 20 / 14, fontWeight: FontWeight.w400),
                       decoration: InputDecoration(
                         hintText: TrWords.coFPriceHint.tr(),
-                        hintStyle: theme.textStyle.copyWith(fontWeight: FontWeight.w400, color: theme.grayText),
+                        hintStyle: theme.textStyle.copyWith(
+                          fontSize: 14.sp,
+                          height: 20 / 14,
+                          fontWeight: FontWeight.w400,
+                          color: theme.grayText,
+                        ),
                         border: InputBorder.none,
                         isDense: true,
-                        contentPadding: EdgeInsets.symmetric(vertical: 15.h),
+                        contentPadding: EdgeInsets.symmetric(vertical: 13.h),
                       ),
                     ),
                   ),
@@ -111,7 +119,7 @@ class _Unit extends StatelessWidget {
         child: Text(
           label,
           style: theme.textStyle.copyWith(
-            fontSize: 14.sp,
+            fontSize: 13.sp,
             fontWeight: FontWeight.w700,
             color: selected ? theme.onPrimary : theme.textSecondary,
           ),

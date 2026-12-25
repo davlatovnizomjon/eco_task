@@ -8,6 +8,7 @@ import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 
 import '../../bloc/bloc.dart';
 import '../dialogs/people_sheet/people_sheet.dart';
+import 'picker_field.dart';
 
 /// The "Mijoz" or "Xodimlar" row of the task form: shows the choice and opens the picker.
 class PeopleField extends StatelessWidget {
@@ -41,52 +42,37 @@ class PeopleField extends StatelessWidget {
     return BlocBuilder<TaskFormBloc, TaskFormState>(
       buildWhen: (a, b) => a.clientName != b.clientName || a.staff != b.staff || a.sending != b.sending,
       builder: (context, state) {
-        final text = clients ? state.clientName : state.staff.map((u) => u.name.split(' ').first).join(', ');
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text((clients ? TrWords.admClient : TrWords.admStaffLabel).tr(), style: theme.fieldLabel),
-            6.h.height,
-            GestureDetector(
-              onTap: state.sending ? null : () => pick(context, clients: clients),
-              child: Container(
-                constraints: BoxConstraints(minHeight: 48.h),
-                padding: EdgeInsets.fromLTRB(12.w, 6.h, 12.w, 6.h),
-                decoration: BoxDecoration(
-                  color: theme.cardColor,
-                  borderRadius: 12.circular,
-                  border: Border.all(color: theme.line),
-                ),
-                child: Row(
-                  children: [
-                    if (!clients && state.staff.isNotEmpty)
-                      for (final u in state.staff.take(2))
-                        Padding(
-                          padding: EdgeInsets.only(right: 4.w),
-                          child: UserAvatar(u, size: 30.w),
-                        )
-                    else
-                      AppIcon(AppIcons.user, size: 20.sp, color: theme.grayText),
-                    10.w.width,
-                    Expanded(
-                      child: Text(
-                        text.isEmpty ? (clients ? TrWords.admClientHint : TrWords.admStaffHint).tr() : text,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textStyle.copyWith(
-                          fontWeight: FontWeight.w400,
-                          color: text.isEmpty ? theme.grayText : theme.text,
-                        ),
-                      ),
-                    ),
-                    AppIcon(AppIcons.right, size: 18.sp, color: theme.grayText),
-                  ],
-                ),
-              ),
-            ),
-          ],
+        final text = clients ? state.clientName : state.staff.map((u) => _short(u.name)).join(', ');
+        return PickerField(
+          label: (clients ? TrWords.admClient : TrWords.admStaffLabel).tr(),
+          avatars: !clients && state.staff.isNotEmpty,
+          leading: !clients && state.staff.isNotEmpty
+              ? Row(children: [for (final (i, u) in state.staff.take(2).indexed) _avatar(i, u)])
+              : AppIcon(AppIcons.user, size: 20.sp, color: theme.grayText),
+          text: text,
+          hint: (clients ? TrWords.admClientHint : TrWords.admStaffHint).tr(),
+          onTap: state.sending ? null : () => pick(context, clients: clients),
         );
       },
     );
   }
+
+  /// `Sardor Karimov` → `Sardor K.`
+  static String _short(String name) {
+    final parts = name.trim().split(RegExp(r'\s+'));
+    return parts.length > 1 ? '${parts.first} ${parts[1][0]}.' : parts.first;
+  }
+
+  /// One 30 px avatar ringed with the field's color; the second covers 8 px of the first.
+  Widget _avatar(int index, UserRef user) => Align(
+    widthFactor: index == 0 ? 1 : 22 / 30,
+    alignment: Alignment.centerRight,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [BoxShadow(color: theme.cardColor, spreadRadius: 2)],
+      ),
+      child: UserAvatar(user, size: 30.w),
+    ),
+  );
 }

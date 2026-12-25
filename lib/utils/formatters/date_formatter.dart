@@ -78,6 +78,9 @@ class DateFormatter {
   /// `9-oktabr, 18:00`.
   static String dayTime(DateTime date) => '${day(date)}, ${time(date)}';
 
+  /// `24-noyabr 2026, 15:10`.
+  static String full(DateTime date) => '${day(date)} ${date.year}, ${time(date)}';
+
   /// Time column of an inbox row: `15:10` today, `Kecha`, otherwise `20-noyabr`.
   static String inboxTime(DateTime date) => switch (daysTo(date)) {
     0 => time(date),

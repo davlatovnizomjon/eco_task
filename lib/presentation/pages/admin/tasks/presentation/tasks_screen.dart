@@ -8,6 +8,7 @@ import 'package:eco_task/constants/constants.dart';
 import 'package:eco_task/domain/common/enums/screen_status.dart';
 import 'package:eco_task/helpers/response_helper.dart';
 import 'package:eco_task/infrastructure/repository/tasks_repository.dart';
+import 'package:eco_task/infrastructure/dto/models/task_query.dart';
 import 'package:eco_task/presentation/public/errors/error_state.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/presentation/public/widgets/refresh_list.dart';
@@ -53,10 +54,13 @@ class _TasksViewState extends State<_TasksView> {
   /// Search text.
   final _search = TextEditingController();
 
+  /// Keeps the field (its focus and keyboard) while the page switches between the skeleton, the cards and the empty text.
+  final _searchKey = GlobalKey();
+
   /// Scroll of the card list.
   final _scroll = ScrollController();
 
-  /// True once the list left the top: the header gets its shadow.
+  /// True once the list left the top: a hairline then parts the search row from the cards.
   bool _scrolled = false;
 
   /// True after one and a half screens: the "back to top" button appears.
@@ -89,12 +93,18 @@ class _TasksViewState extends State<_TasksView> {
     }
   }
 
+  /// Shows the cards of [query] from the first one: the search row is reachable while the list is scrolled down.
+  void _applyQuery(TasksBloc bloc, TaskQuery query) {
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    bloc.add(TasksQueryChanged(query));
+  }
+
   /// Applies the typed text after a short pause.
   void _onSearch(TasksBloc bloc, String value) {
     _debounce?.cancel();
     _debounce = Timer(
       const Duration(milliseconds: 350),
-      () => bloc.add(TasksQueryChanged(bloc.state.query.copyWith(search: value.trim()))),
+      () => _applyQuery(bloc, bloc.state.query.copyWith(search: value.trim())),
     );
   }
 
@@ -111,12 +121,12 @@ class _TasksViewState extends State<_TasksView> {
         final searchRow = Row(
           children: [
             Expanded(
-              child: AdminSearchField(controller: _search, onChanged: (v) => _onSearch(bloc, v)),
+              child: AdminSearchField(key: _searchKey, controller: _search, onChanged: (v) => _onSearch(bloc, v)),
             ),
             8.w.width,
             StatusFilterButton(
               selected: TaskGroup.of(query.statuses),
-              onSelected: (g) => bloc.add(TasksQueryChanged(query.copyWith(statuses: g.statuses))),
+              onSelected: (g) => _applyQuery(bloc, query.copyWith(statuses: g.statuses)),
             ),
           ],
         );
@@ -125,71 +135,53 @@ class _TasksViewState extends State<_TasksView> {
           children: [
             Column(
               children: [
-                AdminHomeHeader(elevated: _scrolled),
+                const AdminHomeHeader(),
+                // The search row stands still under the header; only the cards scroll, passing beneath it.
+                Container(
+                  padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 9.5.h),
+                  decoration: BoxDecoration(
+                    color: theme.background,
+                    border: Border(bottom: BorderSide(color: _scrolled ? theme.line : theme.background, width: 0.5)),
+                  ),
+                  child: searchRow,
+                ),
                 Expanded(
                   child: loading
-                      ? Column(
-                          children: [
-                            Padding(padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 10.h), child: searchRow),
-                            const Expanded(child: AdminTaskSkeleton()),
-                          ],
-                        )
+                      ? AdminTaskSkeleton(count: query.search.isEmpty ? 5 : 3)
                       : emptyList
                       // An empty list stands still: no scroll, bounce or pull-to-refresh.
                       ? Column(
                           children: [
-                            Padding(padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 0), child: searchRow),
                             Padding(
-                              padding: EdgeInsets.fromLTRB(40.w, 64.h, 40.w, 0),
-                              child: query.search.isNotEmpty
-                                  ? Column(
-                                      children: [
-                                        Text(
-                                          TrWords.admSearchNoneT.tr(),
-                                          textAlign: TextAlign.center,
-                                          style: theme.textStyle.copyWith(
-                                            fontSize: 15.sp,
-                                            height: 20 / 15,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                        6.h.height,
-                                        Text(
-                                          TrWords.admSearchNoneD2.tr(),
-                                          textAlign: TextAlign.center,
-                                          style: theme.textStyle.copyWith(
-                                            fontSize: 13.sp,
-                                            height: 18 / 13,
-                                            fontWeight: FontWeight.w400,
-                                            color: theme.grayText,
-                                          ),
-                                        ),
-                                      ],
-                                    )
-                                  : Column(
-                                      children: [
-                                        Text(
-                                          TrWords.admListEmptyT.tr(),
-                                          textAlign: TextAlign.center,
-                                          style: theme.textStyle.copyWith(
-                                            fontSize: 15.sp,
-                                            height: 20 / 15,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                        6.h.height,
-                                        Text(
-                                          TrWords.admListEmptyD.tr(),
-                                          textAlign: TextAlign.center,
-                                          style: theme.textStyle.copyWith(
-                                            fontSize: 13.sp,
-                                            height: 18 / 13,
-                                            fontWeight: FontWeight.w400,
-                                            color: theme.grayText,
-                                          ),
-                                        ),
-                                      ],
+                              padding: EdgeInsets.fromLTRB(40.w, 66.h, 40.w, 0),
+                              child: Column(
+                                children: [
+                                  if (query.search.isNotEmpty) ...[
+                                    AppIcon(AppIcons.searchLarge, size: 36.sp, color: theme.grayText),
+                                    12.h.height,
+                                  ],
+                                  Text(
+                                    (query.search.isNotEmpty ? TrWords.admSearchNoneT : TrWords.admListEmptyT).tr(),
+                                    textAlign: TextAlign.center,
+                                    style: theme.textStyle.copyWith(
+                                      fontSize: 15.sp,
+                                      height: 20 / 15,
+                                      fontWeight: FontWeight.w600,
                                     ),
+                                  ),
+                                  6.h.height,
+                                  Text(
+                                    (query.search.isNotEmpty ? TrWords.admSearchNoneD2 : TrWords.admListEmptyD).tr(),
+                                    textAlign: TextAlign.center,
+                                    style: theme.textStyle.copyWith(
+                                      fontSize: 13.sp,
+                                      height: 18 / 13,
+                                      fontWeight: FontWeight.w400,
+                                      color: theme.grayText,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         )
@@ -197,7 +189,7 @@ class _TasksViewState extends State<_TasksView> {
                           controller: _scroll,
                           exactPadding: true,
                           gap: 10,
-                          padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 120.h),
+                          padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 120.h),
                           onRefresh: () async {
                             bloc.add(const TasksRefreshed());
                             await bloc.stream.firstWhere((s) => !s.refreshing);
@@ -205,7 +197,6 @@ class _TasksViewState extends State<_TasksView> {
                           onLoadMore: () => bloc.add(const TasksMoreRequested()),
                           isLoadingMore: state.isLoadingMore,
                           children: [
-                            searchRow,
                             if (state.status.isError && state.items.isEmpty)
                               ErrorState.of(null, onRetry: () => bloc.add(const TasksStarted())),
                             for (final task in state.items)
@@ -239,7 +230,7 @@ class _TasksViewState extends State<_TasksView> {
                         boxShadow: const [BoxShadow(offset: Offset(0, 6), blurRadius: 16, color: Color(0x1F0F2819))],
                       ),
                       alignment: Alignment.center,
-                      child: AppIcon(AppIcons.up, size: 22.sp, color: theme.text),
+                      child: AppIcon(AppIcons.arrowUp, size: 22.sp, color: theme.text),
                     ),
                   ),
                 ),

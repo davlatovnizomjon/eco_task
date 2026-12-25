@@ -15,6 +15,7 @@ AI bajarishi uchun reja; foydalanuvchi so‘ramaguncha bu yerdagi hech narsa ish
 ## 3. UI test
 
 - [ ] Sarlavha (1.x taxtalar): burger (yon menyuni ochadi), qalin 20 px “Vazifalar”, qizil o‘qilmagan nishonli qo‘ng‘iroqcha (bildirishnomalarni ochadi) va “+” (yangi vazifa shaklini ochadi); yarim shaffof sirt, ostida ingichka chiziq.
+- [ ] Qo‘ng‘iroq va chat nishonchalari bosh sahifa ochilishi bilan, hech narsa bosilmasdan yuklanadi.
 - [ ] Uning ostida 44 px qidiruv maydoni va 44 px filtr tugmasi (vazifalar rejasiga qarang).
 - [ ] Yumaloq chat tugmasi o‘ng pastda (58 px, yashil gradient, o‘ng chetdan 20 px): yuqori o‘ng burchagida oq o‘qilmagan nishon, har 2,4 soniyada kengayib so‘nadigan ikkita halqa va chat belgisining qisqa silkinishi; “harakatni kamaytirish” yoqilgan bo‘lsa, hech narsa qimirlamaydi. Bosilsa umumiy chat ochiladi; qaytganda nishonlar yangilanadi.
 - [ ] 320 px va 768 px kenglikda toshib ketish yoki kesilish yo‘q; yorug‘ va qorong‘i mavzular to‘g‘ri o‘qiladi; o‘zbek lotin, o‘zbek kirill va rus tillari yetishmayotgan kalitlarsiz ko‘rinadi.

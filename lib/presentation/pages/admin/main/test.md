@@ -15,6 +15,7 @@ A plan for an AI to execute against; nothing here is run unless the user asks.
 ## 3. UI Test
 
 - [ ] Header (boards 1.x): burger (opens the side menu), “Vazifalar” 20 px bold, bell with a red unread badge (opens notifications) and “+” (opens the new-task form); a translucent surface with a hairline underneath.
+- [ ] The bell and chat badges are loaded as soon as the home page opens, without any tap.
 - [ ] Under it a 44 px search field and a 44 px filter button (see the tasks plan).
 - [ ] The round chat button sits at the bottom right (58 px, green gradient, 20 px from the right edge): a white unread pill at its top right, two rings that expand and fade every 2.4 s and a short wiggle of the chat glyph; with “reduce motion” on, nothing moves. A tap opens the general chat; coming back refreshes the badges.
 - [ ] No overflow or clipping at 320 px and 768 px widths; light and dark themes both read correctly; Uzbek Latin, Uzbek Cyrillic and Russian render without missing keys.

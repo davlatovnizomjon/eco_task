@@ -228,7 +228,9 @@ class _AppTheme {
   // ─── Typography ───────────────────────────────────────────────────────────
 
   /// Base body style every other inline style is derived from with `copyWith`.
-  TextStyle get textStyle => TextStyle(fontFamily: 'Onest', fontSize: 15.sp, fontWeight: FontWeight.w500, color: text);
+  /// Letter spacing is an explicit 0: left out, Material's own 0.25 would be inherited and widen every text.
+  TextStyle get textStyle =>
+      TextStyle(fontFamily: 'Onest', fontSize: 15.sp, fontWeight: FontWeight.w500, letterSpacing: 0, color: text);
 
   /// Main heading inside a card — task title, person name.
   TextStyle get cardTitle => textStyle.copyWith(fontSize: 16.sp, fontWeight: FontWeight.w600);

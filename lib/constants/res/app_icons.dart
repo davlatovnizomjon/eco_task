@@ -7,6 +7,51 @@ abstract final class AppIcons {
   /// SVG asset of the `alert` glyph.
   static const alert = 'assets/icons/alert.svg';
 
+  /// SVG asset of the `arrow_up` glyph (back to top).
+  static const arrowUp = 'assets/icons/arrow_up.svg';
+
+  /// SVG asset of the `bubble` glyph (the round chat bubble of the admin's chat button).
+  static const bubble = 'assets/icons/bubble.svg';
+
+  /// SVG asset of the `check_all` glyph (mark everything read).
+  static const checkAll = 'assets/icons/check_all.svg';
+
+  /// SVG asset of the `filter_lines` glyph (three centered lines).
+  static const filterLines = 'assets/icons/filter_lines.svg';
+
+  /// SVG asset of the `menu_lines` glyph (three equal lines).
+  static const menuLines = 'assets/icons/menu_lines.svg';
+
+  /// SVG asset of the `search_thin` glyph (search field of the admin home page).
+  static const searchThin = 'assets/icons/search_thin.svg';
+
+  /// SVG asset of the `search_large` glyph (large magnifier of an empty search).
+  static const searchLarge = 'assets/icons/search_large.svg';
+
+  /// SVG asset of the `bell_thin` glyph (notifications button of the admin header).
+  static const bellThin = 'assets/icons/bell_thin.svg';
+
+  /// SVG asset of the `plus_thin` glyph ("new task" button of the admin header).
+  static const plusThin = 'assets/icons/plus_thin.svg';
+
+  /// SVG asset of the `check_mark` glyph (chosen row of the status filter).
+  static const checkMark = 'assets/icons/check_mark.svg';
+
+  /// SVG asset of the `x_thin` glyph (close button of the status filter).
+  static const xThin = 'assets/icons/x_thin.svg';
+
+  /// SVG asset of the `dots_thin` glyph ("other actions" button of the task page).
+  static const dotsThin = 'assets/icons/dots_thin.svg';
+
+  /// SVG asset of the `right_thin` glyph (chevron of a card that opens something).
+  static const rightThin = 'assets/icons/right_thin.svg';
+
+  /// SVG asset of the `user_plus` glyph (card of a task nobody is assigned to).
+  static const userPlus = 'assets/icons/user_plus.svg';
+
+  /// SVG asset of the `call` glyph (call button of the client card).
+  static const call = 'assets/icons/call.svg';
+
   /// SVG asset of the `arrow` glyph.
   static const arrow = 'assets/icons/arrow.svg';
 

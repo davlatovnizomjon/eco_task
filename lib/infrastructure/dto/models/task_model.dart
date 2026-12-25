@@ -207,7 +207,7 @@ class TaskModel {
     clientIsOrg: json['clientIsOrg'] as bool? ?? false,
     address: '${json['address'] ?? ''}',
     remindAt: json['remindAt'] == null ? null : DateTime.parse('${json['remindAt']}'),
-    createdAt: json['createdAt'] == null ? null : DateTime.parse('${json['createdAt']}'),
+    createdAt: json['createdAt'] == null ? null : DateTime.parse('${json['createdAt']}').toLocal(),
     currency: '${json['currency'] ?? 'usd'}',
     number: (json['number'] as num?)?.toInt() ?? 0,
     hasTime: json['hasTime'] as bool? ?? false,

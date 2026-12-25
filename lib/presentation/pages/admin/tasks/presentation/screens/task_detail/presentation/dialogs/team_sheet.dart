@@ -3,12 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:eco_task/constants/constants.dart';
-import 'package:eco_task/helpers/dialog_helpers.dart';
 import 'package:eco_task/infrastructure/dto/models/task_assignee.dart';
+import 'package:eco_task/presentation/public/dialogs/floating_sheet.dart';
 import 'package:eco_task/presentation/public/toast/toast.dart';
 import 'package:eco_task/presentation/public/widgets/app_icon.dart';
 import 'package:eco_task/presentation/public/widgets/avatar/user_avatar.dart';
 import 'package:eco_task/utils/formatters/phone_formatter.dart';
+
+import '../../../../widgets/sheet_header.dart';
 
 /// "Jamoa" sheet: every person responsible for the task with their phone number and a call button.
 class TeamSheet extends StatelessWidget {
@@ -20,59 +22,29 @@ class TeamSheet extends StatelessWidget {
 
   /// Opens the sheet for [people].
   static Future<void> show(BuildContext context, List<TaskAssignee> people) =>
-      showBottomDialog<void>(TeamSheet(people: people), context);
+      FloatingSheet.show<void>(context, TeamSheet(people: people));
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.7),
+    final media = MediaQuery.of(context);
+    return SizedBox(
+      // The board's sheet starts 120 under the status bar, however many people there are.
+      height: media.size.height - media.padding.top - 120.h - FloatingSheet.bottomGap(context),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  TrWords.admTeamCard.tr(),
-                  style: theme.textStyle.copyWith(fontSize: 18.sp, fontWeight: FontWeight.w700),
-                ),
-              ),
-              Semantics(
-                button: true,
-                label: TrWords.coSheetClose.tr(),
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    onTap: () => Navigator.pop(context),
-                    customBorder: const CircleBorder(),
-                    child: SizedBox.square(
-                      dimension: 40.w,
-                      child: Center(
-                        child: AppIcon(AppIcons.x, size: 22.sp, color: theme.textSecondary),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          10.h.height,
-          Flexible(
-            // Moves only when the people do not fit; a short list stays put, without bounce.
+          SheetHeader(title: TrWords.admTeamCard.tr(), onClose: () => Navigator.pop(context)),
+          Container(height: 0.5, color: theme.line),
+          Expanded(
             child: ListView(
-              shrinkWrap: true,
               primary: false,
               physics: const ClampingScrollPhysics(),
-              padding: EdgeInsets.zero,
+              padding: EdgeInsets.only(bottom: 16.h),
               children: [
-                for (final (i, a) in people.indexed)
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: i == 0 ? null : Border(top: BorderSide(color: theme.line, width: 0.5)),
-                    ),
-                    child: ResponsibleRow(person: a),
-                  ),
+                for (final (i, a) in people.indexed) ...[
+                  if (i > 0) Container(height: 0.5, color: theme.line),
+                  ResponsibleRow(person: a),
+                ],
               ],
             ),
           ),
@@ -106,7 +78,7 @@ class ResponsibleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = person.user;
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 8.h),
+      padding: EdgeInsets.fromLTRB(16.w, 10.h, 12.w, 10.h),
       child: Row(
         children: [
           UserAvatar(user, size: 40.w),
@@ -119,16 +91,29 @@ class ResponsibleRow extends StatelessWidget {
                   user.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textStyle.copyWith(fontSize: 15.sp, fontWeight: FontWeight.w600),
+                  style: theme.textStyle.copyWith(
+                    fontSize: 14.sp,
+                    height: 18 / 14,
+                    leadingDistribution: TextLeadingDistribution.even,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-                if (user.phone.isNotEmpty)
+                if (user.phone.isNotEmpty) ...[
+                  1.h.height,
                   GestureDetector(
                     onTap: () => _call(context, user.phone),
                     child: Text(
                       PhoneFormatter.display(user.phone),
-                      style: theme.textStyle.copyWith(fontSize: 14.sp, color: theme.primary),
+                      style: theme.textStyle.copyWith(
+                        fontSize: 13.sp,
+                        height: 17 / 13,
+                        fontWeight: FontWeight.w400,
+                        color: theme.primary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
+                ],
               ],
             ),
           ),
@@ -138,7 +123,7 @@ class ResponsibleRow extends StatelessWidget {
               label: TrWords.coCall.tr(),
               child: Material(
                 color: theme.primaryTint,
-                borderRadius: 12.circular,
+                shape: const CircleBorder(),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: () => _call(context, user.phone),
@@ -149,7 +134,7 @@ class ResponsibleRow extends StatelessWidget {
                   child: SizedBox.square(
                     dimension: 40.w,
                     child: Center(
-                      child: AppIcon(AppIcons.phone, size: 20.sp, color: theme.primary),
+                      child: AppIcon(AppIcons.phone, size: 18.sp, color: theme.primary),
                     ),
                   ),
                 ),
